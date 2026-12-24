@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-24 — No arrastrar el cambio guardado de otro año
 
-**Agente:** Claude (Claude Code)  **Commit:** sin commit (pendiente del visto bueno de Javier)  **Rama:** `claude/ancla-vieja`
+**Agente:** Claude (Claude Code)  **Commit:** `fdd0bd6`  **Rama:** `claude/ancla-vieja`
 
 **Qué cambié:** pedido explícito de Javier. En `app.js`, `_deriveCambioFromAnchor` y `_deriveLiveTick`: si el último cambio guardado en `grupoActual` es de más de 18 h antes de la salida (otro año o un ensayo), ya no se usa como punto de partida. El día de la procesión se muestra 0 antes de salir y después avanza desde la hora de salida. Antes, si ningún editor abría la app ese día, los teléfonos arrancaban desde el número viejo (p. ej. 34). Funciones nuevas: `_anchorStale`, `_deriveDepartMs`. No se renombró ni borró nada.
 
