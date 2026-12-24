@@ -5,6 +5,18 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-24 — No arrastrar el cambio guardado de otro año
+
+**Agente:** Claude (Claude Code)  **Commit:** sin commit (pendiente del visto bueno de Javier)  **Rama:** `claude/ancla-vieja`
+
+**Qué cambié:** pedido explícito de Javier. En `app.js`, `_deriveCambioFromAnchor` y `_deriveLiveTick`: si el último cambio guardado en `grupoActual` es de más de 18 h antes de la salida (otro año o un ensayo), ya no se usa como punto de partida. El día de la procesión se muestra 0 antes de salir y después avanza desde la hora de salida. Antes, si ningún editor abría la app ese día, los teléfonos arrancaban desde el número viejo (p. ej. 34). Funciones nuevas: `_anchorStale`, `_deriveDepartMs`. No se renombró ni borró nada.
+
+**Cómo lo probé:** `node --check app.js` y 7 casos corriendo las funciones reales con datos simulados (dato viejo antes y después de la salida, dato de un editor el mismo día, sin dato). No probado en teléfono ni en navegador.
+
+**Además (fuera de este repo):** en Firebase se desplegó la función `tickProcesion` (Node 22, cada minuto: avisos «tu grupo carga» desde el servidor y relevo de AHSEC) y se borró `sendGrupoPush`. Código en `Documents\procesion-sonsonate-app`. Las reglas de la base y `main` de la entrada de abajo ya están desplegados.
+
+---
+
 ## 2026-12-24 — Preparación técnica para ~1,000 conexiones
 
 **Agente:** Claude (Claude Code)  **Commit:** `481869b`  **Rama:** `claude/tecnico-mil-conexiones`

@@ -5261,6 +5261,8 @@ function startDayListeners(){
     }
     currentGrupoActual=d.cambio||0;
     liveGrupoData=d;
+    // Dato viejo (otro año o ensayo): corregirlo ya, sin esperar el tic de 10 s.
+    if(_anchorStale(_deriveDepartMs())) setTimeout(_deriveLiveTick,0);
     if(d.desfase!==undefined) virgenDesfase=d.desfase;
     if(d.movidos!==undefined) virgenMovidos=d.movidos;
     if(d.virgenMn) virgenMn=d.virgenMn;
@@ -5383,6 +5385,15 @@ var GPS_TIMEOUT=120000; // 2 min — GPS can drop briefly between buildings
 // updates to Firebase. The last admin override that was written to Firebase
 // is treated as the anchor; on tick we walk forward from it at the
 // configured rhythm.
+var _ANCHOR_STALE_MS=18*3600000;
+function _anchorStale(departMs){
+  return !!(liveGrupoData && liveGrupoData.t && liveGrupoData.t<departMs-_ANCHOR_STALE_MS);
+}
+function _deriveDepartMs(){
+  var st=getStartTime();
+  var dateStr=dayDates[currentDay]||localDateStr(new Date());
+  return new Date(dateStr+'T'+String(st.h).padStart(2,'0')+':'+String(st.m).padStart(2,'0')+':00').getTime();
+}
 function _deriveCambioFromAnchor(){
   if(!positions||!positions.length) return null;
   var total=positions.length;
@@ -5396,9 +5407,16 @@ function _deriveCambioFromAnchor(){
   var departMs=new Date(dateStr+'T'+String(st.h).padStart(2,'0')+':'+String(st.m).padStart(2,'0')+':00').getTime();
   // Admin's personal time-shift (offset) applies only on the admin device.
   var now=Date.now()+(window._autoTimeOffset||0)*60000;
-  if(now<departMs) return null; // procession hasn't started
+  // Ancla vieja: el último cambio guardado es de otro año o de un ensayo
+  // (más de 18 h antes de la salida). No se arrastra a la procesión de hoy.
+  var stale=_anchorStale(departMs);
+  if(now<departMs){
+    // El día de la procesión, antes de salir, un ancla vieja se muestra en 0.
+    if(stale && departMs-now<_ANCHOR_STALE_MS) return 0;
+    return null; // procession hasn't started
+  }
   var anchorCambio, anchorT;
-  if(liveGrupoData && typeof liveGrupoData.cambio==='number' && liveGrupoData.t){
+  if(!stale && liveGrupoData && typeof liveGrupoData.cambio==='number' && liveGrupoData.t){
     anchorCambio=liveGrupoData.cambio;
     anchorT=liveGrupoData.t;
   } else {
@@ -5423,9 +5441,11 @@ function _deriveLiveTick(){
     // than anything we'd compute. Otherwise advance if we're ahead.
     if(liveGrupoData && Date.now()-(liveGrupoData.t||0) < 6000) return;
     var cur=liveGrupoData?liveGrupoData.cambio:-1;
-    if(derived<=cur) return;
+    // Con ancla vieja se reemplaza aunque el número baje (p. ej. de 34 a 0).
+    if(_anchorStale(_deriveDepartMs())){ if(derived===cur) return; }
+    else if(derived<=cur) return;
     var sacaH=daySaca[currentDay]||16;
-    var newGrp=((sacaH-1+derived-1)%getHomCount())+1;
+    var newGrp=derived>0?((sacaH-1+derived-1)%getHomCount())+1:0;
     var nombre=(derived<=changes.length && changes[derived-1]) ? (changes[derived-1].n||'') : '';
     liveGrupoData={
       cambio:derived, grp:newGrp, nombre:nombre,
