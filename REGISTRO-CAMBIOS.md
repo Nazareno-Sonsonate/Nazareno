@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-24 — Preparación técnica para ~1,000 conexiones
 
-**Agente:** Claude (Claude Code)  **Commit:** `sin commit`  **Rama:** `claude/tecnico-mil-conexiones`
+**Agente:** Claude (Claude Code)  **Commit:** `481869b`  **Rama:** `claude/tecnico-mil-conexiones`
 
 **Qué cambié:** pedido explícito de Javier sobre Firebase, arranque y avisos. En `app.js`:
 (1) **Arranque sin Google Maps:** si Maps no carga en 7 s o su `<script>` falla, se instala un `google.maps` de relleno (`_mapsStub`) y se llama a `initMap(true)`; «En vivo» funciona y la pestaña Mapa muestra un aviso con «Reintentar mapa». Si el Maps real llega tarde, la página se recarga una sola vez por sesión. Los dos HTML llevan `onerror` en el script de Maps.
