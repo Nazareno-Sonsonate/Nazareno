@@ -5,6 +5,16 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-24 — No pintar «EN VIVO» con el dato viejo al abrir
+
+**Agente:** Claude (Claude Code)  **Commit:** HASHPEND  **Rama:** `claude/dato-viejo-al-abrir`
+
+**Qué cambié:** Javier reportó (captura del teléfono) que al refrescar salía «EN VIVO · Grupo #10 · Cambio 34» y el cronómetro en 300,292 min: era el estado guardado de la prueba de mayo. En `app.js`, función nueva `_dropStaleAnchor`: si lo guardado es de más de 18 h antes de la salida y el día no ha pasado, se muestra cambio 0 («POR SALIR»). Se llama al cargar de `localStorage`, al llegar el dato de Firebase y al inicio de `updateBanners`. Conserva la marca de tiempo vieja para que un dato nuevo de un editor siga entrando.
+
+**Cómo lo probé:** `node --check app.js` y 4 casos sobre el código real (el de la captura, día pasado, dato de editor en plena procesión, editor que dejó 0 esa mañana). No probado en teléfono.
+
+---
+
 ## 2026-12-24 — No arrastrar el cambio guardado de otro año
 
 **Agente:** Claude (Claude Code)  **Commit:** `fdd0bd6`  **Rama:** `claude/ancla-vieja`

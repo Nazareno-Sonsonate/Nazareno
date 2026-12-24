@@ -4857,6 +4857,7 @@ function loadGrupoFromStorage(){
       if(sg&&sg.desfase!==undefined) virgenDesfase=sg.desfase;
       if(sg&&sg.movidos!==undefined) virgenMovidos=sg.movidos;
       if(sg&&sg.virgenMn) virgenMn=sg.virgenMn;
+      _dropStaleAnchor();
     }
   }catch(e){_logErr("swallow",e);}
 }
@@ -4997,6 +4998,7 @@ function updateGrupoUI(){
 function updateBanners(){
   var container=document.getElementById('bannersContainer');
   if(!container) return;
+  _dropStaleAnchor(); // por si las fechas llegaron después que el dato viejo
   var cambio=(liveGrupoData&&liveGrupoData.cambio)?liveGrupoData.cambio:0;
   var tot=positions.length||changes.length||147;
   var isMuj=(+$('cType').value===27);
@@ -5261,8 +5263,8 @@ function startDayListeners(){
     }
     currentGrupoActual=d.cambio||0;
     liveGrupoData=d;
-    // Dato viejo (otro año o ensayo): corregirlo ya, sin esperar el tic de 10 s.
-    if(_anchorStale(_deriveDepartMs())) setTimeout(_deriveLiveTick,0);
+    // Dato viejo (otro año o ensayo): no pintarlo como si fuera en vivo.
+    _dropStaleAnchor();
     if(d.desfase!==undefined) virgenDesfase=d.desfase;
     if(d.movidos!==undefined) virgenMovidos=d.movidos;
     if(d.virgenMn) virgenMn=d.virgenMn;
@@ -5393,6 +5395,19 @@ function _deriveDepartMs(){
   var st=getStartTime();
   var dateStr=dayDates[currentDay]||localDateStr(new Date());
   return new Date(dateStr+'T'+String(st.h).padStart(2,'0')+':'+String(st.m).padStart(2,'0')+':00').getTime();
+}
+// Si lo guardado es de otro año o de un ensayo y el día aún no pasó, se
+// muestra «por salir» (cambio 0) en vez de pintarlo como si fuera en vivo.
+// Se conserva la marca de tiempo vieja para que un dato nuevo de un editor
+// siga entrando.
+function _dropStaleAnchor(){
+  try{
+    if(!liveGrupoData||!liveGrupoData.cambio) return;
+    if(typeof isDayPast==='function' && isDayPast(currentDay)) return;
+    if(!_anchorStale(_deriveDepartMs())) return;
+    liveGrupoData=Object.assign({},liveGrupoData,{cambio:0,grp:0,nombre:''});
+    currentGrupoActual=0;
+  }catch(e){_logErr('dropStaleAnchor',e);}
 }
 function _deriveCambioFromAnchor(){
   if(!positions||!positions.length) return null;
