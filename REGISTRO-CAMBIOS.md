@@ -5,6 +5,27 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-24 — Preparación técnica para ~1,000 conexiones
+
+**Agente:** Claude (Claude Code)  **Commit:** `sin commit`  **Rama:** `claude/tecnico-mil-conexiones`
+
+**Qué cambié:** pedido explícito de Javier sobre Firebase, arranque y avisos. En `app.js`:
+(1) **Arranque sin Google Maps:** si Maps no carga en 7 s o su `<script>` falla, se instala un `google.maps` de relleno (`_mapsStub`) y se llama a `initMap(true)`; «En vivo» funciona y la pestaña Mapa muestra un aviso con «Reintentar mapa». Si el Maps real llega tarde, la página se recarga una sola vez por sesión. Los dos HTML llevan `onerror` en el script de Maps.
+(2) **Contador de conectados:** una escritura al conectar con `onDisconnect().remove()` y borrado en `pagehide`; se quitaron el latido de 30 s y la limpieza que cada teléfono hacía bajando toda la lista. Solo los editores leen `/online`.
+(3) **Relevo de AHSEC:** Santo Entierro lee la posición de `/ahsec` (nuestra base) y solo consulta directo a AHSEC si el relevo tiene más de 60 s.
+(4) **Lista de editores privada:** `_loadAdminAccess()` lee solo `admins/<mi correo>`; el super-admin lee la lista completa. Antes `/admins` se leía sin sesión.
+(5) **Service worker:** se registraba en `./firebase-messaging-sw.js`, que desde que las apps viven en subcarpetas da 404 (en producción también): sin caché offline ni avisos push. Ahora usa `_asset(...)`, alcance en la raíz.
+(6) `?emu=1` en 127.0.0.1/localhost conecta a los emuladores de Firebase; `_emuLogin(email, clave)` entra sin Google. Inactivo en el sitio publicado.
+(7) Quien inicia sesión después del arranque ya ve el contador y el mensaje a todos (`showAdminTools()` desde `applyAuthMode()`).
+
+Fuera del repo, en `C:\Users\confe\Documents\procesion-sonsonate-app`: `database.rules.json` (reglas por nodo), `functions/` (función programada `relevoAHSEC`, grupo «relevo») y `herramientas/` (pruebas contra el emulador).
+
+**Qué NO toqué:** rutas, cálculo de cargadas, GPS del anda, la función de avisos desplegada (`sendGrupoPush`), CSS ni imágenes. No se desplegó nada: ni reglas, ni función, ni `main`.
+
+**Cómo lo verifiqué:** `node --check app.js`. Emuladores de base y login: 43 de 43 casos de reglas (público, cuenta no autorizada, editor, super-admin). En Chrome contra el emulador, las dos apps sin errores de consola; arranque con Maps bloqueado y con Maps llegando a los 11 s; entrada de editor, rechazo de cuenta ajena y de un editor que intenta agregar editores; contador sin marcas colgadas tras navegar; relevo con datos reales de AHSEC (0 consultas directas con relevo fresco, 4 por ciclo al vencerse); service worker activo con 18 archivos en caché.
+
+**Pendiente / riesgos:** la base real sigue **cerrada** (`.read/.write: false` desde el 28-ago-2026), así que el sitio publicado no muestra datos en vivo hasta desplegar las reglas nuevas. La función `relevoAHSEC` no está desplegada ni se probó como función programada (solo su lógica). El inicio con Google real no se probó en local. No se probó en teléfono físico ni con mil conexiones reales. El `google.maps` de relleno cubre lo que se ejecutó en las pruebas; una función de edición de mapa usada sin mapa podría comportarse raro (solo editores).
+
 ## 2026-11-01 — Retoma y conciliación del estado documentado
 
 **Agente:** Codex  **Commit:** `sin commit`  **Rama:** `codex/retoma-documentacion`

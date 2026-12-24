@@ -1191,8 +1191,81 @@ function fmt(min) {
 function hd(a,b){const R=6371000,d1=(b.lat-a.lat)*Math.PI/180,d2=(b.lng-a.lng)*Math.PI/180;const x=Math.sin(d1/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(d2/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
 function placeAlong(path,intv){const r=[];if(path.length<2)return r;let a=0;for(let i=1;i<path.length;i++){const p=path[i-1],q=path[i],s=hd(p,q);if(s<.1)continue;let u=0;while(a+(s-u)>=intv){const ad=intv-a;u+=ad;const f=u/s;r.push({lat:p.lat+(q.lat-p.lat)*f,lng:p.lng+(q.lng-p.lng)*f});a=0;}a+=(s-u);}return r;}
 
+// ========== ARRANQUE SIN GOOGLE MAPS ==========
+// Todo el arranque de la app vive dentro de initMap(), que Google Maps llama
+// cuando termina de cargar. En la procesión la señal se satura: si Maps no
+// llega, la app se quedaba en blanco aunque «En vivo» no necesita mapa.
+// Si Maps no cargó a tiempo (o su <script> falló) se instala un google.maps
+// de relleno que acepta cualquier llamada sin hacer nada y se arranca igual.
+// Si el Maps real llega después, se recarga la página una sola vez.
+var _MAPS_WAIT_MS=7000;
+function _mapsStub(){
+  var real=null, shared;
+  function prim(hint){ return hint==='string'?'':0; }
+  function mkChild(){
+    var store={};
+    return new Proxy(function(){},{
+      get:function(t,k){
+        if(k in store) return store[k];
+        if(k===Symbol.toPrimitive) return prim;
+        if(k==='then'||k==='toJSON') return undefined;
+        return shared;
+      },
+      set:function(t,k,v){ store[k]=v; return true; },
+      apply:function(){ return shared; },
+      construct:function(){ return mkChild(); }
+    });
+  }
+  shared=mkChild();
+  return new Proxy(function(){},{
+    get:function(t,k){
+      if(real&&(k in real)) return real[k];
+      if(k===Symbol.toPrimitive) return prim;
+      if(k==='then'||k==='toJSON') return undefined;
+      return shared;
+    },
+    // Solo el cargador real de Maps escribe sobre google.maps: en ese momento
+    // se le entrega un objeto de verdad para que termine de cargar.
+    set:function(t,k,v){
+      if(!real){ real={}; try{ window.google.maps=real; }catch(e){} }
+      real[k]=v; return true;
+    },
+    apply:function(){ return shared; },
+    construct:function(){ return mkChild(); }
+  });
+}
+function _showMapOffline(msg, btn){
+  try{
+    var m=document.getElementById('map'); if(!m||!m.parentNode) return;
+    var el=document.getElementById('mapOffline');
+    if(!el){
+      el=document.createElement('div'); el.id='mapOffline';
+      el.style.cssText='position:absolute;inset:0;z-index:1500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#120a16;color:#e8e8e8;font-size:15px;line-height:1.4';
+      m.parentNode.appendChild(el);
+    }
+    el.innerHTML='<div style="max-width:300px">'+msg+'</div><button type="button" onclick="location.reload()" style="min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid #888;background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer">'+btn+'</button>';
+  }catch(e){_logErr('mapOffline',e);}
+}
+function _bootWithoutMap(){
+  if(window._mapReady||window._gmapsStubbed) return;
+  if(typeof google!=='undefined'&&google&&google.maps&&google.maps.Map) return; // el real ya está: initMap viene en camino
+  window._gmapsStubbed=true;
+  if(typeof window.google==='undefined'||!window.google) window.google={};
+  window.google.maps=_mapsStub();
+  try{ initMap(true); }catch(e){_logErr('arranque sin mapa',e);}
+  _showMapOffline('El mapa no cargó por la señal. La pestaña «En vivo» sigue funcionando.','Reintentar mapa');
+}
+setTimeout(_bootWithoutMap,_MAPS_WAIT_MS);
+
 // ========== INIT ==========
-function initMap() {
+function initMap(_stubBoot) {
+  if(window._gmapsStubbed&&_stubBoot!==true){
+    // El Maps real llegó tarde, con la app ya arrancada sin mapa.
+    var _n=0; try{ _n=+(sessionStorage.getItem('mapLateReload')||0); }catch(e){}
+    if(_n<1){ try{ sessionStorage.setItem('mapLateReload',String(_n+1)); }catch(e){} location.reload(); }
+    else _showMapOffline('El mapa ya está disponible.','Cargar mapa');
+    return;
+  }
   gmap = new google.maps.Map($('map'), {
     center:{lat:13.721,lng:-89.726}, zoom:15,
     mapTypeControl:false, streetViewControl:false, fullscreenControl:false,
@@ -1407,7 +1480,7 @@ function switchDay(d) {
   if($('cDate')) $('cDate').value=dayDates[d]||'';
 
   // Save map view if locked before switching
-  if(mapLocked[currentDay]){
+  if(mapLocked[currentDay]&&!window._gmapsStubbed){
     mapSavedView[currentDay]={lat:gmap.getCenter().lat(),lng:gmap.getCenter().lng(),zoom:gmap.getZoom()};
   }
 
@@ -3390,7 +3463,7 @@ setTimeout(function(){
       });
     });
   }
-  navigator.serviceWorker.register('./firebase-messaging-sw.js').then(function(r){
+  navigator.serviceWorker.register(_asset('firebase-messaging-sw.js')).then(function(r){
     reg=r;
     watchForUpdate(r);
     // Trigger an update check at load and then every 15 min while open
@@ -3425,6 +3498,17 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+// Solo para pruebas en la PC: http://127.0.0.1:PUERTO/...?emu=1 habla con los
+// emuladores de Firebase y no con la base real. En el sitio publicado nunca se
+// activa porque exige que la página se sirva desde 127.0.0.1 o localhost.
+var _EMU=false;
+try{
+  if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+    if(new URLSearchParams(location.search).has('emu')) sessionStorage.setItem('emu','1');
+    _EMU=sessionStorage.getItem('emu')==='1';
+  }
+}catch(e){}
+if(_EMU) db.useEmulator('127.0.0.1',9000);
 
 // ========== ADMIN AUTH (Google Identity Services + Firebase) ==========
 // We use GIS instead of Firebase signInWithRedirect because the firebaseapp.com
@@ -3437,6 +3521,11 @@ const ADMIN_SUPER_EMAILS = [
 ];
 const ADMIN_OAUTH_CLIENT_ID = '972231146098-2q1titms75k7mfdvsu2l5upmrb73ltcm.apps.googleusercontent.com';
 const auth = firebase.auth();
+if(_EMU){
+  auth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});
+  // En el emulador no hay Google: se entra con un usuario de prueba.
+  window._emuLogin=function(email,pass){ return auth.signInWithEmailAndPassword(email,pass); };
+}
 let isAdmin = false;
 let isSuperAdmin = false;
 let authResolved = false;
@@ -3461,19 +3550,45 @@ function _isAdminEmail(email){
   return _adminListFromDB.indexOf(email) !== -1;
 }
 
-// Live editor list from Firebase
-_dbref('admins').on('value', function(snap){
-  var d = snap.val() || {};
-  _adminListFromDB = Object.keys(d).filter(function(k){return d[k]===true;}).map(_keyToEmail);
-  _adminListLoaded = true;
-  renderAdminList();
-  _recheckCurrentUser();
-}, function(err){
-  console.warn('Cannot read /admins:', err && err.code);
-  _adminListLoaded = true;
+// La lista de editores es privada: las reglas no dejan que el público la lea
+// (antes cualquiera podía bajar los correos). Cada persona que inicia sesión
+// lee solo su propia entrada; el super-admin lee la lista completa.
+var _adminsRef=null;
+function _loadAdminAccess(user){
+  if(_adminsRef){ try{ _adminsRef.off(); }catch(e){} _adminsRef=null; }
   _adminListFromDB = [];
-  _recheckCurrentUser();
-});
+  if(!user){ _adminListLoaded = true; return; }
+  var email=(user.email||'').toLowerCase().trim();
+  _adminListLoaded = false;
+  if(_isSuperAdmin(email)){
+    _adminsRef=_dbref('admins');
+    _adminsRef.on('value', function(snap){
+      var d = snap.val() || {};
+      _adminListFromDB = Object.keys(d).filter(function(k){return d[k]===true;}).map(_keyToEmail);
+      _adminListLoaded = true;
+      renderAdminList();
+    }, function(err){
+      console.warn('Cannot read /admins:', err && err.code);
+      _adminListLoaded = true;
+    });
+    return;
+  }
+  _adminsRef=_dbref('admins/'+_emailToKey(email));
+  _adminsRef.on('value', function(snap){
+    var ok = snap.val()===true;
+    var was = isAdmin;
+    _adminListFromDB = ok ? [email] : [];
+    _adminListLoaded = true;
+    _recheckCurrentUser();   // concede el acceso, o lo retira si fue revocado
+    if(!ok && !was && auth.currentUser){
+      auth.signOut();
+      try{ alert('Esta cuenta de Google no está autorizada para editar.'); }catch(e){_logErr("swallow",e);}
+    }
+  }, function(err){
+    console.warn('Cannot read own /admins entry:', err && err.code);
+    _adminListLoaded = true;
+  });
+}
 
 function _recheckCurrentUser(){
   var user = auth.currentUser;
@@ -3495,6 +3610,7 @@ function _recheckCurrentUser(){
 
 auth.onAuthStateChanged(function(user){
   authResolved = true;
+  _loadAdminAccess(user);
   if(user && _isSuperAdmin(user.email)){
     isAdmin = true; isShared = false;
     _cleanEditParam();
@@ -3627,6 +3743,8 @@ function applyAuthMode(){
     if(loginBtn) loginBtn.style.display='none';
     if(logoutBtn) logoutBtn.style.display='';
     if(isSuperAdmin) renderAdminList();
+    // Quien inicia sesión después de que la app arrancó también ve sus herramientas.
+    if(window._mapReady&&typeof showAdminTools==='function') showAdminTools();
   } else {
     if(eb) eb.style.display='none';
     document.querySelectorAll('.adminOnly').forEach(function(el){el.style.display='none';});
@@ -4418,7 +4536,26 @@ var _isSE=(typeof window!=='undefined'&&window._forceSE===true)||new URLSearchPa
 if(_isSE){
   // Fetch a single number from the AHSEC realtime DB. Returns null on
   // any failure (HTTP error, timeout, parse error, missing/zero value).
+  // Relevo: una función en el servidor copia la posición de AHSEC a nuestra
+  // propia base (/ahsec) cada pocos segundos. Así mil teléfonos la reciben por
+  // la conexión que ya tienen abierta y a la base de AHSEC le llega una sola
+  // consulta, no miles. Si el relevo no está fresco (función apagada o caída)
+  // cada teléfono vuelve a preguntarle directo a AHSEC, como antes.
+  var AHSEC_RELAY_FRESH_MS = 60000;
+  var _ahsecRelay = null;
+  var _AHSEC_RELAY_KEYS = {'latitud.json':'lat','longitud.json':'lng','latitud_V.json':'latV','longitud_V.json':'lngV'};
+  _dbref('ahsec').on('value', function(s){ _ahsecRelay = s.val(); }, function(){ _ahsecRelay = null; });
+  // undefined = el relevo no sirve ahora (ir directo); null = sin señal; número = valor
+  function _ahsecFromRelay(path){
+    var r = _ahsecRelay, k = _AHSEC_RELAY_KEYS[path];
+    if(!r || !k || !r.t) return undefined;
+    if(Math.abs(Date.now() - r.t) > AHSEC_RELAY_FRESH_MS) return undefined;
+    var v = r[k];
+    return (v===null||v===undefined||v===0) ? null : v;
+  }
   async function _fetchAHSECValue(path){
+    var _rv = _ahsecFromRelay(path);
+    if(_rv !== undefined) return _rv;
     var ctrl = new AbortController();
     var timer = setTimeout(function(){ ctrl.abort(); }, 5000);
     try{
@@ -4627,41 +4764,54 @@ _dbref('positions/refsGlobal').on('value',function(snap){
 });
 
 // ========== ONLINE COUNTER ==========
-// Register presence with heartbeat
+// Una sola escritura al conectar; el servidor la borra al desconectarse.
+// Antes cada teléfono reescribía su marca cada 30 s y además bajaba la lista
+// completa cada 30 s para limpiarla: con ~1000 teléfonos eran miles de
+// escrituras y varios GB por hora. Ahora solo los editores leen la lista
+// (reglas) y solo ellos limpian lo que haya quedado colgado.
+const ONLINE_MAX_AGE_MS=12*60*60*1000;
 const myPresRef=_dbref('online/'+Math.random().toString(36).substr(2,9));
 _dbref('.info/connected').on('value',function(snap){
   if(snap.val()===true){
-    myPresRef.set(Date.now());
     myPresRef.onDisconnect().remove();
+    myPresRef.set(firebase.database.ServerValue.TIMESTAMP);
   }
 });
-// Heartbeat: update timestamp every 30 seconds
-setInterval(function(){myPresRef.set(Date.now());},30000);
-// Clean stale entries (older than 2 minutes)
+// Al salir, el navegador puede dejar la página congelada con la conexión
+// abierta y el servidor no se entera: se borra la marca a mano al irse y se
+// vuelve a poner si la página regresa desde esa memoria.
+window.addEventListener('pagehide',function(){ try{ myPresRef.remove(); }catch(e){} });
+window.addEventListener('pageshow',function(ev){
+  if(!ev.persisted) return;
+  try{ myPresRef.onDisconnect().remove(); myPresRef.set(firebase.database.ServerValue.TIMESTAMP); }catch(e){}
+});
+// Se conserva el nombre: solo corre para editores, una vez al abrir.
 function cleanStaleOnline(){
+  if(isShared) return;
   _dbref('online').once('value',function(snap){
     var d=snap.val();
     if(!d) return;
     var now=Date.now();
     Object.keys(d).forEach(function(k){
-      if(now-d[k]>60000){
+      if(now-d[k]>ONLINE_MAX_AGE_MS){
         try{_dbref('online/'+k).remove();}catch(e){_logErr("swallow",e);}
       }
     });
-  });
+  },function(){});
 }
-cleanStaleOnline();
-setInterval(cleanStaleOnline,30000);
 // Listen for count
 function showAdminTools(){
   if(!isShared){
     document.getElementById('broadcastInput').style.display='block';
     document.getElementById('onlineCounter').style.display='block';
+    if(window._adminToolsOn) return; // el contador se engancha una sola vez
+    window._adminToolsOn=true;
+    cleanStaleOnline();
     _dbref('online').on('value',function(snap){
       var d=snap.val();
       if(!d){document.getElementById('onlineCounter').textContent='👥 0 conectados';return;}
       var now=Date.now();
-      var count=Object.keys(d).filter(function(k){return now-d[k]<60000;}).length;
+      var count=Object.keys(d).filter(function(k){return now-d[k]<ONLINE_MAX_AGE_MS;}).length;
       document.getElementById('onlineCounter').textContent='👥 '+count+' conectado'+(count!==1?'s':'')+' ahora';
     });
   }

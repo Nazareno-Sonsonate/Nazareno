@@ -264,7 +264,7 @@ if(new URLSearchParams(window.location.search).has('se')){
 <script src="../routes-data.js"></script>
 <script src="../app.js"></script>
 <!-- Google Maps API (calls initMap when ready) -->
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCxQxXH4qihmmjiGTVdWC7QnBfdbklfcU8&libraries=geometry&callback=initMap" async defer></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCxQxXH4qihmmjiGTVdWC7QnBfdbklfcU8&libraries=geometry&callback=initMap" async defer onerror="if(window._bootWithoutMap)_bootWithoutMap()"></script>
 
 
 <div id="editorStatus" class="adminOnly" style="position:fixed;bottom:76px;left:0;right:0;background:rgba(0,0,0,.85);color:#0f0;font-size:10px;padding:3px 8px;z-index:9999;font-family:monospace;display:none"></div>
