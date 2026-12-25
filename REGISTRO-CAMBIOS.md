@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-25 — Siete mejoras, fotos livianas, mapa que carga al tocarlo y urna sin recuadro negro
 
-**Agente:** Claude (Claude Code)  **Commit:** `pendiente`  **Rama:** `claude/mejoras-en-vivo`
+**Agente:** Claude (Claude Code)  **Commit:** `f80d968`  **Rama:** `claude/mejoras-en-vivo`
 
 **Qué cambié:** tres pedidos explícitos de Javier («Dale a todas» a las mejoras; «Dale» a las fotos livianas y al mapa que carga al tocarlo; «Dale» a publicar y a arreglar el recuadro de la urna). Vio capturas de todo en la copia de prueba antes de publicar.
 - **«Va por…» arriba y en grande** (`app.js`, dentro de `updateBanners`: `_whereNow`, `_setProg`; `app.css`: `.gb-where`, `.gb-rest`): con la procesión caminando, la tarjeta de quién carga dice «Va por: calle (referencia)». En la salida, el regreso y las cortesías antepone la calle. Sin calle queda el texto de antes. De paso la tarjeta ya no se ensancha con textos largos (`#bannersContainer`, `.gb{min-width:0}`).
