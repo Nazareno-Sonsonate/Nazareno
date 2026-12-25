@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-24 — Rediseño visual completo: fondo claro, modo oscuro, íconos nuevos
 
-**Agente:** Claude (Claude Code)  **Commit:** pendiente (sin commit hasta el «dale» de Javier)  **Rama:** `claude/rediseno-visual`
+**Agente:** Claude (Claude Code)  **Commit:** `7556a0f`  **Rama:** `claude/rediseno-visual`
 
 **Qué cambié:** pedido explícito de Javier («que se vea simple, sencilla, con buen tamaño… una ingeniería completa al diseño»). Una primera versión que solo agrandaba la letra no le convenció («no le veo mucha diferencia»); eligió entre tres maquetas: **fondo claro, y oscuro cuando el teléfono está en modo oscuro**, con íconos mejores.
 - **Dos temas.** Claro de fábrica; oscuro cuando el teléfono está en modo oscuro o cuando la persona lo fija en Configuración → Apariencia (Automático / Claro / Oscuro, se guarda en `localStorage.procTheme`). El `<html>` lleva `data-theme="light|dark"`: lo pone un script corto en el `<head>` de las tres páginas (antes de pintar, sin parpadeo) y lo mantiene `applyTheme()` en `app.js`, que también sigue al teléfono si cambia de modo con la app abierta. Funciones nuevas: `applyTheme`, `setTheme`, `renderThemeButtons`, `_systemDark`.
