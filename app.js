@@ -282,7 +282,13 @@ function readParams(){
       if(isSEMode){
         var step1El=document.getElementById('step1');
         if(step1El){
-          step1El.innerHTML='<div style="font-size:16px;color:#e8e8e8;font-weight:700;margin-bottom:4px;letter-spacing:1px">SANTO ENTIERRO DE CRISTO</div><div style="font-size:12px;color:#aaa;margin-bottom:16px" id="sharedDayLabel"></div><div style="font-size:14px;color:#eee;margin-bottom:14px;font-weight:600">¿Qué cargás?</div><div class="shared-type-grid"><button type="button" class="shared-type-card" onclick="pickType(21)" style="background:#000;border-color:#444"><img src="'+_asset('se-entierro-v2.webp')+'" alt="Urna del Santo Entierro"><div style="font-size:14px;color:#e8e8e8;font-weight:700">CARGADOR</div><div style="font-size:11px;color:#aaa">22 grupos</div></button><button type="button" class="shared-type-card" onclick="pickType(27)" style="background:#000;border-color:#444"><img src="'+_asset('se-virgen-v2.webp')+'" alt="Virgen Dolorosa"><div style="font-size:14px;color:#e8e8e8;font-weight:700">CARGADORA</div><div style="font-size:11px;color:#aaa">23 grupos</div></button></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)"><button id="btnSpectator" onclick="pickSpectator()" style="width:100%;padding:12px;border:1px solid #888;border-radius:12px;background:rgba(255,255,255,.05);color:#ddd;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit"><svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Solo quiero seguir la procesión</button><div style="font-size:10px;color:#888;margin-top:6px;text-align:center">Modo espectador · sin grupo</div></div>';
+          // Mismo marcado que santo-entierro/index.html (los estilos van en app.css).
+          step1El.innerHTML='<div class="sm-brand">Santo Entierro</div><div class="sm-day" id="sharedDayLabel"></div><div class="sm-q">¿Qué cargás?</div>'
+            +'<div class="shared-type-grid">'
+            +'<button type="button" class="shared-type-card" onclick="pickType(21)"><img src="'+_asset('se-entierro-v2.webp')+'" alt="Urna del Santo Entierro"><div class="stc-name">Cargador</div><div class="stc-sub">22 grupos</div></button>'
+            +'<button type="button" class="shared-type-card" onclick="pickType(27)"><img src="'+_asset('se-virgen-v2.webp')+'" alt="Virgen Dolorosa"><div class="stc-name">Cargadora</div><div class="stc-sub">23 grupos</div></button>'
+            +'</div>'
+            +'<div class="sm-alt" id="btnSpectatorWrap"><button id="btnSpectator" class="btn-ghost" onclick="pickSpectator()"><svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Solo quiero seguir la procesión</button><div class="hint">Modo espectador · sin grupo</div></div>';
         }
       }
       $('sharedModal').style.display='flex';
@@ -327,15 +333,15 @@ function ensureSpectatorButton(){
   if(!step1 || document.getElementById('btnSpectator')) return;
   var wrap=document.createElement('div');
   wrap.id='btnSpectatorWrap';
-  wrap.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)';
+  wrap.className='sm-alt';
   var b=document.createElement('button');
   b.id='btnSpectator';
   b.onclick=pickSpectator;
-  b.style.cssText='width:100%;padding:12px;border:1px solid #888;border-radius:12px;background:rgba(255,255,255,.05);color:#ddd;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit';
+  b.className='btn-ghost';
   b.innerHTML='<svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Solo quiero seguir la procesión';
   wrap.appendChild(b);
   var hint=document.createElement('div');
-  hint.style.cssText='font-size:10px;color:#888;margin-top:6px;text-align:center';
+  hint.className='hint';
   hint.textContent='Modo espectador · sin grupo';
   wrap.appendChild(hint);
   step1.appendChild(wrap);
@@ -364,11 +370,9 @@ function showGroupGrid(t){
   $('step3label').textContent=isSEMode?(t===27?'23 grupos · Virgen Dolorosa':'22 grupos · Santo Entierro'):t===27?'Cargadora '+colores[sharedPickedColor]+' · '+t+' grupos':t+' grupos';
   let h='';
   for(let i=1;i<=gridCount;i++){
+    // .last resalta el grupo que la persona eligió la vez anterior.
     const isLast=(i===sharedLastGroup);
-    const goldBg=isSEMode?(isLast?'background:#e8e8e8;color:#000;border-color:#e8e8e8':'background:rgba(255,255,255,.08);color:#e8e8e8;border-color:#444'):'';
-    const purpleBg=!isSEMode?(isLast?'background:#7c3aed;color:#fff;border-color:#c084fc':'background:rgba(124,58,237,.15);color:#c084fc;border-color:#7c3aed'):'';
-    const bg=isSEMode?goldBg:purpleBg;
-    h+='<button onclick="pickGroup('+i+')" style="padding:10px 0;border:1px solid;border-radius:8px;'+bg+';font-size:16px;font-weight:700;cursor:pointer;font-family:inherit">'+i+'</button>';
+    h+='<button class="gg-btn'+(isLast?' last':'')+'" onclick="pickGroup('+i+')">'+i+'</button>';
   }
   $('groupGrid').innerHTML=h;
 }
@@ -466,7 +470,7 @@ function showOffSeasonBanner(){
   var b=document.createElement('div');
   b.id='offSeasonBanner';
   b.style.cssText='padding:8px 12px;background:rgba(124,58,237,.15);border-bottom:1px solid rgba(124,58,237,.3);text-align:center;font-size:11px;color:#c084fc;line-height:1.4';
-  b.innerHTML='📜 Semana Santa terminó. Estás viendo el resultado del último día. Volvé el próximo año.';
+  b.innerHTML='Semana Santa terminó. Estás viendo el resultado del último día. Volvé el próximo año.';
   var hdr=document.querySelector('.hdr');
   if(hdr&&hdr.nextSibling) hdr.parentNode.insertBefore(b,hdr.nextSibling);
   else document.body.insertBefore(b,document.body.firstChild);
@@ -482,7 +486,7 @@ function showOffSeasonBanner(){
     b=document.createElement('div');
     b.id='offlineBanner';
     b.style.cssText='padding:9px 12px;background:rgba(220,38,38,.18);border-bottom:1px solid rgba(220,38,38,.45);text-align:center;font-size:13px;color:#ff8a8a;font-weight:600;line-height:1.4;display:none';
-    b.innerHTML='📡 Sin conexión — los datos pueden estar desactualizados';
+    b.innerHTML='Sin conexión: los datos pueden estar desactualizados';
     return b;
   }
   function _attach(){
@@ -650,8 +654,8 @@ function _tokenToKey(t){
 // this modal shows the same message without freezing the page.
 function customAlert(message){
   var overlay = document.createElement('div');
-  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px';
-  overlay.innerHTML='<div style="background:#1a0a1f;border:2px solid #c084fc;border-radius:14px;padding:22px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.6)"><div id="customAlertMsg" style="color:#eee;font-size:16px;line-height:1.5;margin-bottom:18px;white-space:pre-wrap;word-wrap:break-word"></div><button id="customAlertOK" style="width:100%;padding:12px;background:rgba(124,58,237,.2);border:1px solid #7c3aed;color:#c084fc;font-weight:700;font-size:15px;border-radius:8px;cursor:pointer;font-family:inherit">OK</button></div>';
+  overlay.className='dlg-overlay';
+  overlay.innerHTML='<div class="dlg"><div id="customAlertMsg" class="dlg-msg"></div><button id="customAlertOK" class="btn-primary">Entendido</button></div>';
   document.body.appendChild(overlay);
   overlay.querySelector('#customAlertMsg').textContent = String(message==null?'':message);
   var btn = overlay.querySelector('#customAlertOK');
@@ -668,17 +672,17 @@ function _customDialog(opts){
   // Shared modal scaffold for confirm/prompt. Returns a Promise.
   return new Promise(function(resolve){
     var overlay = document.createElement('div');
-    overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px';
-    var inputHtml = opts.input ? '<input id="cdInput" type="text" style="width:100%;background:rgba(0,0,0,.4);border:1px solid #666;color:#fff;padding:12px;border-radius:6px;font-size:16px;font-family:inherit;margin-bottom:14px">' : '';
-    var okLabel = opts.okLabel || 'OK';
+    overlay.className='dlg-overlay';
+    var inputHtml = opts.input ? '<input id="cdInput" type="text" class="input">' : '';
+    var okLabel = opts.okLabel || 'Aceptar';
     var cancelLabel = opts.cancelLabel || 'Cancelar';
     overlay.innerHTML =
-      '<div style="background:#1a0a1f;border:2px solid #c084fc;border-radius:14px;padding:22px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.6)">' +
-      '<div id="cdMsg" style="color:#eee;font-size:16px;line-height:1.5;margin-bottom:16px;white-space:pre-wrap;word-wrap:break-word"></div>' +
+      '<div class="dlg">' +
+      '<div id="cdMsg" class="dlg-msg"></div>' +
       inputHtml +
-      '<div style="display:flex;gap:10px">' +
-      '<button id="cdCancel" style="flex:1;padding:12px;background:none;border:1px solid #666;color:#bbb;font-weight:600;font-size:15px;border-radius:8px;cursor:pointer;font-family:inherit">'+cancelLabel+'</button>' +
-      '<button id="cdOK" style="flex:1;padding:12px;background:rgba(124,58,237,.2);border:1px solid #7c3aed;color:#c084fc;font-weight:700;font-size:15px;border-radius:8px;cursor:pointer;font-family:inherit">'+okLabel+'</button>' +
+      '<div class="dlg-actions">' +
+      '<button id="cdCancel" class="btn-ghost">'+cancelLabel+'</button>' +
+      '<button id="cdOK" class="btn-primary">'+okLabel+'</button>' +
       '</div></div>';
     document.body.appendChild(overlay);
     overlay.querySelector('#cdMsg').textContent = String(opts.message==null?'':opts.message);
@@ -923,22 +927,35 @@ function openCfg(){
     if(panelM){
       var msec=document.createElement('div');
       msec.id='cfgModeSection';
-      msec.style.cssText='border-top:1px solid rgba(255,255,255,.1);margin-top:10px;padding-top:10px';
-      msec.innerHTML='<div style="font-size:12px;color:#aaa;margin-bottom:6px">Modo de uso</div><div id="cfgModeBtns"></div>'
-        +'<div style="font-size:10px;color:#666;margin-top:6px;line-height:1.4">Espectador: seguís la procesión sin grupo. Cargador: registrás tus cargadas.</div>';
+      msec.className='modal-sec';
+      msec.innerHTML='<div class="field-label">Modo de uso</div><div id="cfgModeBtns" class="seg"></div>'
+        +'<div class="hint">Espectador: seguís la procesión sin grupo. Cargador: registrás tus cargadas.</div>';
       panelM.appendChild(msec);
     }
   }
   renderModeButtons();
+  // Apariencia: claro, oscuro o según el teléfono.
+  if(!document.getElementById('cfgThemeSection')){
+    var panelTh=document.getElementById('cfgP');
+    if(panelTh){
+      var thsec=document.createElement('div');
+      thsec.id='cfgThemeSection';
+      thsec.className='modal-sec';
+      thsec.innerHTML='<div class="field-label">Apariencia</div><div id="cfgThemeBtns" class="seg"></div>'
+        +'<div class="hint">Automático: fondo claro, y oscuro cuando tu teléfono está en modo oscuro.</div>';
+      panelTh.appendChild(thsec);
+    }
+  }
+  renderThemeButtons();
   // Lazily inject the "reading size" toggle.
   if(!document.getElementById('cfgTextSection')){
     var panelT=document.getElementById('cfgP');
     if(panelT){
       var tsec=document.createElement('div');
       tsec.id='cfgTextSection';
-      tsec.style.cssText='border-top:1px solid rgba(255,255,255,.1);margin-top:10px;padding-top:10px';
-      tsec.innerHTML='<div style="font-size:12px;color:#aaa;margin-bottom:6px">🔠 Tamaño de letra</div><div id="cfgTextBtns"></div>'
-        +'<div style="font-size:10px;color:#666;margin-top:6px;line-height:1.4">Agranda los textos de cargadas y oraciones para leerlos más fácil.</div>';
+      tsec.className='modal-sec';
+      tsec.innerHTML='<div class="field-label">Tamaño de letra</div><div id="cfgTextBtns" class="seg"></div>'
+        +'<div class="hint">Agranda todos los textos de la app para leerlos más fácil.</div>';
       panelT.appendChild(tsec);
     }
   }
@@ -951,12 +968,12 @@ function openCfg(){
     if(panelAdv){
       var adv=document.createElement('div');
       adv.id='cfgAdvancedSection';
-      adv.style.cssText='border-top:1px solid rgba(255,255,255,.1);margin-top:10px;padding-top:10px';
+      adv.className='modal-sec';
       adv.innerHTML=
-        '<button id="cfgAdvToggle" onclick="toggleAdvanced()" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #444;border-radius:8px;background:rgba(255,255,255,.04);color:#aaa;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">'
-        +'<span>Avanzado</span><span id="cfgAdvCaret" style="font-size:11px;color:#666">▸</span>'
+        '<button id="cfgAdvToggle" class="adv-toggle" onclick="toggleAdvanced()">'
+        +'<span>Avanzado</span><span id="cfgAdvCaret">▸</span>'
         +'</button>'
-        +'<div id="cfgAdvBody" style="display:none;margin-top:8px"></div>';
+        +'<div id="cfgAdvBody" style="display:none;margin-top:12px"></div>';
       panelAdv.appendChild(adv);
     }
   }
@@ -978,15 +995,15 @@ function renderAdvancedBody(){
   // there's nothing to protect, so the toggle is hidden entirely.
   if(_isInSemanaSanta(new Date())){
     var on=_ensayoOn();
-    html+='<div style="margin-bottom:10px">'
-      +'<div style="font-size:12px;color:#aaa;margin-bottom:6px">🧪 Modo ensayo</div>'
-      +'<button onclick="toggleEnsayoMode()" style="width:100%;padding:9px;border:1px solid '+(on?'#fbbf24':'#666')+';border-radius:8px;background:'+(on?'rgba(245,158,11,.18)':'rgba(255,255,255,.04)')+';color:'+(on?'#fbbf24':'#888')+';font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">'+(on?'🧪 Ensayo activo · tocá para apagar':'Activar ensayo')+'</button>'
-      +'<div style="font-size:10px;color:#666;margin-top:6px;line-height:1.4">Mientras esté activo, lo que toques se queda en este dispositivo. Útil para probar sin afectar a otros usuarios durante la procesión real.</div>'
+    html+='<div class="field">'
+      +'<div class="field-label">Modo ensayo</div>'
+      +'<button onclick="toggleEnsayoMode()" class="'+(on?'btn-tonal warn':'btn-ghost')+'">'+(on?'Ensayo activo · tocá para apagar':'Activar ensayo')+'</button>'
+      +'<div class="hint">Mientras esté activo, lo que toques se queda en este dispositivo. Útil para probar sin afectar a otros usuarios durante la procesión real.</div>'
       +'</div>';
   }
-  html+='<div style="font-size:12px;color:#aaa;margin-bottom:6px">🔄 Actualizar la app</div>'
-    +'<button id="forceUpdateBtn" onclick="forceUpdateApp()" style="width:100%;padding:10px;border:1px solid #7c3aed;border-radius:8px;background:rgba(124,58,237,.15);color:#c084fc;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">🔄 Forzar actualización ahora</button>'
-    +'<div style="font-size:10px;color:#666;margin-top:6px;line-height:1.4">Borra el caché local y descarga la versión más reciente. Útil si los cambios no aparecen automáticamente.</div>';
+  html+='<div class="field-label">Actualizar la app</div>'
+    +'<button id="forceUpdateBtn" class="btn-tonal" onclick="forceUpdateApp()">Actualizar ahora</button>'
+    +'<div class="hint">Descarga la versión más reciente de la app. Útil si los cambios no aparecen solos.</div>';
   body.innerHTML=html;
 }
 function toggleEnsayoMode(){
@@ -1017,10 +1034,39 @@ function renderModeButtons(){
   var el=document.getElementById('cfgModeBtns');
   if(!el) return;
   var specOn=_spectatorMode;
-  el.style.cssText='display:flex;gap:6px';
+  el.className='seg';
   el.innerHTML=
-    '<button onclick="switchToCargador()" style="flex:1;padding:9px;border:1px solid '+(!specOn?'#7c3aed':'#666')+';border-radius:8px;background:'+(!specOn?'rgba(124,58,237,.2)':'rgba(255,255,255,.04)')+';color:'+(!specOn?'#c084fc':'#888')+';font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">🙋 Cargador</button>'
-        +'<button onclick="switchToSpectator()" style="flex:1;padding:9px;border:1px solid '+(specOn?'#7c3aed':'#666')+';border-radius:8px;background:'+(specOn?'rgba(124,58,237,.2)':'rgba(255,255,255,.04)')+';color:'+(specOn?'#c084fc':'#888')+';font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Espectador</button>';
+    '<button onclick="switchToCargador()"'+(!specOn?' class="on"':'')+'>Cargador</button>'
+        +'<button onclick="switchToSpectator()"'+(specOn?' class="on"':'')+'>Espectador</button>';
+}
+// ===== Tema: claro de fábrica; oscuro si el teléfono está en modo oscuro =====
+// 'auto' sigue al teléfono; 'light' / 'dark' es lo que la persona fijó en
+// Configuración → Apariencia. El <head> de cada página lo aplica antes de
+// pintar (sin parpadeo); acá se mantiene al día. Los colores están en app.css
+// (:root y :root[data-theme="dark"]).
+var _themePref=(function(){ try{ var t=localStorage.getItem('procTheme'); return (t==='light'||t==='dark')?t:'auto'; }catch(e){ return 'auto'; } })();
+function _systemDark(){ try{ return !!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches); }catch(e){ return false; } }
+function applyTheme(){
+  var dark=_themePref==='dark'||(_themePref==='auto'&&_systemDark());
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  // Color de la barra del navegador, igual al fondo.
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content',dark?'#000000':'#f4f1ec');
+}
+function setTheme(pref){
+  _themePref=(pref==='light'||pref==='dark')?pref:'auto';
+  try{ if(_themePref==='auto') localStorage.removeItem('procTheme'); else localStorage.setItem('procTheme',_themePref); }catch(e){}
+  applyTheme();
+  renderThemeButtons();
+}
+function renderThemeButtons(){
+  var el=document.getElementById('cfgThemeBtns');
+  if(!el) return;
+  el.className='seg';
+  el.innerHTML=
+    '<button onclick="setTheme(\'auto\')"'+(_themePref==='auto'?' class="on"':'')+'>Automático</button>'
+    +'<button onclick="setTheme(\'light\')"'+(_themePref==='light'?' class="on"':'')+'>Claro</button>'
+    +'<button onclick="setTheme(\'dark\')"'+(_themePref==='dark'?' class="on"':'')+'>Oscuro</button>';
 }
 var _bigText=(function(){ try{ return localStorage.getItem('bigText')==='1'; }catch(e){ return false; } })();
 function applyBigText(){ document.body.classList.toggle('big-text', _bigText); }
@@ -1033,10 +1079,10 @@ function setBigText(on){
 function renderTextSizeButtons(){
   var el=document.getElementById('cfgTextBtns');
   if(!el) return;
-  el.style.cssText='display:flex;gap:6px';
+  el.className='seg';
   el.innerHTML=
-    '<button onclick="setBigText(false)" style="flex:1;padding:9px;border:1px solid '+(!_bigText?'#7c3aed':'#666')+';border-radius:8px;background:'+(!_bigText?'rgba(124,58,237,.2)':'rgba(255,255,255,.04)')+';color:'+(!_bigText?'#c084fc':'#888')+';font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Normal</button>'
-    +'<button onclick="setBigText(true)" style="flex:1;padding:9px;border:1px solid '+(_bigText?'#7c3aed':'#666')+';border-radius:8px;background:'+(_bigText?'rgba(124,58,237,.2)':'rgba(255,255,255,.04)')+';color:'+(_bigText?'#c084fc':'#888')+';font-size:16px;font-weight:700;cursor:pointer;font-family:inherit">Grande</button>';
+    '<button onclick="setBigText(false)"'+(!_bigText?' class="on"':'')+'>Normal</button>'
+    +'<button onclick="setBigText(true)" class="big'+(_bigText?' on':'')+'">Grande</button>';
 }
 function switchToSpectator(){
   setSpectatorMode(true);
@@ -2083,18 +2129,23 @@ function calc() {
   const lastGrp=((c.s-1+tot-1)%lastGrpCnt)+1;
 
   let extra=currentDay===3?' · ✝️ Cortesías ~11:30-12:00':'';
-  const dateStr=dayDates[currentDay]?dayDates[currentDay].slice(5).replace('-','/'):'';
+  // Fecha como se dice aquí («22 de marzo»). Las líneas largas (espectador y
+  // editor) llevan la corta («22 mar») para que quepan en 390 px.
+  const _dp=dayDates[currentDay]?dayDates[currentDay].split('-'):[];
+  const _mesN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][parseInt(_dp[1],10)-1]||'';
+  const dateStr=_mesN?(parseInt(_dp[2],10)+' de '+_mesN):'';
+  const dateShort=_mesN?(parseInt(_dp[2],10)+' '+_mesN.slice(0,3)):'';
   var titleText=isSEMode?'Santo Entierro de Cristo':dayNames[currentDay];
   $('hTitle').textContent=titleText;
   $('hTitle').style.color=isSEMode?'#e8e8e8':'#c084fc';
   var depTimeStr=fmt(c.h*60+(c.hm||0));
   if(_spectatorMode){
     var totGrp=(c.t===27)?getMujCount():getHomCount();
-    $('hSub').textContent=dateStr+' · Sale '+depTimeStr+' · '+totGrp+' grupos · Modo espectador';
+    $('hSub').textContent=dateShort+' · Sale '+depTimeStr+' · '+totGrp+' grupos · Modo espectador';
   } else if(isShared){
     $('hSub').textContent=dateStr+' · Sale '+depTimeStr+' · Grupo #'+c.g;
   } else {
-    $('hSub').textContent=dateStr+' · Sale '+depTimeStr+' · '+c.mn+'min · #'+c.g+' · Saca #'+c.s+' → #'+lastGrp+extra;
+    $('hSub').textContent=dateShort+' · Sale '+depTimeStr+' · '+c.mn+'min · #'+c.g+' · Saca #'+c.s+' → #'+lastGrp+extra;
   }
   const isMuj=c.t===27;
 
@@ -2108,12 +2159,25 @@ function calc() {
 
 // ========== WAYPOINT REFERENCE MARKERS ==========
 var _wpSig='';
+// Acercamiento del mapa desde el que todos ven las referencias: primero solo
+// el punto, y un nivel más cerca también el nombre (de lejos se encimarían).
+var REF_DOT_ZOOM = 17;
+var REF_LABEL_ZOOM = 18;
+var _wpZoomHooked = false;
 function renderWPmarkers() {
   var em=(dragMode&&editMode)?1:0;
-  // References are an editor-only layer (hidden for spectators/shared viewers)
-  // and can be toggled off via the filter button.
-  var gate=(editMode && showRefsLayer && !isShared)?1:0;
-  var sig=_refSig()+'|'+em+'|'+gate;
+  // Dos formas de ver las referencias:
+  //  - Editores (modo edición): la capa completa, con botones para renombrar,
+  //    mover y borrar. Se apaga con el botón de filtro.
+  //  - Todos los demás: puntos chicos que aparecen al acercar el mapa, y su
+  //    nombre al acercar un poco más, para no tapar el recorrido de lejos.
+  var editGate=(editMode && showRefsLayer && !isShared)?1:0;
+  var zoomNow=(gmap&&gmap.getZoom)?(gmap.getZoom()||0):0;
+  var pubLevel=editMode?0:(zoomNow>=REF_LABEL_ZOOM?2:(zoomNow>=REF_DOT_ZOOM?1:0));
+  var gate=(editGate||pubLevel)?1:0;
+  // Volver a dibujar cuando el acercamiento cruza uno de los dos niveles.
+  if(gmap&&!_wpZoomHooked){ _wpZoomHooked=true; gmap.addListener('zoom_changed',function(){ renderWPmarkers(); }); }
+  var sig=_refSig()+'|'+em+'|'+editGate+'|'+pubLevel;
   // Skip the full rebuild when nothing relevant changed (e.g. live ticks) —
   // recreating every reference marker each calc() was the main slowdown.
   if(sig===_wpSig && (wpMarkers.length || !gate)){ return; }
@@ -2127,28 +2191,50 @@ function renderWPmarkers() {
     if(!route.length) return true;
     return _distToRouteM(wp,route) < RENDER_NEAR;
   }
+  var labeled=[];
   wps.forEach((wp,i)=>{
     var isG=!!wp.g;
     // Only general references near THIS route are drawn; far ones (from other
     // processions) stay hidden for speed and clarity. Day-specific refs always show.
     if(isG && !nearRoute(wp)) return;
-    const mk=new google.maps.Marker({
-      position:{lat:wp.lat,lng:wp.lng}, map:gmap,
-      icon:{path:google.maps.SymbolPath.CIRCLE,scale:(dragMode&&editMode)?16:9,
-        fillColor:isG?'#0ea5e9':'#7c3aed',fillOpacity:.85,
-        strokeColor:'#fff',strokeWeight:1.5},
-      title:(wp.n||'Referencia')+(isG?' · general':''),
-      zIndex:(dragMode&&editMode)?6000:40, draggable:dragMode&&editMode,
-      optimized:!(dragMode&&editMode)
-    });
+    var mkOpts;
+    if(editGate){
+      mkOpts={
+        position:{lat:wp.lat,lng:wp.lng}, map:gmap,
+        icon:{path:google.maps.SymbolPath.CIRCLE,scale:(dragMode&&editMode)?16:9,
+          fillColor:isG?'#0ea5e9':'#7c3aed',fillOpacity:.85,
+          strokeColor:'#fff',strokeWeight:1.5},
+        title:(wp.n||'Referencia')+(isG?' · general':''),
+        zIndex:(dragMode&&editMode)?6000:40, draggable:dragMode&&editMode,
+        optimized:!(dragMode&&editMode)
+      };
+    } else {
+      // Vista de todos: punto gris chico (no compite con los números de los
+      // cambios) y, de cerca, el nombre debajo. No se puede arrastrar.
+      mkOpts={
+        position:{lat:wp.lat,lng:wp.lng}, map:gmap,
+        icon:{path:google.maps.SymbolPath.CIRCLE,scale:5,
+          fillColor:'#374151',fillOpacity:.95,strokeColor:'#fff',strokeWeight:2,
+          labelOrigin:new google.maps.Point(0,3.4)},
+        title:wp.n||'Referencia', zIndex:30, draggable:false
+      };
+      // El mismo lugar puede estar anotado dos veces muy cerca (una por cada
+      // procesión); se rotula solo una vez para que los nombres no se encimen.
+      if(pubLevel===2&&wp.n&&!labeled.some(function(o){return o.n===wp.n&&_distToRouteM(wp,[o])<60;})){
+        labeled.push(wp);
+        mkOpts.label={text:String(wp.n),className:'ref-label',color:'#1d1522',fontSize:'13px',fontWeight:'700'};
+      }
+    }
+    const mk=new google.maps.Marker(mkOpts);
     mk.addListener('click',function(){
       if(isZoom())return;
-      const ren=editMode?'<br><button onclick="renameRef('+i+')" style="margin-top:4px;padding:6px 12px;border:none;border-radius:5px;background:#7c3aed;color:#fff;font-size:12px;font-weight:600;cursor:pointer">✏️ Renombrar</button>':'';
-      const del=editMode?'<br><button onclick="deleteRef('+i+')" style="margin-top:4px;padding:6px 12px;border:none;border-radius:5px;background:#c0392b;color:#fff;font-size:12px;font-weight:600;cursor:pointer">🗑️ Eliminar</button>':'';
-      const scope=editMode?'<br><button onclick="toggleRefScope('+i+')" style="margin-top:4px;padding:6px 12px;border:none;border-radius:5px;background:#0ea5e9;color:#fff;font-size:12px;font-weight:600;cursor:pointer">'+(isG?'📍 Hacer solo este mapa':'🌐 Hacer general')+'</button>':'';
-      const drag=(dragMode&&editMode)?'<br><i style="font-size:11px;color:#777">Arrastrá para mover</i>':'';
-      const svBtn='<br><button onclick="openStreetView('+wp.lat+','+wp.lng+')" style="margin-top:4px;padding:6px 12px;border:none;border-radius:5px;background:#1a73e8;color:#fff;font-size:12px;font-weight:600;cursor:pointer">🛣️ Street View</button>';
-      infoWin.setContent('<div style="text-align:center;font-family:Georgia;color:#111;font-size:13px"><b style="font-size:15px">'+_escapeHtml(wp.n)+'</b><br><span style="font-size:11px;color:'+(isG?'#0284c7':'#7c3aed')+';font-weight:700">'+(isG?'🌐 Referencia general':'📍 Referencia de este mapa')+'</span>'+drag+ren+scope+del+svBtn+'</div>');
+      const ren=editMode?'<button class="iw-btn alt" onclick="renameRef('+i+')">✏️ Renombrar</button>':'';
+      const del=editMode?'<button class="iw-btn danger" onclick="deleteRef('+i+')">🗑️ Eliminar</button>':'';
+      const scope=editMode?'<button class="iw-btn dark" onclick="toggleRefScope('+i+')">'+(isG?'📍 Hacer solo este mapa':'🌐 Hacer general')+'</button>':'';
+      const drag=(dragMode&&editMode)?'<div class="iw-note">Arrastrá para mover</div>':'';
+      const svBtn='<button class="iw-btn" onclick="openStreetView('+wp.lat+','+wp.lng+')">Ver la calle (Street View)</button>';
+      const kind=editMode?(isG?'Referencia general':'Referencia de este mapa'):'Punto de referencia';
+      infoWin.setContent('<div class="iw"><div class="iw-title">'+_escapeHtml(wp.n||'Referencia')+'</div><div class="iw-kind">'+kind+'</div>'+drag+ren+scope+del+svBtn+'</div>');
       infoWin.open(gmap,mk);
     });
     if(dragMode&&editMode){
@@ -2332,22 +2418,26 @@ function openPointInfo(ci){
   var p=positions[ci];
   var grp=ch?ch.grp:'';
   var num=ch?ch.num:(ci+1);
-  var timeTxt=ch?('<br><b>~'+ch.time+'</b>'):'';
+  // La ventanita abre con el LUGAR (lo que se busca en la calle); debajo van
+  // el grupo, el cambio y la hora. Los estilos están en app.css (.iw-*).
+  var timeTxt=ch?('<div class="iw-time">~'+ch.time+'</div>'):'';
   var mc3=(ch&&ch.mine)?myCarries.find(function(x){return x.num===ch.num;}):null;
-  var tag=(ch&&ch.mine)?'<br><b style="color:#7c3aed">✝️ Tu cargada'+(mc3?(' #'+mc3.ci):'')+'</b>':'';
-  var colorTag=(mc3&&mc3.carryLabel)?'<br><span style="font-size:12px">'+_escapeHtml(mc3.carryLabel)+'</span>':'';
+  var tag=(ch&&ch.mine)?'<div class="iw-tag">Tu cargada'+(mc3?(' #'+mc3.ci):'')+'</div>':'';
+  var colorTag=(mc3&&mc3.carryLabel)?'<div class="iw-note">'+_escapeHtml(mc3.carryLabel)+'</div>':'';
   var refName=ch?_displayRef(ch.n||'',ch):(p.n||'');
-  var ref=refName?'<br><span style="font-size:12px;color:#555">'+((p&&p.lk)?'📌 ':'')+_escapeHtml(refName)+'</span>':'';
-  var bs='margin-top:4px;padding:6px 12px;border:none;border-radius:5px;color:#fff;font-size:12px;font-weight:600;cursor:pointer';
-  var nav=editMode?('<div style="margin-top:8px;display:flex;gap:6px;justify-content:center">'
-    +'<button onclick="openPointInfo('+(ci-1)+')"'+(ci<=0?' disabled':'')+' style="'+bs+';margin-top:0;flex:1;background:'+(ci<=0?'#bbb':'#444')+'">◀ Anterior</button>'
-    +'<button onclick="openPointInfo('+(ci+1)+')"'+(ci>=positions.length-1?' disabled':'')+' style="'+bs+';margin-top:0;flex:1;background:'+(ci>=positions.length-1?'#bbb':'#444')+'">Siguiente ▶</button>'
+  var who='Grupo #'+grp+' · Cambio #'+num;
+  var head=refName
+    ?('<div class="iw-title">'+((p&&p.lk)?'📌 ':'')+_escapeHtml(refName)+'</div><div class="iw-sub">'+who+'</div>')
+    :('<div class="iw-title">Grupo #'+grp+'</div><div class="iw-sub">Cambio #'+num+'</div>');
+  var nav=editMode?('<div class="iw-nav">'
+    +'<button class="iw-btn dark" onclick="openPointInfo('+(ci-1)+')"'+(ci<=0?' disabled':'')+'>◀ Anterior</button>'
+    +'<button class="iw-btn dark" onclick="openPointInfo('+(ci+1)+')"'+(ci>=positions.length-1?' disabled':'')+'>Siguiente ▶</button>'
     +'</div>'):'';
-  var ren=editMode?'<br><button onclick="renameChange('+ci+')" style="'+bs+';background:#7c3aed">'+((p&&p.lk)?'📌 Nombre fijo (editar)':'✏️ Fijar nombre')+'</button>':'';
-  var hora=editMode?'<br><button onclick="editHora('+ci+')" style="'+bs+';background:#ff9800">🕐 Hora oficial</button>':'';
-  var del=editMode?'<br><button onclick="deleteChange('+ci+')" style="'+bs+';background:#c0392b">🗑️ Eliminar</button>':'';
-  var sv='<br><button onclick="openStreetView('+p.lat+','+p.lng+')" style="'+bs+';background:#1a73e8">🛣️ Street View</button>';
-  infoWin.setContent('<div style="text-align:center;font-family:Georgia;min-width:180px;color:#111;font-size:13px"><b style="font-size:15px">Grupo #'+grp+'</b><br>Cambio #'+num+timeTxt+tag+colorTag+ref+nav+ren+hora+del+sv+'</div>');
+  var ren=editMode?'<button class="iw-btn alt" onclick="renameChange('+ci+')">'+((p&&p.lk)?'📌 Nombre fijo (editar)':'✏️ Fijar nombre')+'</button>':'';
+  var hora=editMode?'<button class="iw-btn warn" onclick="editHora('+ci+')">🕐 Hora oficial</button>':'';
+  var del=editMode?'<button class="iw-btn danger" onclick="deleteChange('+ci+')">🗑️ Eliminar</button>':'';
+  var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle (Street View)</button>';
+  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+ren+hora+del+sv+'</div>');
   if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
   infoWin.setPosition({lat:p.lat,lng:p.lng});
   infoWin.open(gmap);
@@ -2640,17 +2730,17 @@ function markDoneWithTime(ci){
 
   const div=document.createElement('div');
   div.id='timePicker';
-  div.style.cssText='background:rgba(0,0,0,.85);border:2px solid #c084fc;border-radius:12px;padding:16px;margin:10px 0;text-align:center';
-  div.innerHTML='<div style="color:#c084fc;font-size:14px;font-weight:700;margin-bottom:10px">🕐 ¿A qué hora cargaste #'+ci+'?</div>'
-    +'<div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:12px">'
-    +'<select id="tpH" style="background:#222;color:#fff;border:1px solid #666;border-radius:6px;padding:10px;font-size:18px;font-family:inherit">'+hOpts+'</select>'
-    +'<span style="color:#fff;font-size:20px;font-weight:700">:</span>'
-    +'<select id="tpM" style="background:#222;color:#fff;border:1px solid #666;border-radius:6px;padding:10px;font-size:18px;font-family:inherit">'+mOpts+'</select>'
-    +'<select id="tpAP" style="background:#222;color:#fff;border:1px solid #666;border-radius:6px;padding:10px;font-size:18px;font-family:inherit"><option>AM</option><option>PM</option></select>'
+  div.className='time-picker';
+  div.innerHTML='<div class="tp-title">¿A qué hora cargaste la #'+ci+'?</div>'
+    +'<div class="tp-row">'
+    +'<select id="tpH" class="input" aria-label="Hora">'+hOpts+'</select>'
+    +'<span>:</span>'
+    +'<select id="tpM" class="input" aria-label="Minutos">'+mOpts+'</select>'
+    +'<select id="tpAP" class="input" aria-label="AM o PM"><option>AM</option><option>PM</option></select>'
     +'</div>'
-    +'<div style="display:flex;gap:8px;justify-content:center">'
-    +'<button onclick="confirmTimePick('+ci+')" style="background:'+seAccent()+';color:#fff;border:none;border-radius:8px;padding:12px 24px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit">'+seCheck()+'Confirmar</button>'
-    +'<button onclick="document.getElementById(\'timePicker\').remove()" style="background:rgba(255,255,255,.1);color:#ccc;border:1px solid #666;border-radius:8px;padding:12px 16px;font-size:14px;cursor:pointer;font-family:inherit">Cancelar</button>'
+    +'<div class="dlg-actions">'
+    +'<button class="btn-ghost" onclick="document.getElementById(\'timePicker\').remove()">Cancelar</button>'
+    +'<button class="btn-primary" onclick="confirmTimePick('+ci+')">'+seCheck()+'Confirmar</button>'
     +'</div>';
 
   // Pre-select the PROJECTED time of this carry
@@ -2667,9 +2757,10 @@ function markDoneWithTime(ci){
     }
   }
 
-  // Insert after the button
-  const btn=panel.querySelector('.live-btn-done');
-  if(btn) btn.parentNode.insertBefore(div, btn.nextSibling.nextSibling);
+  // Va justo debajo de los botones de registrar, para que se vea sin bajar
+  // por la lista (antes buscaba un botón que ya no existe y caía al final).
+  const btn=panel.querySelector('.live-register-actions');
+  if(btn) btn.parentNode.insertBefore(div, btn.nextSibling);
   else panel.appendChild(div);
 }
 
@@ -2827,7 +2918,7 @@ function renderSpectatorView(){
   if(siEl) siEl.innerHTML='';
   if(!changes||changes.length===0){
     _renderLiveLastHTML='<<spec-loading>>';
-    $('livePanel').innerHTML='<div class="live-card"><p style="color:#aaa">Esperando datos de la procesión...</p></div>';
+    $('livePanel').innerHTML='<div class="live-card"><p>Esperando datos de la procesión...</p></div>';
     return;
   }
   var total=changes.length;
@@ -2840,14 +2931,16 @@ function renderSpectatorView(){
   // and state pill (EN VIVO / POR SALIR / ASENTÓ). Don't duplicate it here.
   var h='';
   h+='<div class="live-progress-wrap"><div class="live-progress-meta"><span>Avance de la procesión</span><strong>'+done+' de '+total+' · '+pct+'%</strong></div><div class="live-progress"><div class="live-progress-bar" style="width:'+pct+'%">'+done+'/'+total+'</div></div><div class="live-route-labels"><span>Salida</span><span>Llegada</span></div></div>';
-  h+='<div style="margin-top:12px">';
+  h+='<div class="live-list">';
   for(var i=0;i<changes.length;i++){
     var ch=changes[i];
     var cls=ch.num<eff?'done':(ch.num===eff?'current':'pending');
     var ref=_escapeHtml(getCarryRef(ch));
     h+='<div class="live-carry '+cls+'" onclick="zoomChange('+i+')">';
-    h+='<div class="lc-num"></div>';
-    h+='<div class="lc-info"><div class="lc-ref">Grupo '+ch.grp+(ref?' — '+ref:'')+'</div><div class="lc-sub">Cambio #'+ch.num+'</div></div>';
+    // En el círculo el número del cambio; arriba el lugar (lo que la gente
+    // busca en la calle) y abajo el grupo.
+    h+='<div class="lc-num">'+ch.num+'</div>';
+    h+='<div class="lc-info"><div class="lc-ref">'+(ref||('Grupo '+ch.grp))+'</div><div class="lc-sub">Grupo '+ch.grp+'</div></div>';
     h+='<div class="lc-time">'+_escapeHtml(ch.time||'')+'</div>';
     h+='</div>';
   }
@@ -2896,23 +2989,23 @@ function renderLiveImpl(){
     var ph='';
     var cfgNow=cfg();
     var tipoNow=cfgNow.t===27?'Mujeres (27)':'Hombres (21)';
-    ph+='<div style="padding:12px 14px;margin-bottom:10px;border-radius:10px;background:rgba(255,152,0,.12);border:1px solid rgba(255,152,0,.4)">';
-    ph+='<div style="font-size:14px;font-weight:700;color:#ff9800;margin-bottom:6px">⚠️ Tu grupo no aparece en esta procesión</div>';
-    ph+='<div style="font-size:12px;color:#ddd;line-height:1.5">Estás viendo la lista completa de cargadas. Tu config actual: <b>Grupo #'+cfgNow.g+'</b> · <b>'+tipoNow+'</b>. Para ver tus cargadas personales, abrí <b>Configuración</b> y corregí el grupo o el tipo de cargador.</div>';
-    ph+='<div style="font-size:11px;color:#aaa;margin-top:6px">📜 Resultado histórico · '+totPD2+' '+(totPD2===1?'cargada':'cargadas')+'</div>';
+    ph+='<div class="live-note left">';
+    ph+='<b>Tu grupo no aparece en esta procesión</b>';
+    ph+='Estás viendo la lista completa de cargadas. Tu configuración actual: Grupo #'+cfgNow.g+' · '+tipoNow+'. Para ver tus cargadas, abrí Configuración y corregí el grupo o el tipo de cargador.';
+    ph+='<div class="hint">Resultado histórico · '+totPD2+' '+(totPD2===1?'cargada':'cargadas')+'</div>';
     ph+='</div>';
-    ph+='<div>';
+    ph+='<div class="live-list">';
     for(var pi=0;pi<changes.length;pi++){
       var pch=changes[pi];
       var prefSafe=_escapeHtml(getCarryRef(pch));
-      ph+='<div class="live-carry done" style="padding:8px 10px"><div class="lc-num"></div><div class="lc-info"><div class="lc-ref" style="font-size:14px">Grupo '+pch.grp+(prefSafe?' — '+prefSafe:'')+'</div><div class="lc-sub">Cambio #'+pch.num+'</div></div><div class="lc-time" style="font-size:13px;color:#aaa">'+_escapeHtml(pch.time||'')+'</div></div>';
+      ph+='<div class="live-carry done"><div class="lc-num">'+pch.num+'</div><div class="lc-info"><div class="lc-ref">'+(prefSafe||('Grupo '+pch.grp))+'</div><div class="lc-sub">Grupo '+pch.grp+'</div></div><div class="lc-time">'+_escapeHtml(pch.time||'')+'</div></div>';
     }
     ph+='</div>';
     if(ph!==_renderLiveLastHTML){ _renderLiveLastHTML=ph; $('livePanel').innerHTML=ph; }
     return;
   }
 
-  if(!myCarries.length&&!isPastDay){_renderLiveLastHTML='<<no-carries>>';$('livePanel').innerHTML='<div class="live-card"><p style="color:#aaa">No hay cargadas. Verificá la configuración.</p></div>';return;}
+  if(!myCarries.length&&!isPastDay){_renderLiveLastHTML='<<no-carries>>';$('livePanel').innerHTML='<div class="live-card"><p>No hay cargadas. Verificá la configuración.</p></div>';return;}
 
   var isPastDay=isDayPast(currentDay);
   
@@ -2963,7 +3056,9 @@ function renderLiveImpl(){
   // Admin grupo +/- moved to stickyInfo
   // Chronometer (everyone sees, not past days)
   if(!isPastDay){
-    h+='<div style="text-align:center;margin-bottom:8px"><span id="grupoCrono" style="font-size:18px;font-weight:700;color:#ff9800;font-family:monospace">⏱ 0:00</span><br><span id="grupoLastUpdate" style="font-size:10px;color:#888"></span></div>';
+    // Antes de la salida no hay nada que contar: el reloj va oculto (decía «0:00»).
+    var cronoOff=!liveGrupoData||!liveGrupoData.t||liveGrupoData.cambio===0;
+    h+='<div class="live-crono"'+(cronoOff?' hidden':'')+'><span>Este grupo lleva</span><span id="grupoCrono">0:00</span><span id="grupoLastUpdate"></span></div>';
   }
 
   // Progress
@@ -2978,9 +3073,9 @@ function renderLiveImpl(){
       var cortGrp=((sacaCort-1+cortChangeNum-1)%getHomCount())+1;
       var cortDone=cortChangeNum<=Math.max.apply(null,myCarries.filter(function(mc2){return isDone(mc2.ci);}).map(function(mc2){return mc2.num;}).concat([0]));
       var cortTime=cortChangeObj.time;
-      var cortStatus=cortDone?(seCheck()+'Cortesías completadas'):'✝️ Cortesías · Grupo #'+cortGrp+' (~'+cortTime+')';
-      h+='<div style="text-align:center;padding:8px;margin-bottom:8px;border-radius:8px;background:rgba(255,152,0,.12);border:1px solid rgba(255,152,0,.3)"><span style="font-size:13px;color:#ff9800;font-weight:700">'+cortStatus+'</span><br><span style="font-size:11px;color:#ccc">Encuentro de las imágenes · ~'+VIER_CORTESIAS_MIN+' min pausa</span>';
-      if(isMuj) h+='<br><span style="font-size:10px;color:#f59e0b">⚠️ Cargadoras: las cortesías aplican al Nazareno</span>';
+      var cortStatus=cortDone?(seCheck()+'Cortesías completadas'):'Cortesías · Grupo #'+cortGrp+' (~'+cortTime+')';
+      h+='<div class="live-note"><b>'+cortStatus+'</b>Encuentro de las imágenes · ~'+VIER_CORTESIAS_MIN+' min pausa';
+      if(isMuj) h+='<div class="hint">Cargadoras: las cortesías aplican al Nazareno</div>';
       h+='</div>';
     }
   }
@@ -2988,9 +3083,7 @@ function renderLiveImpl(){
   if(procComplete&&!isPastDay){
     // Your carries are done
     if(!(liveGrupoData&&liveGrupoData.cambio>0&&liveGrupoData.cambio>=(positions.length||changes.length))){
-      h+='<div style="text-align:center;padding:12px;margin-bottom:8px;border-radius:10px;background:'+seAccentBg('.1')+';border:1px solid '+seAccentBg('.3')+'">';
-      h+='<div style="font-size:16px;font-weight:700;color:'+seAccentTxt()+'">'+seCheck()+'¡Completaste todas tus cargadas!</div>';
-      h+='</div>';
+      h+='<div class="live-note ok"><b>'+seCheck()+'¡Completaste todas tus cargadas!</b></div>';
     }
     const times=[];
     myCarries.forEach(mc=>{const e=getEntry(mc.ci);if(e)times.push({ci:mc.ci,num:mc.num,t:e.t,colorIcon:mc.colorIcon||''});});
@@ -3003,18 +3096,17 @@ function renderLiveImpl(){
       let durs='';
       for(let i=1;i<times.length;i++){
         const dur=((times[i].t-times[i-1].t)/60000).toFixed(1);
-        durs+='<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span>'+times[i-1].colorIcon+' #'+times[i-1].ci+' → #'+times[i].ci+'</span><span style="color:'+seAccentTxt()+';font-weight:700">'+dur+' min</span></div>';
+        durs+='<div class="ls-row"><span>'+times[i-1].colorIcon+' #'+times[i-1].ci+' → #'+times[i].ci+'</span><b>'+dur+' min</b></div>';
       }
-      h+='<div style="background:'+seAccentBg('.08')+';border:1px solid '+seAccentBg('.2')+';border-radius:10px;padding:12px;margin-bottom:10px">';
-      h+='<div style="text-align:center;font-size:14px;font-weight:700;color:'+seAccentTxt()+';margin-bottom:8px">📊 Resumen Final</div>';
-      h+='<div style="display:flex;justify-content:space-around;margin-bottom:10px">';
-      h+='<div style="text-align:center"><div style="font-size:22px;font-weight:700;color:#fff">'+totalHrs+'h '+totalMins+'m</div><div style="font-size:10px;color:#aaa">Tiempo total</div></div>';
-      if(avg) h+='<div style="text-align:center"><div style="font-size:22px;font-weight:700;color:#fff">'+avg.toFixed(1)+'</div><div style="font-size:10px;color:#aaa">Min/cambio</div></div>';
-      h+='<div style="text-align:center"><div style="font-size:22px;font-weight:700;color:#fff">'+total+'</div><div style="font-size:10px;color:#aaa">Cargadas</div></div>';
+      h+='<div class="live-summary">';
+      h+='<h3>Resumen final</h3>';
+      h+='<div class="ls-figs">';
+      h+='<div><b>'+totalHrs+'h '+totalMins+'m</b><span>Tiempo total</span></div>';
+      if(avg) h+='<div><b>'+avg.toFixed(1)+'</b><span>Min/cambio</span></div>';
+      h+='<div><b>'+total+'</b><span>Cargadas</span></div>';
       h+='</div>';
-      h+='<div style="font-size:12px;color:#ccc;margin-bottom:4px"><b>Detalle:</b></div>';
       h+=durs;
-      h+='<div style="margin-top:8px;font-size:11px;color:#aaa">Primera: '+fmtClock(firstT)+' · Última: '+fmtClock(lastT)+'</div>';
+      h+='<div class="ls-foot">Primera: '+fmtClock(firstT)+' · Última: '+fmtClock(lastT)+'</div>';
       h+='</div>';
     }
   } else if(nextCarry) {
@@ -3022,40 +3114,49 @@ function renderLiveImpl(){
     const estTime=getEstimate(nextCarry);
     const realAvg=getRealAvg();
     const changesAway=Math.max(0,nextCarry.num-effCambio);
-    const turnStatus=changesAway<=1?'MUY PRONTO':(changesAway<=3?'PREPARATE':'PRÓXIMA');
-    const turnDetail=changesAway===0?'Es tu turno':(changesAway===1?'Falta 1 cambio':'Faltan '+changesAway+' cambios');
+    // Mientras falten días para la procesión no se avisa «muy pronto» ni se
+    // cuentan cambios: eso solo tiene sentido el propio día.
+    const daysLeft=_daysToProcession();
+    const turnStatus=daysLeft>0?'PRÓXIMA':(changesAway<=1?'MUY PRONTO':(changesAway<=3?'PREPARATE':'PRÓXIMA'));
+    const turnDetail=daysLeft>0?'':(changesAway===0?'Es tu turno':(changesAway===1?'Falta 1 cambio':'Faltan '+changesAway+' cambios'));
 
-    h+='<div class="live-next" onclick="zoomTo('+(nextCarry.ci-1)+')" style="cursor:pointer;'+(nextCarry.colorHex?'border-color:'+nextCarry.colorHex:'')+'\">';
-    h+='<div class="ln-ornament"><span></span><svg class="ui-icon"><use href="#ui-procession"/></svg><span></span></div>';
-    h+='<div class="ln-top"><div class="ln-label">Tu próxima cargada</div><div class="ln-status">'+turnStatus+'</div></div>';
-    h+='<div class="ln-main"><div class="ln-number-wrap"><span class="ln-number-caption">Cargada</span><div class="ln-num"'+(nextCarry.colorHex?' style="color:'+nextCarry.colorHex+'"':'')+'>#'+nextCarry.ci+'</div></div><div class="ln-place"><div class="ln-ref"><svg class="ui-icon"><use href="#ui-location"/></svg><span>'+ref+'</span></div><div class="ln-turn-detail">'+turnDetail+' · Cambio #'+nextCarry.num+'</div></div></div>';
+    // Tarjeta principal: dónde y a qué hora le toca, con el botón de registrar
+    // adentro. El color en línea es solo para las cargadoras, que se guían por
+    // su color (amarillo, rojo, azul): pinta el borde y un punto.
+    const nextColor=/^#[0-9a-fA-F]{3,8}$/.test(nextCarry.colorHex||'')?nextCarry.colorHex:'';
+    h+='<div class="live-next-card'+(nextColor?' has-color" style="border-color:'+nextColor:'')+'">';
+    h+='<div class="live-next" onclick="zoomTo('+(nextCarry.ci-1)+')">';
+    h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Tu próxima cargada · '+nextCarry.ci+' de '+total+'</div><div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div></div>';
+    h+='<div class="ln-ref">'+_escapeHtml(ref)+'</div>';
     if(nextCarry.carryLabel) h+='<div class="ln-carry-label">'+nextCarry.carryLabel+'</div>';
-    h+='<div class="ln-time-row"><span>Hora estimada</span><strong>~'+estTime+'</strong></div>';
+    h+='<div class="ln-time">~'+estTime+'</div>';
+    h+='<div class="ln-turn-detail">'+(turnDetail?turnDetail+' · ':'')+'Cambio #'+nextCarry.num+'</div>';
     h+='<div id="countdownText" class="ln-countdown"></div>';
     if(realAvg) h+='<div class="ln-rhythm">Ritmo actual: '+realAvg.toFixed(1)+' min por cambio</div>';
-    h+='<div class="ln-map-hint"><svg class="ui-icon"><use href="#ui-map"/></svg> Tocá la tarjeta para ubicarla</div>';
+    h+='<div class="ln-map-hint"><svg class="ui-icon"><use href="#ui-location"/></svg>Ver en el mapa</div>';
     h+='</div>';
-
-    // Compact register buttons
+    // Registrar: botón grande y, debajo, el de otra hora. El selector de hora
+    // (markDoneWithTime) se abre aquí mismo, dentro de la tarjeta.
     h+='<div class="live-register-actions">';
-    h+='<button class="live-register-main" onclick="markDone('+nextCarry.ci+')" style="background:'+seAccent()+'">'+seCheck()+'Registrar cargada #'+nextCarry.ci+'</button>';
-    h+='<button class="live-register-time" onclick="markDoneWithTime('+nextCarry.ci+')" aria-label="Registrar con otra hora" title="Registrar con otra hora">Hora</button>';
+    h+='<button class="live-register-main" onclick="markDone('+nextCarry.ci+')">'+seCheck()+'Registrar cargada</button>';
+    h+='<button class="live-register-time" onclick="markDoneWithTime('+nextCarry.ci+')">Registrar con otra hora</button>';
+    h+='</div>';
     h+='</div>';
   }
 
   // Undo
   if(done>0){
-    h+='<button class="live-btn live-btn-undo" onclick="undoLast()">↩️ Deshacer última</button>';
+    h+='<button class="live-btn live-btn-undo" onclick="undoLast()"><svg class="ui-icon ui-icon-inline"><use href="#ui-undo"/></svg>Deshacer la última</button>';
   }
 
   // Carry list
-  h+='<div style="margin-top:12px">';
+  h+='<div class="live-list">';
   myCarries.forEach((mc,idx)=>{
     // Insert cortesías separator between carries that span the cortesías change
     if(currentDay===3 && idx>0){
       const prevNum=myCarries[idx-1].num;
       if(prevNum<=getCortesiasChange() && mc.num>getCortesiasChange()){
-        h+='<div style="text-align:center;padding:8px;margin:4px 0;border-radius:6px;background:rgba(255,152,0,.1);border:1px dashed rgba(255,152,0,.4)"><span style="font-size:12px;color:#ff9800">✝️ — CORTESÍAS — ✝️</span></div>';
+        h+='<div class="live-sep">Cortesías</div>';
       }
     }
     const mcDone=isDone(mc.ci);
@@ -3068,16 +3169,20 @@ function renderLiveImpl(){
     const realT=entry?_escapeHtml(fmtClock(entry.t)):'';
     const estT=_escapeHtml(mcDone?realT:getEstimate(mc));
     const colorHexSafe=/^#[0-9a-fA-F]{3,8}$/.test(mc.colorHex||'')?mc.colorHex:'#c084fc';
-    const borderColor=mc.colorHex&&isCurrent?'border-color:'+colorHexSafe:'';
-    h+='<div class="live-carry '+cls+'" style="'+borderColor+'" onclick="zoomTo('+(mc.ci-1)+')">';
-    h+='<div class="lc-num"></div>';
-    h+='<div class="lc-info"><div class="lc-ref">Cargada #'+mc.ci+(ref?' — '+ref:'')+'</div><div class="lc-sub">Cambio #'+mc.num+(label?' · '+label:'')+(realT?' · '+realT:'')+'</div></div>';
-    h+='<div class="lc-time" style="color:'+(mcDone?seAccent():colorHexSafe)+';'+(isSEMode?'font-size:11px;':'')+'">'+estT+'</div>';
+    const borderColor=mc.colorHex&&isCurrent?' style="border-color:'+colorHexSafe+'"':'';
+    // El color en línea de la hora es solo para cargadoras (su color de turno).
+    const timeColor=(mc.colorHex&&!mcDone)?' style="color:'+colorHexSafe+'"':'';
+    h+='<div class="live-carry '+cls+'"'+borderColor+' onclick="zoomTo('+(mc.ci-1)+')">';
+    // En el círculo el número de cargada (o el visto bueno si ya pasó); arriba
+    // el lugar y abajo el cambio. La hora, real si ya la registró, va a la derecha.
+    h+='<div class="lc-num">'+(cls==='done'?'<svg class="ui-icon"><use href="#ui-check"/></svg>':mc.ci)+'</div>';
+    h+='<div class="lc-info"><div class="lc-ref">'+(ref||('Cargada #'+mc.ci))+'</div><div class="lc-sub">Cambio #'+mc.num+(label?' · '+label:'')+'</div></div>';
+    h+='<div class="lc-time"'+timeColor+'>'+estT+'</div>';
     h+='</div>';
   });
   h+='</div>';
 
-  h+='<div style="text-align:center;margin-top:12px"><button onclick="resetLive()" style="background:none;border:1px solid #914444;color:#e08080;padding:6px 14px;border-radius:5px;font-size:11px;cursor:pointer;font-family:inherit">🗑️ Reiniciar cargadas</button></div>';
+  h+='<button class="live-reset" onclick="resetLive()">Reiniciar cargadas</button>';
 
   // Skip the DOM write if nothing changed since the last render
   if(h === _renderLiveLastHTML) return;
@@ -3086,40 +3191,41 @@ function renderLiveImpl(){
   // Populate sticky info panel
   var si='';
   // Stats row
-  si+='<div style="display:flex;justify-content:space-around;padding:4px 0;margin-bottom:3px;border-bottom:1px solid rgba(255,255,255,.06)">';
-  si+='<div style="text-align:center"><div style="font-size:18px;font-weight:700;color:#c084fc">'+grupoInfo+'</div><div style="font-size:10px;color:#888">Mi grupo</div></div>';
-  si+='<div style="text-align:center"><div style="font-size:18px;font-weight:700;color:#fff">'+cargaInfo+'</div><div style="font-size:10px;color:#888">'+cargaLabel+'</div></div>';
-  si+='<div style="text-align:center"><div style="font-size:16px;font-weight:700;color:#fff">#'+lastGrpLive+'</div><div style="font-size:10px;color:#888">Asienta</div></div>';
-  si+='<div style="text-align:center"><div style="font-size:16px;font-weight:700;color:'+(done>=total?seAccent():'#ff9800')+'">'+done+'/'+total+'</div><div style="font-size:10px;color:#888">Avance</div></div>';
-  si+='</div>';
+  // Mi grupo ya va en la cabecera; cargadas y avance, en «Mis cargadas». Aquí
+  // queda lo que no está en otro lado: quién asienta (y, para las cargadoras,
+  // su color y cuántos cambios lleva cada cargada).
+  si+='<div class="si-line">'+(isMuj?'Grupo <b>'+grupoInfo+'</b> · <b>'+cargaInfo+'</b> cambios · ':'')+'Asienta el grupo <b>#'+lastGrpLive+'</b></div>';
   // Grupo +/- for editor
   if(!isShared&&!isPastDay){
     var sacaDef2=daySaca[currentDay]||16;
     var adminG2='#'+sacaDef2;
     if(liveGrupoData&&liveGrupoData.cambio>0){
       var at2=positions.length||changes.length;
-      if(liveGrupoData.cambio>=at2){adminG2='✅';}
+      if(liveGrupoData.cambio>=at2){adminG2='✓';}
       else{adminG2='#'+(((sacaDef2-1+liveGrupoData.cambio-1)%getHomCount())+1);}
     }
-    si+='<div style="display:flex;gap:6px;margin-bottom:4px;align-items:center;justify-content:center">';
-    si+='<span style="font-size:10px;color:#888">Carga:</span>';
-    si+='<button onclick="advanceGrupo(-1)" style="padding:6px 14px;border:1px solid #666;border-radius:8px;background:rgba(255,255,255,.05);color:#ccc;font-size:16px;font-weight:700;cursor:pointer">−</button>';
-    si+='<span onclick="setGrupoManual()" style="font-size:20px;font-weight:700;color:#c084fc;min-width:45px;text-align:center;cursor:pointer">'+adminG2+'</span>';
-    si+='<button onclick="advanceGrupo(1)" style="padding:6px 14px;border:1px solid #7c3aed;border-radius:8px;background:rgba(124,58,237,.3);color:#c084fc;font-size:16px;font-weight:700;cursor:pointer">+</button>';
+    si+='<div class="si-admin">';
+    si+='<span>Carga:</span>';
+    si+='<button onclick="advanceGrupo(-1)" aria-label="Grupo anterior">−</button>';
+    si+='<span class="si-cur" onclick="setGrupoManual()">'+adminG2+'</span>';
+    si+='<button class="si-plus" onclick="advanceGrupo(1)" aria-label="Grupo siguiente">+</button>';
     si+='</div>';
   }
   // Compact próxima cargada
   if(nextCarry&&!procComplete){
     var ref2=getCarryRef(nextCarry)||('Grupo '+nextCarry.grp);
     var est2=getEstimate(nextCarry);
-    si+='<div onclick="zoomTo('+(nextCarry.ci-1)+')" style="cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 8px;background:rgba(192,132,252,.08);border:1px solid rgba(192,132,252,.2);border-radius:8px;margin-bottom:2px">';
-    si+='<span style="font-size:20px;font-weight:700;color:#c084fc">#'+nextCarry.ci+'</span>';
-    si+='<span style="font-size:12px;color:#ccc;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">'+ref2+'</span>';
-    si+='<span style="font-size:14px;font-weight:700;color:#c084fc">~'+est2+'</span>';
-    si+='<span id="stickyCountdown" style="font-size:11px;color:#ff9800;min-width:40px;text-align:right"></span>';
+    // Resumen corto de la próxima cargada. Hoy va oculto (.si-next en app.css)
+    // porque la tarjeta grande de abajo ya dice lo mismo; se deja en la página
+    // por si vuelve a hacer falta una fila fija al bajar por la lista.
+    si+='<div class="si-next" onclick="zoomTo('+(nextCarry.ci-1)+')">';
+    si+='<span>#'+nextCarry.ci+'</span>';
+    si+='<span>'+_escapeHtml(ref2)+'</span>';
+    si+='<span>~'+est2+'</span>';
+    si+='<span id="stickyCountdown"></span>';
     si+='</div>';
   } else if(procComplete){
-    si+='<div style="text-align:center;padding:4px;font-size:13px;color:'+seAccentTxt()+';font-weight:700">'+seCheck()+'Procesión completada</div>';
+    si+='<div class="si-done">'+seCheck()+'Procesión completada</div>';
   }
   var stickyEl=$('stickyInfo');
   if(stickyEl) stickyEl.innerHTML=si;
@@ -3186,7 +3292,7 @@ function toggleDrag(){
   if(editingWomen){renderMarkersW();}else{renderMarkers();}
   renderWPmarkers();
 }
-function toggleAll(){showAll=!showAll;$('bAll').textContent=showAll?'👥 Ver otros grupos':'👤 Solo mis cargadas';$('bAll').style.background=showAll?'rgba(0,0,0,.75)':seAccentBg('.8');renderMarkers();}
+function toggleAll(){showAll=!showAll;$('bAll').textContent=showAll?'Ver otros grupos':'Solo mis cargadas';$('bAll').classList.toggle('on',!showAll);renderMarkers();}
 function showView(n){document.querySelectorAll('.vtab').forEach((t,i)=>t.classList.toggle('a',i===n));document.querySelectorAll('.pnl').forEach((p,i)=>p.classList.toggle('a',i===n));}
 
 // ========== GPS TRACKING ==========
@@ -3198,19 +3304,19 @@ function toggleGps(){
     if(gpsMarker){gpsMarker.setMap(null);gpsMarker=null;}
     if(gpsCircle){gpsCircle.setMap(null);gpsCircle=null;}
     gpsOn=false;
-    $('bGps').style.background='rgba(0,0,0,.75)';
+    $('bGps').classList.remove('on');
     $('noti').classList.remove('show');
     calc(); // restore footer
     return;
   }
   if(!navigator.geolocation){
-    $('noti').textContent='❌ Tu navegador no soporta GPS';
+    $('noti').textContent='Tu navegador no soporta GPS';
     $('noti').classList.add('show');
     return;
   }
   gpsOn=true;
-  $('bGps').style.background='rgba(66,133,244,.8)';
-  $('noti').textContent='📍 Buscando ubicación...';
+  $('bGps').classList.add('on');
+  $('noti').textContent='Buscando ubicación...';
   $('noti').classList.add('show');
 
   gpsWatchId=navigator.geolocation.watchPosition(
@@ -3239,10 +3345,10 @@ function toggleGps(){
       const near=changes[nearIdx];
       if(near){
         const nextMine=myCarries.find(mc=>mc.num>near.num);
-        let info='📍 Cerca del cambio #'+(+near.num||0)+' (Grp #'+(+near.grp||0)+')';
+        let info='Cerca del cambio #'+(+near.num||0)+' (Grp #'+(+near.grp||0)+')';
         if(near.n) info+=' · '+_escapeHtml(near.n);
         if(nextMine) info+='<br>Próxima cargada: #'+(+nextMine.ci||0)+' (~'+_escapeHtml(nextMine.time||'')+')';
-        $('noti').innerHTML='<b style="color:#4285F4">'+info+'</b>';
+        $('noti').innerHTML='<b>'+info+'</b>';
         $('noti').classList.add('show');
       }
     },
@@ -3250,11 +3356,11 @@ function toggleGps(){
       gpsOn=false;
       $('bGps').style.background='rgba(0,0,0,.75)';
       if(err.code===1){
-        $('noti').innerHTML='❌ Permiso denegado.<br>Si abriste el archivo descargado, el GPS no funciona por seguridad del navegador.<br><b>Solución:</b> Abrí la app desde Claude (sin descargar) o subila a un hosting HTTPS.';
+        $('noti').innerHTML='Permiso denegado.<br>Si abriste el archivo descargado, el GPS no funciona por seguridad del navegador.<br><b>Solución:</b> Abrí la app desde Claude (sin descargar) o subila a un hosting HTTPS.';
       } else if(err.code===2){
-        $('noti').textContent='❌ GPS no disponible. Activá la ubicación en Ajustes del cel.';
+        $('noti').textContent='GPS no disponible. Activá la ubicación en Ajustes del cel.';
       } else {
-        $('noti').textContent='❌ Tiempo agotado. Asegurate de tener GPS activado.';
+        $('noti').textContent='Tiempo agotado. Asegurate de tener GPS activado.';
       }
       $('noti').classList.add('show');
     },
@@ -3270,6 +3376,16 @@ function startCountdown(){
   setInterval(function(){if(myCarries.length>0)renderLive();},60000);
   updateCountdown();
 }
+// Días que faltan para la procesión del día elegido (0 = es hoy). La madrugada
+// hasta las 5 a. m. cuenta como el día anterior, igual que en el resto de la app.
+function _daysToProcession(){
+  var p=(dayDates[currentDay]||'').split('-');
+  if(p.length!==3) return 0;
+  var now=new Date();
+  if(now.getHours()<5) now.setDate(now.getDate()-1);
+  var dia=new Date(+p[0],p[1]-1,+p[2]), hoy=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.round((dia-hoy)/86400000);
+}
 function updateCountdown(){
   const el=document.getElementById('countdownText');
   if(!el||!myCarries.length) return;
@@ -3277,6 +3393,13 @@ function updateCountdown(){
   const pending=myCarries.filter(mc=>!isDone(mc.ci)&&!(effCambio>0&&mc.num<=effCambio));
   if(pending.length===0){el.textContent='';hideAlert();return;}
   const next=pending[0];
+  // Si la procesión no es hoy, la hora no se compara con el reloj de hoy (decía
+  // «Cargada en curso» cualquier tarde del año): se dice cuántos días faltan.
+  var daysLeft=_daysToProcession();
+  if(daysLeft>0){
+    el.innerHTML='<span class="cd-far">'+(daysLeft===1?'Falta 1 día':'Faltan '+daysLeft+' días')+' para la procesión</span>';
+    return;
+  }
   const est=getEstimate(next);
   const tp=est.match(/(\d+):(\d+)\s*(AM|PM)/i);
   if(!tp){el.textContent='';return;}
@@ -3288,17 +3411,17 @@ function updateCountdown(){
   const estDate = _resolveTimeOfDay(h, m, 'future');
   const diffMin=Math.round((estDate-now)/60000);
   if(diffMin<=0){
-    el.innerHTML='<span style="color:#c084fc;font-weight:700">⏰ Cargada en curso</span>';
+    el.innerHTML='<span class="cd-now">Cargada en curso</span>';
     if(navigator.vibrate&&lastAlertCi!==next.ci){navigator.vibrate([300,100,300,100,500]);lastAlertCi=next.ci;}
   } else if(diffMin<=5){
-    el.innerHTML='<span style="color:#ff9800;font-weight:700">⚠️ ¡Faltan <b>~'+diffMin+' min</b>! Preparáte</span>';
+    el.innerHTML='<span class="cd-soon">¡Faltan ~'+diffMin+' min! Preparate</span>';
     if(navigator.vibrate&&lastAlertCi!==next.ci){navigator.vibrate([200,100,200]);lastAlertCi=next.ci;}
   } else if(diffMin<=60){
-    el.innerHTML='<span style="color:#c084fc">⏳ Faltan <b>~'+diffMin+' min</b> para tu cargada</span>';
+    el.innerHTML='<span>Faltan <b>~'+diffMin+' min</b> para tu cargada</span>';
 
   } else {
     const hrs=Math.floor(diffMin/60),mins=diffMin%60;
-    el.innerHTML='<span style="color:#aaa">⏳ Faltan ~'+hrs+'h '+mins+'min</span>';
+    el.innerHTML='<span class="cd-far">Faltan ~'+hrs+' h '+mins+' min</span>';
 
   }
 }
@@ -3388,7 +3511,7 @@ setTimeout(function(){
     var bar=document.createElement('div');
     bar.id='swUpdateBanner';
     bar.setAttribute('role','alert');
-    bar.style.cssText='position:fixed;top:0;left:0;right:0;z-index:10000;background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;padding:12px 16px;text-align:center;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.4);font-family:inherit;animation:swSlideIn .35s ease-out';
+    bar.className='sw-update';
     // Inject the slide-in keyframe once
     if(!document.getElementById('swUpdateStyle')){
       var st=document.createElement('style'); st.id='swUpdateStyle';
@@ -3398,11 +3521,11 @@ setTimeout(function(){
     var secs=10;
     function paint(){
       bar.innerHTML=
-        '🆕 Nueva versión disponible'
-        +'<div style="font-size:11px;font-weight:400;opacity:.95;margin-top:3px">Actualizando en '+secs+'s · limpia caché y reinstala</div>'
-        +'<div style="margin-top:8px;display:flex;gap:8px;justify-content:center">'
-        +'<button id="swNow" style="padding:6px 14px;border:none;border-radius:8px;background:#fff;color:#7c3aed;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Actualizar ya</button>'
-        +'<button id="swLater" style="padding:6px 14px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:transparent;color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">Ahora no</button>'
+        'Hay una versión nueva de la app'
+        +'<div class="sw-sub">Se actualiza sola en '+secs+' s</div>'
+        +'<div class="sw-actions">'
+        +'<button id="swNow" class="sw-now">Actualizar ya</button>'
+        +'<button id="swLater" class="sw-later">Ahora no</button>'
         +'</div>';
       var nowBtn=bar.querySelector('#swNow');
       var laterBtn=bar.querySelector('#swLater');
@@ -3422,7 +3545,7 @@ setTimeout(function(){
   function applyUpdate(bar){
     if(bar){
       bar.style.pointerEvents='none';
-      bar.innerHTML='<span style="display:inline-block;animation:swSlideIn .8s infinite alternate">⏳ Actualizando versión nueva...</span>';
+      bar.innerHTML='<span>Actualizando la app…</span>';
     }
     // IMPORTANT: do NOT wipe all caches client-side before reloading. Doing so
     // leaves a window with an empty cache; if the network blips during the
@@ -3447,7 +3570,7 @@ setTimeout(function(){
   // ahead of the listener).
   window.forceUpdateApp = function(){
     var btn = document.getElementById('forceUpdateBtn');
-    if(btn){ btn.disabled=true; btn.textContent='⏳ Actualizando...'; }
+    if(btn){ btn.disabled=true; btn.textContent='Actualizando…'; }
     applyUpdate(null);
   };
   function watchForUpdate(r){
@@ -3863,13 +3986,13 @@ function subscribePush(){
 function showPushPreDialog(){
   var d=document.createElement('div');
   d.id='pushPreDialog';
-  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#1a1a2e;border:2px solid #7c3aed;border-radius:14px;padding:20px;max-width:300px;text-align:center">'
-    +'<div style="font-size:40px;margin-bottom:10px">🔔</div>'
-    +'<div style="font-size:16px;font-weight:700;color:#c084fc;margin-bottom:8px">¿Querés recibir alertas?</div>'
-    +'<div style="font-size:13px;color:#ccc;margin-bottom:16px">Te avisamos cuando tu grupo esté por cargar, aunque la app esté cerrada.</div>'
-    +'<button onclick="closePushPreDialog();requestBrowserPush()" style="width:100%;padding:12px;border:none;border-radius:8px;background:#7c3aed;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:8px;font-family:inherit">Sí, activar alertas</button>'
-    +'<button onclick="closePushPreDialog()" style="width:100%;padding:10px;border:1px solid #666;border-radius:8px;background:none;color:#888;font-size:13px;cursor:pointer;font-family:inherit">Ahora no</button>'
+  d.className='dlg-overlay';
+  d.innerHTML='<div class="dlg dlg-center">'
+    +'<div class="dlg-icon"><svg class="ui-icon"><use href="#ui-bell"/></svg></div>'
+    +'<div class="dlg-title">¿Querés recibir alertas?</div>'
+    +'<div class="dlg-msg">Te avisamos cuando tu grupo esté por cargar, aunque la app esté cerrada.</div>'
+    +'<button class="btn-primary" onclick="closePushPreDialog();requestBrowserPush()">Sí, activar alertas</button>'
+    +'<button class="btn-ghost" onclick="closePushPreDialog()">Ahora no</button>'
     +'</div>';
   document.body.appendChild(d);
 }
@@ -3894,14 +4017,14 @@ function getPushToken(){
     try{localStorage.setItem('pushToken',token);}catch(e){_logErr("swallow",e);}
     updatePushToken();
     updatePushUI();
-    alert('✅ ¡Notificaciones activadas! Te avisaremos cuando tu grupo esté por cargar.');
+    alert('¡Notificaciones activadas! Te avisaremos cuando tu grupo esté por cargar.');
   }).catch(function(err){
     console.log('Push token error',err);
     alert('Error: '+err.message);
   });
 }
 function showPermissionHelp(){
-  var msg='⚠️ Las notificaciones están bloqueadas.\n\n';
+  var msg='Las notificaciones están bloqueadas.\n\n';
   msg+='Para activarlas:\n';
   msg+='1. Tocá el candado 🔒 junto a la URL\n';
   msg+='2. Tocá "Permisos" o "Configuración del sitio"\n';
@@ -3961,10 +4084,8 @@ function updatePushUI(){
   var btn=document.getElementById('pushSubBtn');
   if(!btn) return;
   if(pushSubscribed||localStorage.getItem('pushToken')){
-    btn.textContent='🔕 Desactivar notificaciones';
-    btn.style.background='rgba(244,67,54,.15)';
-    btn.style.borderColor='#f44336';
-    btn.style.color='#f44336';
+    btn.textContent='Desactivar notificaciones';
+    btn.className='btn-ghost';
     btn.onclick=unsubscribePush;
     pushSubscribed=true;
     var ps=document.getElementById('pushSettings');
@@ -3985,10 +4106,8 @@ function updatePushUI(){
     var savedAb=localStorage.getItem('pushAlertBefore');
     if(abSel&&savedAb) abSel.value=savedAb;
   } else {
-    btn.textContent='🔔 Activar notificaciones push';
-    btn.style.background='rgba(124,58,237,.15)';
-    btn.style.borderColor='#7c3aed';
-    btn.style.color='#c084fc';
+    btn.textContent='Activar notificaciones';
+    btn.className='btn-tonal';
     btn.onclick=subscribePush;
     var ps2=document.getElementById('pushSettings');
     if(ps2) ps2.style.display='none';
@@ -4010,7 +4129,7 @@ function unsubscribePush(){
   }catch(e){_logErr("swallow",e);}
   pushSubscribed=false;
   updatePushUI();
-  alert('✅ Notificaciones desactivadas');
+  alert('Notificaciones desactivadas');
 }
 
 function syncPushPrefs(){updatePushToken();}
@@ -4031,7 +4150,7 @@ _dbref('broadcast').on('value',function(snap){
     banner.style.display='none';
     return;
   }
-  document.getElementById('broadcastText').textContent='📢 '+d.text;
+  document.getElementById('broadcastText').textContent=d.text;
   var ago=Math.round((Date.now()-d.t)/60000);
   document.getElementById('broadcastTime').textContent=ago<1?'Ahora mismo':ago<60?'Hace '+ago+' min':'Hace '+Math.floor(ago/60)+'h '+ago%60+'m';
   banner.style.display='block';
@@ -4078,7 +4197,7 @@ function toggleUrna(tipo){
   _dbref(tipo).once('value',async function(snap){
     const d=snap.val();
     if(d&&d.t&&Date.now()-d.t<120000){
-      if(!await customConfirm('⚠️ '+label+' ya está siendo rastreada. ¿Tomar control?')) return;
+      if(!await customConfirm(label+' ya está siendo rastreada. ¿Tomar control?')) return;
     }
     urnaActive[tipo]=true;
     saveUrnaState();
@@ -4224,7 +4343,7 @@ function buscarAnda(tipo){
   const nombre=tipo==='jesus'?'Jesús':'Virgen';
   const icon=tipo==='jesus'?'🔴':'🔵';
   if(!m){
-    alert('⏳ La anda de '+nombre+' no está conectada en este momento');
+    alert('La anda de '+nombre+' no está conectada en este momento');
     return;
   }
   showView(0);
@@ -4868,15 +4987,17 @@ function updateCrono(){
   var el=document.getElementById('grupoCrono');
   var upEl=document.getElementById('grupoLastUpdate');
   if(!el) return;
-  if(!liveGrupoData||!liveGrupoData.t||liveGrupoData.cambio===0){
-    el.textContent='⏱ 0:00';
+  var cronoOff=!liveGrupoData||!liveGrupoData.t||liveGrupoData.cambio===0;
+  if(el.parentNode&&el.parentNode.classList.contains('live-crono')) el.parentNode.hidden=cronoOff;
+  if(cronoOff){
+    el.textContent='0:00';
     if(upEl) upEl.textContent='';
     return;
   }
   var elapsed=Math.floor((Date.now()-liveGrupoData.t)/1000);
   var min=Math.floor(elapsed/60);
   var sec=elapsed%60;
-  el.textContent='⏱ '+min+':'+(sec<10?'0':'')+sec;
+  el.textContent=min+':'+(sec<10?'0':'')+sec;
   if(upEl){
     var d=new Date(liveGrupoData.t);
     var h=d.getHours(),m=d.getMinutes();
@@ -5008,6 +5129,9 @@ function updateBanners(){
   if(hero){
     var heroImage=isSEMode?(isMuj?'se-virgen-v2.webp':'se-entierro-v2.webp'):(isMuj?'maria.jpg':'jesus.jpg');
     hero.style.setProperty('--hero-image','url("'+_asset(heroImage)+'")');
+    // La foto de la portada sigue a la imagen que carga la persona (Jesús o la Virgen).
+    var heroPhoto=hero.querySelector('.ph-photo');
+    if(heroPhoto&&heroPhoto.getAttribute('data-img')!==heroImage){ heroPhoto.setAttribute('data-img',heroImage); heroPhoto.src=_asset(heroImage); }
   }
   if(heroTitle){
     heroTitle.textContent=isSEMode?(isMuj?'Virgen Dolorosa':'Santo Entierro de Cristo'):(isMuj?'María Santísima':'Jesús Nazareno');
@@ -5046,19 +5170,23 @@ function updateBanners(){
     var secLabel=isMuj?jLabel1:vLabel;
     var secIcon=isMuj?'\u271d\ufe0f':'\ud83d\udc51';
     var secColor=isMuj?'#c084fc':'#93c5fd';
-    var mainHtml='<div id="grupo'+mainId+'Banner" onclick="buscarAnda(\''+(isMuj?'virgen':'jesus')+'\')" style="cursor:pointer;display:flex;align-items:stretch;border-radius:10px;overflow:hidden;background:rgba('+mainColor+',.12);border:1px solid rgba('+mainColor+',.3);margin-bottom:4px">'
-      +'<img src="'+mainImg+'" style="width:54px;object-fit:cover;flex-shrink:0" onerror="this.style.display=\'none\'">'
-      +'<div style="flex:1;min-width:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:center;gap:1px">'
-      +'<div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:#aaa;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+mainLabel+'</span><span id="grupo'+mainId+'State" class="gb-pill"></span></div>'
-      +'<div id="grupo'+mainId+'Text" style="font-size:23px;font-weight:800;color:'+mainTextColor+';line-height:1.05"></div>'
-      +'<div style="display:flex;align-items:center;gap:6px"><span id="grupo'+mainId+'Progress" style="font-size:11px;color:#bbb;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span class="gb-maphint">Ver mapa &rsaquo;</span></div>'
-      +'</div></div>';
-    var secHtml='<div id="grupo'+secId+'Banner" onclick="buscarAnda(\''+(isMuj?'jesus':'virgen')+'\')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)">'
-      +'<span style="font-size:12px;color:'+secColor+';white-space:nowrap;flex-shrink:0">'+secIcon+' '+secLabel+'</span>'
-      +'<span id="grupo'+secId+'Text" style="font-size:16px;font-weight:800;color:'+secColor+';white-space:nowrap;flex-shrink:0"></span>'
-      +'<span id="grupo'+secId+'Progress" style="font-size:10px;color:#777;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>'
-      +'<span id="grupo'+secId+'State" class="gb-pill" style="margin-left:auto"></span>'
-      +'</div>';
+    // Tarjeta grande = la imagen que carga la persona; fila chica = la otra.
+    // .gb-v pinta la de la Virgen con el segundo color del tema (ver app.css).
+    var secImg=isMuj?jImg:vImg;
+    var chev='<svg class="ui-icon gb-chev" aria-hidden="true"><use href="#ui-chevron"/></svg>';
+    var mainHtml='<div id="grupo'+mainId+'Banner" class="gb gb-main'+(isMuj?' gb-v':'')+'" title="Ver en el mapa" onclick="buscarAnda(\''+(isMuj?'virgen':'jesus')+'\')">'
+      +'<img class="gb-photo" src="'+mainImg+'" alt="">'
+      +'<div class="gb-body">'
+      +'<div class="gb-top"><span class="gb-label">'+mainLabel+'</span><span id="grupo'+mainId+'State" class="gb-pill"></span></div>'
+      +'<div id="grupo'+mainId+'Text" class="gb-num"></div>'
+      +'<div id="grupo'+mainId+'Progress" class="gb-prog"></div>'
+      +'</div>'+chev+'</div>';
+    var secHtml='<div id="grupo'+secId+'Banner" class="gb gb-sec'+(isMuj?'':' gb-v')+'" title="Ver en el mapa" onclick="buscarAnda(\''+(isMuj?'jesus':'virgen')+'\')">'
+      +'<img class="gb-photo" src="'+secImg+'" alt="">'
+      +'<div class="gb-body">'
+      +'<div class="gb-top"><span class="gb-label">'+secLabel+'</span><span id="grupo'+secId+'State" class="gb-pill"></span></div>'
+      +'<div class="gb-bottom"><span id="grupo'+secId+'Text" class="gb-num"></span><span id="grupo'+secId+'Progress" class="gb-prog"></span></div>'
+      +'</div>'+chev+'</div>';
     container.innerHTML=mainHtml+secHtml;
   }
   
@@ -5082,21 +5210,21 @@ function updateBanners(){
       _animNum(jEl,'Grupo #'+lastJ);
       if(jProg) jProg.textContent=(currentDay>=3)?((isSEMode)?'Hasta el próximo año, Santo Entierro de Cristo':'Hasta el próximo año, Jesús Nazareno'):'Procesión completada';
       _setPill(jState,'ASENTÓ','done');
-      if(jBanner){jBanner.style.background=_doneBg;jBanner.style.borderColor=_doneBorder;}
+      if(jBanner) jBanner.classList.add('is-done');
     } else if(cambio>0){
       _animNum(jEl,'Grupo #'+((sacaJ-1+cambio-1)%getHomCount()+1));
       var streetJ=(liveGrupoData&&liveGrupoData.nombre||'').replace(/^Grupo\s*\d+\s*/i,'');
       var nxJ=_nextChange(cambio);
       var camJ=(tot>0)?('Cambio '+Math.min(cambio,tot)+'/'+tot):'';
-      if(jProg) jProg.textContent=[streetJ?('📍 '+streetJ):'',camJ,nxJ].filter(Boolean).join(' · ')||'En recorrido';
+      if(jProg) jProg.textContent=[streetJ,camJ,nxJ].filter(Boolean).join(' · ')||'En recorrido';
       _setPill(jState,'EN VIVO','live');
-      if(jBanner){jBanner.style.background='rgba(192,132,252,.12)';jBanner.style.borderColor='rgba(192,132,252,.3)';}
+      if(jBanner) jBanner.classList.remove('is-done');
     } else {
       _animNum(jEl,'Grupo #'+sacaJ);
       var depJ=(changes&&changes[0])?changes[0].time:'';
       if(jProg) jProg.textContent=depJ?('Sale ~'+depJ):'Esperando inicio';
       _setPill(jState,'POR SALIR','soon');
-      if(jBanner){jBanner.style.background='rgba(192,132,252,.12)';jBanner.style.borderColor='rgba(192,132,252,.3)';}
+      if(jBanner) jBanner.classList.remove('is-done');
     }
   }
   // Virgen banner
@@ -5112,7 +5240,7 @@ function updateBanners(){
       _animNum(vEl,'Grupo #'+lastM2);
       if(vProg2) vProg2.textContent=(currentDay>=3)?'Hasta el próximo año':'Procesión completada';
       _setPill(vState,'ASENTÓ','done');
-      if(vBanner){vBanner.style.background=_doneBg;vBanner.style.borderColor=_doneBorder;}
+      if(vBanner) vBanner.classList.add('is-done');
     } else if(cambio>0&&liveGrupoData){
       var desf=liveGrupoData.desfase||0;
       var sacaM=liveGrupoData.sacaMuj||daySacaMuj[currentDay]||6;
@@ -5124,19 +5252,19 @@ function updateBanners(){
         _animNum(vEl,'Grupo #'+lastM);
         if(vProg2) vProg2.textContent=(currentDay>=3)?'Hasta el próximo año':'Procesión completada';
         _setPill(vState,'ASENTÓ','done');
-        if(vBanner){vBanner.style.background=_doneBg;vBanner.style.borderColor=_doneBorder;}
+        if(vBanner) vBanner.classList.add('is-done');
       } else {
         var grpM=(((sacaM-1+vCambioGrp-1)%getMujCount())+getMujCount())%getMujCount()+1;
         _animNum(vEl,'Grupo #'+grpM);
         if(vProg2) vProg2.textContent='Posición estimada';
         _setPill(vState,'EST.','est');
-        if(vBanner){vBanner.style.background='rgba(59,130,246,.08)';vBanner.style.borderColor='rgba(59,130,246,.3)';}
+        if(vBanner) vBanner.classList.remove('is-done');
       }
     } else {
       _animNum(vEl,'Grupo #'+(daySacaMuj[currentDay]||22));
       if(vProg2) vProg2.textContent='Esperando inicio';
       _setPill(vState,'POR SALIR','soon');
-      if(vBanner){vBanner.style.background='rgba(59,130,246,.08)';vBanner.style.borderColor='rgba(59,130,246,.3)';}
+      if(vBanner) vBanner.classList.remove('is-done');
     }
   }
   var jLabel1El=document.getElementById('grupoActualLabel1');
@@ -5178,7 +5306,7 @@ function openStreetView(lat,lng){
       streetViewPano.setZoom(1);
       streetViewPano.setVisible(true);
     } else {
-      alert('📷 No hay Street View disponible cerca de este punto.');
+      alert('No hay Street View disponible cerca de este punto.');
     }
   });
 }
@@ -5897,13 +6025,13 @@ function openMainMenu(){
       +'<span class="mm-tx"><b>'+title+'</b><small>'+desc+'</small></span><span class="mm-arrow">›</span></button>';
   };
   var adminRow = isAdmin
-    ? row('🚪','Cerrar sesión de editor','Salir del modo administrador','logoutAdmin()')
-    : row('🔑','Acceso administrador','Solo para editores autorizados','loginAsAdmin()');
+    ? row('ui-logout','Cerrar sesión de editor','Salir del modo administrador','logoutAdmin()')
+    : row('ui-key','Acceso administrador','Solo para editores autorizados','loginAsAdmin()');
   ov.innerHTML='<div class="mm-sheet">'
     +'<div class="mm-handle"></div>'
     +'<div class="mm-title">MENÚ</div>'
-    +row('ui-procession','Vía Crucis y oraciones','Estaciones, significado del día, 7 Palabras','openSpiritual()')
-    +row('ui-settings','Configuración','Tu grupo, modo de uso, tamaño de letra','openCfg()')
+    +row('ui-book','Vía Crucis y oraciones','Estaciones, significado del día, 7 Palabras','openSpiritual()')
+    +row('ui-settings','Configuración','Tu grupo, apariencia, tamaño de letra','openCfg()')
     +row('ui-bell','Alertas y avisos','Notificaciones cuando se acerca tu grupo','openAlerts()')
     +row('ui-share','Compartir','Enviar la app por WhatsApp','shareWhatsApp()')
     +adminRow
@@ -5947,7 +6075,7 @@ function renderSpiritual(section){
     bodyHTML='<div class="sp-block">'
       +'<div class="sp-head">'+d.head+'</div>'
       +'<div class="sp-body">'+d.body+'</div>'
-      +'<div class="sp-cite">📜 '+d.cite+'</div>'
+      +'<div class="sp-cite">'+d.cite+'</div>'
       +'</div>';
   } else if(section==='sp'){
     bodyHTML='<div class="sp-intro">Las Siete Palabras son las últimas frases que los Evangelios recogen de los labios de Jesús en la cruz. Se meditan tradicionalmente el Viernes Santo entre las 12 y las 3 de la tarde, pero pueden rezarse cualquier día de la Semana Santa.</div>';
@@ -5955,12 +6083,12 @@ function renderSpiritual(section){
       var p=_SPIRITUAL_PALABRAS[pi];
       bodyHTML+='<div class="sp-station">'
         +'<div class="sp-st-title"><span class="sp-st-n">'+p.n+'</span> '+p.title+'</div>'
-        +'<div class="sp-st-vr">📖 '+p.ref+'</div>'
+        +'<div class="sp-st-vr">'+p.ref+'</div>'
         +'<div class="sp-st-med">'+p.med+'</div>'
         +'<div class="sp-st-or"><i>'+p.or+'</i></div>'
         +'</div>';
     }
-    bodyHTML+='<div class="sp-cite">📜 Evangelios sinópticos y de san Juan · Misal Romano (liturgia del Viernes Santo) · tradición devocional de las Siete Palabras (s. XVII, popularizada por el P. Alonso Messía SJ).</div>';
+    bodyHTML+='<div class="sp-cite">Evangelios sinópticos y de san Juan · Misal Romano (liturgia del Viernes Santo) · tradición devocional de las Siete Palabras (s. XVII, popularizada por el P. Alonso Messía SJ).</div>';
   } else {
     bodyHTML='<div class="sp-intro">«Te adoramos, oh Cristo, y te bendecimos: que por tu santa cruz redimiste al mundo.»<br><br>Las catorce estaciones se rezan completas cada día de la Semana Santa. Texto: san Alfonso María de Ligorio.</div>';
     for(var i=0;i<_SPIRITUAL_STATIONS.length;i++){
@@ -5982,13 +6110,13 @@ function renderSpiritual(section){
       +'<div class="sp-st-med">«¿Por qué buscáis entre los muertos al que vive? No está aquí, ha resucitado» (Lc 24, 5-6). El Vía Crucis no termina en el sepulcro: la cruz se entiende sólo a la luz de la Pascua. Por eso meditar la Pasión no es quedarnos en el dolor, sino acompañar al Señor sabiendo que el sufrimiento, ofrecido con Él, tiene la victoria asegurada.</div>'
       +'<div class="sp-st-or"><i>Cristo resucitado, hacé que mi vida, atravesada por muchas pequeñas cruces, conozca ya el comienzo de tu Pascua.</i></div>'
       +'</div>';
-    bodyHTML+='<div class="sp-cite">📜 Texto base: san Alfonso María de Ligorio, <i>Vía Crucis</i> (s. XVIII). De uso devocional libre.</div>';
+    bodyHTML+='<div class="sp-cite">Texto base: san Alfonso María de Ligorio, <i>Vía Crucis</i> (s. XVIII). De uso devocional libre.</div>';
   }
   m.innerHTML=
     '<div class="sp-hdr">'
     +'<div class="sp-tabs">'
-    +'<button class="sp-tab '+(section==='day'?'a':'')+'" onclick="renderSpiritual(\'day\')">🕊️ '+(d.short||d.title)+'</button>'
-    +'<button class="sp-tab '+(section==='vc'?'a':'')+'" onclick="renderSpiritual(\'vc\')">✝️ Vía Crucis</button>'
+    +'<button class="sp-tab '+(section==='day'?'a':'')+'" onclick="renderSpiritual(\'day\')">'+(d.short||d.title)+'</button>'
+    +'<button class="sp-tab '+(section==='vc'?'a':'')+'" onclick="renderSpiritual(\'vc\')">Vía Crucis</button>'
     +'<button class="sp-tab '+(section==='sp'?'a':'')+'" onclick="renderSpiritual(\'sp\')">✟ 7 Palabras</button>'
     +'</div>'
     +'<button class="sp-close" onclick="closeSpiritual()" aria-label="Cerrar">✕</button>'
@@ -5999,6 +6127,13 @@ function renderSpiritual(section){
 
 // Apply the saved reading-size preference as soon as the body is available.
 try{ if(document.body){ applyBigText(); } else { document.addEventListener('DOMContentLoaded', applyBigText); } }catch(e){}
+
+// Tema (claro / oscuro): aplicarlo ya y seguir al teléfono si cambia de modo.
+try{
+  applyTheme();
+  var _mqDark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+  if(_mqDark){ if(_mqDark.addEventListener) _mqDark.addEventListener('change',applyTheme); else if(_mqDark.addListener) _mqDark.addListener(applyTheme); }
+}catch(e){}
 
 // Show the app-mode chip (only when the manual mode differs from the
 // calendar) as soon as the body exists.
