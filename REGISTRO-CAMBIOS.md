@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-25 — Administradores: panel simple y un solo horario para el avance
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/encargados-simple`
+**Agente:** Claude (Claude Code)  **Commit:** `ecf3372`  **Rama:** `claude/encargados-simple`
 
 **Qué cambié:** Javier pidió arreglar todo lo que salió en la auditoría de administradores, «simple y práctico pero que funcione». Archivos: `app.js`, `app.css`, `routes-data.js` y las dos `index.html` (a la par). Ninguna función se renombró ni se borró.
 
