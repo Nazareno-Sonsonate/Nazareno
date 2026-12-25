@@ -75,7 +75,7 @@ window._forceSE = true;
 <!-- Caja para escribir el aviso (solo editor) -->
 <div id="broadcastInput" class="admin-broadcast" style="display:none">
   <div>
-    <input type="text" id="broadcastMsg" class="input" placeholder="Escribí un mensaje en vivo...">
+    <input type="text" id="broadcastMsg" class="input" placeholder="Mensaje para todos…">
     <button class="send" onclick="sendBroadcast()" aria-label="Enviar aviso">Enviar</button>
     <button onclick="clearBroadcast()" aria-label="Quitar aviso">✕</button>
   </div>
@@ -99,20 +99,27 @@ window._forceSE = true;
   <div id="colorDiv" class="field" style="display:none"><label for="cColor">Tu color</label><select id="cColor" class="input" onchange="calc()"><option value="0">🟡 Amarillo</option><option value="1">🔴 Rojo</option><option value="2">🔵 Azul</option></select></div>
   <!-- Controles del editor -->
   <div id="cfgAdminSection" class="adminOnly modal-sec">
-    <div class="sec-title">Editor</div>
-    <div class="field-grid">
-      <div class="field"><label for="cS">Grupo saca</label><input type="number" id="cS" class="input num" value="19" min="1" max="50" onchange="daySacaManual[currentDay]=true;if(+$('cType').value===27){daySacaMuj[currentDay]=+this.value;if(liveGrupoData){liveGrupoData.sacaMuj=+this.value;db.ref('grupoActual/day'+currentDay).set(liveGrupoData);}updateGrupoUI();}else{daySaca[currentDay]=+this.value;if(liveGrupoData&&liveGrupoData.cambio>0){liveGrupoData.grp=((+this.value-1+liveGrupoData.cambio-1)%getHomCount())+1;saveAll();db.ref('grupoActual/day'+currentDay).set(liveGrupoData);}updateGrupoUI();}calc()"></div>
-      <div class="field"><label for="cMn">Min/cambio</label><input type="number" id="cMn" class="input num" value="6" min="0.5" max="20" step="0.5" onchange="updateRhythm()"></div>
+    <div class="sec-title">Administrador · Antes de salir</div>
+    <div id="cfgAntesResumen" style="display:none">
+      <div id="cfgAntesTxt" class="adm-note"></div>
+      <button class="btn-ghost" onclick="toggleAntesSalir(true)">Cambiar datos de salida</button>
     </div>
-    <div class="field"><label for="cDate">Fecha procesión</label><input type="date" id="cDate" class="input" onchange="changeDayDate(this.value)"></div>
+    <div id="cfgAntesBody">
+    <div class="field-grid">
+      <div class="field"><label for="cS">Grupo que saca</label><input type="number" id="cS" class="input num" value="19" min="1" max="50" onchange="daySacaManual[currentDay]=true;if(+$('cType').value===27){daySacaMuj[currentDay]=+this.value;if(liveGrupoData){liveGrupoData.sacaMuj=+this.value;_dbref('grupoActual/day'+currentDay).set(liveGrupoData);}updateGrupoUI();}else{daySaca[currentDay]=+this.value;if(liveGrupoData&&liveGrupoData.cambio>0){liveGrupoData.grp=((+this.value-1+liveGrupoData.cambio-1)%getHomCount())+1;saveAll();_dbref('grupoActual/day'+currentDay).set(liveGrupoData);}updateGrupoUI();}calc();_logAdmin('Grupo que saca: '+this.value)"></div>
+      <div class="field"><label for="cMn">Minutos por cambio</label><input type="number" id="cMn" class="input num" value="6" min="0.5" max="20" step="0.5" onchange="updateRhythm()"></div>
+    </div>
+    <div class="field"><label for="cDate">Fecha de la procesión</label><input type="date" id="cDate" class="input" onchange="changeDayDate(this.value)"></div>
     <div class="field"><label for="cHour">Hora de salida</label><div class="field-row"><select id="cHour" class="input" onchange="updateStartTime()"><option value="0">12 AM</option><option value="1">1 AM</option><option value="2">2 AM</option><option value="3">3 AM</option><option value="4">4 AM</option><option value="5">5 AM</option><option value="6">6 AM</option><option value="7">7 AM</option><option value="8">8 AM</option><option value="9">9 AM</option><option value="10">10 AM</option><option value="11">11 AM</option><option value="12">12 PM</option><option value="13">1 PM</option><option value="14">2 PM</option><option value="15">3 PM</option><option value="16">4 PM</option><option value="17">5 PM</option><option value="18">6 PM</option><option value="19">7 PM</option><option value="20">8 PM</option><option value="21">9 PM</option><option value="22">10 PM</option><option value="23">11 PM</option></select><select id="cMin" class="input narrow" aria-label="Minutos" onchange="updateStartTime()"><option value="0">00</option><option value="5">05</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="35">35</option><option value="40">40</option><option value="45">45</option><option value="50">50</option><option value="55">55</option></select></div></div>
     <div id="cortesiasConfig" class="box-warn" style="display:none">
-      <div class="sec-title">Cortesías (solo Viernes)</div>
+      <div class="sec-title">Cortesías del Viernes</div>
       <div class="field-grid three">
-        <div><label class="field-label" for="cortCambioH">Cambio H</label><input type="number" id="cortCambioH" class="input num" value="40" min="1" max="60" onchange="VIER_CORTESIAS_CHANGE=+this.value;calc();renderLive()"></div>
-        <div><label class="field-label" for="cortCambioM">Cambio M</label><input type="number" id="cortCambioM" class="input num" value="40" min="1" max="60" onchange="VIER_CORTESIAS_CHANGE_M=+this.value;calc();renderLive()"></div>
-        <div><label class="field-label" for="cortMinutos">Pausa min</label><input type="number" id="cortMinutos" class="input num" value="45" min="5" max="120" onchange="VIER_CORTESIAS_MIN=+this.value;calc();renderLive()"></div>
+        <div><label class="field-label" for="cortCambioH">Cambio (H)</label><input type="number" id="cortCambioH" class="input num" value="40" min="1" max="60" onchange="VIER_CORTESIAS_CHANGE=+this.value;calc();renderLive();syncConfig()"></div>
+        <div><label class="field-label" for="cortCambioM">Cambio (M)</label><input type="number" id="cortCambioM" class="input num" value="40" min="1" max="60" onchange="VIER_CORTESIAS_CHANGE_M=+this.value;calc();renderLive();syncConfig()"></div>
+        <div><label class="field-label" for="cortMinutos">Pausa (min)</label><input type="number" id="cortMinutos" class="input num" value="45" min="5" max="120" onchange="VIER_CORTESIAS_MIN=+this.value;calc();renderLive();syncConfig()"></div>
       </div>
+      <div class="hint">H: hombres · M: mujeres. En ese cambio la procesión se detiene lo que dura la pausa.</div>
+    </div>
     </div>
     <div id="adminLiveControls"></div>
     <!-- Solo super-administrador: lista de editores -->
@@ -165,10 +172,9 @@ window._forceSE = true;
       <button id="bEdit" onclick="toggleEdit()" class="mapbtn">✏️ Editar</button>
     </div>
     <div id="mapEditTools" class="map-edit" style="display:none">
-      <button id="bEditClose" onclick="toggleEdit()" class="mapbtn">✏️ Editando</button>
-      <button id="bDrag" onclick="toggleDrag()" class="mapbtn">🔀 Mover</button>
-      <button onclick="addRef()" class="mapbtn">📌 Ref</button>
-      <button onclick="generateRefsFromNames()" class="mapbtn" title="Crear referencias generales desde los nombres del recorrido">🏷️ Auto-ref</button>
+      <button id="bEditClose" onclick="toggleEdit()" class="mapbtn">✅ Terminar</button>
+      <button id="bDrag" onclick="toggleDrag()" class="mapbtn">🔀 Mover puntos</button>
+      <button onclick="addRef()" class="mapbtn">📌 Referencia</button>
       <button id="bLayer" onclick="cycleLayer()" class="mapbtn" title="Alternar: todo / solo referencias / solo grupos">👁️ Ver: todo</button>
       <button onclick="undoMapEdit()" class="mapbtn">↩️ Deshacer</button>
       <button onclick="exportPoints()" class="mapbtn">📤 Exportar</button>

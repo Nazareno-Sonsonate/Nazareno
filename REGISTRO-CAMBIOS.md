@@ -5,6 +5,46 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-25 — Administradores: panel simple y un solo horario para el avance
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/encargados-simple`
+
+**Qué cambié:** Javier pidió arreglar todo lo que salió en la auditoría de administradores, «simple y práctico pero que funcione». Archivos: `app.js`, `app.css`, `routes-data.js` y las dos `index.html` (a la par). Ninguna función se renombró ni se borró.
+
+*El avance (motor de tiempos)*
+- Un solo horario para todo: `_minDeCambio(C,mn)` y `_cambioEnMin(e,mn)` (nuevas) siguen el horario de la lista (`calcTime`): el cambio 1 empieza al salir y el Viernes cuenta la pausa de cortesías. Los usan el avance de cada teléfono, el reloj automático, los botones − / +, escribir el cambio, `updateStartTime` y `forceAndaPosition`.
+- `_deriveCambioFromAnchor`: sin nada marcado ya no va un cambio atrás de la lista (daba `floor(transcurrido/mn)`: «por salir» hasta 6 min después de salir); con un cambio marcado ya no vuelve a sumar el ajuste del reloj. `_deriveLiveTick` sella el cambio con la hora en que empezó (`window._derivT`), no con «ahora» (se iba acumulando atraso).
+- `advanceGrupo`, `setGrupoManual` y `toggleAutoTime` parten del cambio que se ve (`_syncCambioShown()`), no de `currentGrupoActual`, que no seguía al avance calculado: viendo el 10, «+» mandaba a todos al 1, y encender el reloj podía regresarlos. El ajuste se calcula con `Math.ceil` y `syncConfig()` va después, para que `config/dayN.autoOffset` y `config/auto/dayN.offset` queden iguales.
+- `_offsetVigente(off,t)`: un ajuste del reloj guardado más de 18 h antes de la salida no cuenta (así se quedó el −9 del Lunes; además se puso en 0 en la base, con el «dale» de Javier).
+- El oyente del avance ya no reinicia a 0 el final real de la procesión; solo un «terminó» anterior a la salida de hoy.
+- `isDayPast` (`routes-data.js`): el Viernes suma la pausa de cortesías; sin eso el día se daba por terminado antes de que acabara.
+- `changeDesfase`: la distancia de la Virgen baja hasta 0 (antes mínimo 1) y se guarda también antes de la salida.
+
+*El panel*
+- `updateAdminLiveControls()` reescrita con palabras completas: «Cambio en que van» (− «N de T» +), «Reloj automático» Encendido/Apagado con su explicación, «La procesión va N min atrasada/adelantada» con «Atrasar/Adelantar 1 y 5 min» y «Volver a la hora exacta», «Seguir el GPS del anda» Sí/No, «La Virgen va atrás de Jesús». «Movidos» solo aparece si no está en 0 (para devolverlo). En plena procesión los datos de salida se guardan detrás de «Cambiar datos de salida» (`toggleAntesSalir`).
+- Cortesías del Viernes: las casillas ahora sí les llegan a todos (`syncConfig()`); se quitaron los botones ± duplicados.
+- Modo ensayo: botón en el panel, sirve todo el año y se apaga solo a las 12 h (`ENSAYO_HORAS`).
+- «Ver los últimos cambios»: `_logAdmin(txt)` anota en `config/registro/dayN` (últimos 20 por día: hora, qué se movió e iniciales; sin nombre ni correo, porque esa parte de la base es de lectura pública).
+- Clases nuevas en `app.css`: `.adm-title`, `.adm-cap`, `.adm-row`, `.adm-tog`, `.adm-sub`, `.adm-pie`, `.adm-mt`, `.adm-reg`. Usan las variables de cada app (Santo Entierro sigue sin morado ni verde).
+
+*Lo que ahora pregunta antes*
+- Borrar un cambio (siempre), agregar un cambio en el mapa el día de la procesión, cambiar la fecha (siempre), cambiar la hora de salida en plena procesión y mandar el mensaje para todos. `deleteChange`, `insertAtPosition`, `changeDayDate`, `updateStartTime` y `sendBroadcast` pasaron a `async`; conservan su nombre.
+- `changeDayDate` viendo mujeres ya no recalcula las sacas con la regla de los hombres. El `onchange` de `cS` usa `_dbref` (respeta el ensayo).
+
+*El mapa al editar*
+- Botones con fondo firme (se leían mal sobre el mapa); «Editando» → «✅ Terminar»; «Mover puntos», «Referencia»; se quitó el botón «Auto-ref» de la barra (la función `generateRefsFromNames` queda).
+
+**Verificación:** `node --check` en `app.js` y `routes-data.js`. A 390×844, las dos apps, modo administrador con dobles (nada se escribió en la base), `guionF.js`: 69 comprobaciones bien (avance sin nadie marcando, − / +, reloj automático, ajuste viejo, distancia de la Virgen, fin de la procesión, ensayo, panel con botones de 44 o más y nada fuera de pantalla, las cinco preguntas con «No» y con «Sí», mapa, Viernes con cortesías). Repasos: `guionC.js` 56 de 56, `guionD.js` 22 (se le actualizó lo esperado al horario nuevo: a los 62 min es el cambio 11, no el 10) y `guionVivo.js` sin errores. Finales de línea sin cambio (`app.js`, `routes-data.js` y HTML en CRLF; `app.css` en LF). `CACHE_NAME` sigue en `semana-santa-v119` (no se reemplazó ninguna imagen).
+
+**Pendientes / ojo:**
+- Servidor (`procesion-sonsonate-app/functions/avisos.js`, fuera de este repo): el mismo horario está preparado y probado (`node herramientas/probar-avisos.js`, 26 bien) pero SIN desplegar. Mientras no se despliegue, sin nadie marcando el aviso «AHORA» del servidor sale un cambio tarde y el Viernes no cuenta la pausa.
+- «Reloj automático: Apagado» no detiene el avance (cada teléfono sigue calculando por la hora). No hay botón de pausa: idea para proponer, sin construir.
+- «Movidos» sigue a medias (el letrero de la Virgen y la tarjeta de la cargadora lo cuentan con signo contrario; la lista y los avisos lo ignoran). Por eso se sacó del panel.
+- Sin probar: cuenta real de administrador, teléfono real y GPS del anda.
+- Punto de regreso si algo sale mal: `12400cd`.
+
+---
+
 ## 2026-12-25 — La distancia de la Virgen les llega a todos los teléfonos
 
 **Agente:** Claude (Claude Code)  **Commit:** `c38e1f3`  **Rama:** `claude/distancia-virgen-en-vivo`

@@ -183,18 +183,25 @@ function _semanaSantaDayDates(year){
 }
 
 // Mode preference: 'auto' (follow calendar), 'procesion' (forced real),
-// "Ensayo" rehearsal mode — only available DURING real Semana Santa, and
-// only via the admin's Advanced section. When on, Firebase writes are
-// blocked so playing around doesn't leak to other users. Outside Semana
-// Santa the flag is meaningless and ignored.
+// Modo ensayo: lo enciende un administrador desde su panel, cualquier día del año.
+// Mientras está puesto, nada de lo que toque se escribe en la base (no le llega a
+// nadie). Se apaga solo a las 12 horas para que no quede puesto por descuido.
 var ENSAYO_KEY='ensayoMode_v1';
+var ENSAYO_HORAS=12;
 function _ensayoOn(){
-  try{ return localStorage.getItem(ENSAYO_KEY)==='1'; }catch(e){ return false; }
+  try{
+    var v=localStorage.getItem(ENSAYO_KEY);
+    if(!v) return false;
+    if(v==='1') return _isInSemanaSanta(new Date()); // marca vieja, sin hora: vale como antes
+    var t=+v;
+    if(!(t>0)||Date.now()-t>ENSAYO_HORAS*3600000){ localStorage.removeItem(ENSAYO_KEY); return false; }
+    return true;
+  }catch(e){ return false; }
 }
 function _setEnsayo(on){
-  try{ if(on) localStorage.setItem(ENSAYO_KEY,'1'); else localStorage.removeItem(ENSAYO_KEY); }catch(e){}
+  try{ if(on) localStorage.setItem(ENSAYO_KEY,String(Date.now())); else localStorage.removeItem(ENSAYO_KEY); }catch(e){}
 }
-function _isolated(){ return _ensayoOn() && _isInSemanaSanta(new Date()); }
+function _isolated(){ return _ensayoOn(); }
 function _canWrite(){ return !_isolated(); }
 
 // Firebase ref wrapper. Reads pass through unchanged so the UI still sees the
@@ -786,8 +793,26 @@ function parseTimeStr(v){
   if(typeof v==='string'&&v.indexOf(':')>=0){var p=v.split(':');return{h:parseInt(p[0])||15,m:parseInt(p[1])||0};}
   return{h:parseInt(v)||15,m:0};
 }
-function updateStartTime(){
+async function updateStartTime(){
   var st=getStartTime();
+  // En plena procesión, cambiar la hora vuelve a calcular el cambio de todos: se pregunta antes.
+  if(!isShared&&_procesionEnCurso()){
+    window._horaEnDuda=true;
+    var okH=false;
+    try{ okH=await customConfirm('La procesión ya va en camino.\n\n¿Cambiar la hora de salida? El cambio en que van se vuelve a calcular con la hora nueva y les cambia a todos.'); }catch(eH){_logErr('confirmHora',eH);}
+    window._horaEnDuda=false;
+    if(!okH){
+      // Se deja la hora que está guardada.
+      try{
+        _dbref('config/day'+currentDay).once('value',function(s){
+          var dH=s.val();
+          if(dH&&dH.h!==undefined) setStartTimeUI(dH.h,dH.hm||0);
+        });
+      }catch(eR){_logErr('restaurarHora',eR);}
+      return;
+    }
+    st=getStartTime();
+  }
   dayHours[currentDay]=String(st.h).padStart(2,'0')+':'+String(st.m).padStart(2,'0');
   calc();
   
@@ -804,7 +829,7 @@ function updateStartTime(){
     var elapsed=Date.now()-departMs;
     
     if(elapsed>0){
-      var expectedCambio=Math.floor(elapsed/(mn*60000))+1;
+      var expectedCambio=_cambioEnMin(elapsed/60000,mn);
       expectedCambio=Math.min(expectedCambio,positions.length);
       expectedCambio=Math.max(1,expectedCambio);
       
@@ -814,7 +839,7 @@ function updateStartTime(){
         var grp=((sacaH-1+expectedCambio-1)%getHomCount())+1;
         var nombre=(expectedCambio<=changes.length&&changes[expectedCambio-1])?changes[expectedCambio-1].n||'':'';
         // Set timestamp to the calculated time for this cambio (not Date.now)
-        var correctTs=departMs+(expectedCambio-1)*mn*60000;
+        var correctTs=departMs+_minDeCambio(expectedCambio,mn)*60000;
         liveGrupoData={cambio:expectedCambio,grp:grp,nombre:nombre,tot:positions.length,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:correctTs,autoSet:true};
         try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
         saveAll();
@@ -835,9 +860,11 @@ function updateStartTime(){
   if(typeof syncConfig==='function') syncConfig();
   if(window._autoTimeRunning) autoTimeStep();
   forceAndaPosition();
+  _logAdmin('Hora de salida: '+dayHours[currentDay]);
 }
 function updateRhythm(){
   calc();
+  _logAdmin('Minutos por cambio: '+$('cMn').value);
   if(typeof renderLive==='function') renderLive();
   if(typeof syncConfig==='function') syncConfig();
   if(window._autoTimeRunning) autoTimeStep();
@@ -854,7 +881,10 @@ function forceAndaPosition(){
   var elapsed=now-startTime;
   if(elapsed<0) return;
   var mnMs=mn*60000;
-  var exactPos=elapsed/mnMs;
+  // Mismo horario que la lista: en la pausa de cortesías el anda se queda en su punto.
+  var _eMinF=elapsed/60000;
+  var _camF=_cambioEnMin(_eMinF,mn);
+  var exactPos=(_camF-1)+Math.max(0,Math.min(0.999,(_eMinF-_minDeCambio(_camF,mn))/mn));
   var camb=Math.floor(exactPos)+1;
   var frac=exactPos-Math.floor(exactPos);
   camb=Math.min(camb,positions.length);
@@ -885,7 +915,12 @@ function setStartTimeUI(h,m){
     $('cMin').value=snapped;
   }
 }
-function changeDayDate(val){
+async function changeDayDate(val){
+  // Cambiar la fecha reinicia el avance del día: se pregunta antes.
+  if(!val||val===dayDates[currentDay]){ if($('cDate')) $('cDate').value=dayDates[currentDay]||''; return; }
+  var okF=false;
+  try{ okF=await customConfirm('¿Cambiar la fecha de este día?\n\nSe acomodan las fechas de los otros días. El avance y la distancia de la Virgen de este día vuelven a cero.'); }catch(eF){_logErr('confirmFecha',eF);}
+  if(!okF){ if($('cDate')) $('cDate').value=dayDates[currentDay]||''; return; }
   dayDates[currentDay]=val;
   // Any saved Auto offset was anchored to the OLD date — drop it so the auto
   // clock realigns with the new date instead of carrying over a stale shift.
@@ -907,6 +942,8 @@ function changeDayDate(val){
   // Auto-calculate sacas: each day's saca = previous day's last group + 1
   for(var k=1;k<5;k++){
     if(k===4) continue;
+    // El orden de las mujeres no se encadena de un día a otro: no se recalcula.
+    if(+$('cType').value===27) continue;
     var prevLast=getLastGroup(k-1);
     if(prevLast>0){
       var isM=(+$('cType').value===27);
@@ -947,6 +984,8 @@ function changeDayDate(val){
   updateBanners();
   saveAll();
   syncConfig();
+  _logAdmin('Fecha del día: '+val);
+  if(typeof updateAdminLiveControls==='function') updateAdminLiveControls();
 }
 function openCfg(){
   $('cfgP').style.display='block';
@@ -959,6 +998,7 @@ function openCfg(){
     var cm=document.getElementById('cortCambioM');if(cm) cm.value=VIER_CORTESIAS_CHANGE_M;
     var cmin=document.getElementById('cortMinutos');if(cmin) cmin.value=VIER_CORTESIAS_MIN;
   }
+  window._antesAbierto=false;
   updateAdminLiveControls();
   // Lazily inject a "mode switch" section — only for public (non-admin) users.
   if(isShared && !document.getElementById('cfgModeSection')){
@@ -1032,14 +1072,6 @@ function renderAdvancedBody(){
   var html='';
   // Ensayo: only meaningful WHILE we're really in Semana Santa. Outside SS
   // there's nothing to protect, so the toggle is hidden entirely.
-  if(_isInSemanaSanta(new Date())){
-    var on=_ensayoOn();
-    html+='<div class="field">'
-      +'<div class="field-label">Modo ensayo</div>'
-      +'<button onclick="toggleEnsayoMode()" class="'+(on?'btn-tonal warn':'btn-ghost')+'">'+(on?'Ensayo activo · tocá para apagar':'Activar ensayo')+'</button>'
-      +'<div class="hint">Mientras esté activo, lo que toques se queda en este dispositivo. Útil para probar sin afectar a otros usuarios durante la procesión real.</div>'
-      +'</div>';
-  }
   html+='<div class="field-label">Actualizar la app</div>'
     +'<button id="forceUpdateBtn" class="btn-tonal" onclick="forceUpdateApp()">Actualizar ahora</button>'
     +'<div class="hint">Descarga la versión más reciente de la app. Útil si los cambios no aparecen solos.</div>';
@@ -1149,96 +1181,103 @@ function updateAdminLiveControls(){
   var el=$('adminLiveControls');
   if(!el||isShared) return;
   var h='';
-  // Grupo actual +/-
+  var tot=positions.length||changes.length;
+  var cam=(liveGrupoData&&liveGrupoData.cambio>0)?liveGrupoData.cambio:0;
   var sacaDef=daySaca[currentDay]||16;
-  var adminGText='#'+sacaDef;
-  if(liveGrupoData&&liveGrupoData.cambio>0){
-    var adminTot=positions.length||changes.length;
-    if(liveGrupoData.cambio>adminTot){adminGText='✅#'+(((sacaDef-1+adminTot-1)%getHomCount())+1);}
-    else{adminGText='#'+(((sacaDef-1+liveGrupoData.cambio-1)%getHomCount())+1);}
-  }
-  h+='<div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;justify-content:center">';
-  h+='<span class="adm-lbl">'+(isSEMode?'SE:':'Jesús:')+'</span>';
-  h+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
-  h+='<span onclick="setGrupoManual();updateAdminLiveControls()" class="adm-val adm-val-big">'+adminGText+'</span>';
-  h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
-  h+='</div>';
-  // GPS + Auto toggles
-  h+='<div style="display:flex;gap:6px;margin-bottom:8px;justify-content:center">';
-  h+='<button onclick="toggleAutoGPS()" class="adm-btn adm-wide'+(autoAdvanceGPS?' on':'')+'">'+(autoAdvanceGPS?'📡 GPS: ON':'📡 GPS: OFF')+'</button>';
-  var autoLabel=window._autoTimeRunning?(window._autoRemote?'⏱ Auto: ON 📡':'⏱ Auto: ON'):'⏱ Auto: OFF';
-  h+='<button onclick="toggleAutoTime();updateAdminLiveControls();" class="adm-btn adm-wide'+(window._autoTimeRunning?' on warn':'')+'">'+autoLabel+'</button>';
-  h+='</div>';
-  // Ritmo offset
-  if(window._autoTimeRunning){
-    var _off=window._autoTimeOffset||0;
-    var _bigOff=Math.abs(_off)>30;
-    h+='<div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;justify-content:center;flex-wrap:wrap">';
-    h+='<span class="adm-lbl">Ritmo:</span>';
-    h+='<button onclick="adjustAutoTime(-5);updateAdminLiveControls()" class="adm-btn sm">-5m</button>';
-    h+='<button onclick="adjustAutoTime(-1);updateAdminLiveControls()" class="adm-btn sm">-1m</button>';
-    h+='<span class="adm-val">'+(_off>0?'+':'')+_off+'m</span>';
-    h+='<button onclick="adjustAutoTime(1);updateAdminLiveControls()" class="adm-btn sm plus">+1m</button>';
-    h+='<button onclick="adjustAutoTime(5);updateAdminLiveControls()" class="adm-btn sm plus">+5m</button>';
-    h+='<button onclick="syncAutoToRealTime()" title="Volver a la hora real" class="adm-btn sm">🔄 Sincronizar</button>';
-    h+='</div>';
-    if(_bigOff){
-      // Loud warning when the Auto clock has drifted far from real time —
-      // most of the time a residual offset from testing is the cause.
-      var _hh=Math.floor(Math.abs(_off)/60), _mm=Math.abs(_off)%60;
-      var _humanOff=(_off<0?'−':'+')+(_hh?_hh+'h ':'')+_mm+'m';
-      h+='<div class="adm-warn">⚠️ Auto desfasada de la hora real: <b>'+_humanOff+'</b> · tocá <b>🔄 Sincronizar</b> para alinear</div>';
+  var mnTxt=($('cMn')&&$('cMn').value)||6;
+  // «Antes de salir»: en plena procesión se guarda, para no moverlo sin querer.
+  var res=$('cfgAntesResumen'), cuerpo=$('cfgAntesBody');
+  if(res&&cuerpo){
+    var cerrado=_procesionEnCurso()&&!window._antesAbierto;
+    res.style.display=cerrado?'':'none';
+    cuerpo.style.display=cerrado?'none':'';
+    if(cerrado&&$('cfgAntesTxt')){
+      var t0=(changes&&changes[0])?changes[0].time:'';
+      $('cfgAntesTxt').textContent='Salida '+t0+' · saca el grupo '+sacaDef+' · '+mnTxt+' min por cambio';
     }
   }
-  // Show real rhythm from GPS (info only)
-  if(window._realRhythm){
-    h+='<div class="adm-note">📡 Ritmo real GPS: <b>'+window._realRhythm+' min/cambio</b> (config: '+($('cMn').value||6)+' min)</div>';
+  if(_isolated()){
+    h+='<div class="adm-warn">🧪 Modo ensayo: lo que toqués NO le llega a nadie.</div>';
   }
-  // Desfase Virgen
-  h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-  h+='<span class="adm-lbl">Desfase Virgen:</span>';
-  h+='<button onclick="changeDesfase(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
-  h+='<span class="adm-val">'+virgenDesfase+'</span>';
-  h+='<button onclick="changeDesfase(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
+  h+='<div class="sec-title adm-title">Durante la procesión</div>';
+  // Cambio en que van: el número es el cambio; abajo, el grupo que carga.
+  var camTxt, quien;
+  if(!cam){ camTxt='Por salir'; quien='Saca el grupo '+sacaDef; }
+  else if(tot&&cam>=tot){ camTxt=tot+' de '+tot; quien='Último cambio · grupo '+(((sacaDef-1+tot-1)%getHomCount())+1); }
+  else { camTxt=cam+' de '+tot; quien='Carga el grupo '+(((sacaDef-1+cam-1)%getHomCount())+1); }
+  h+='<div class="adm-cap">Cambio en que van</div>';
+  h+='<div class="adm-row">';
+  h+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn" aria-label="Cambio anterior">−</button>';
+  h+='<span onclick="setGrupoManual()" class="adm-val adm-val-big" role="button" tabindex="0">'+camTxt+'</span>';
+  h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Cambio siguiente">+</button>';
   h+='</div>';
-  // Movidos Virgen
-  h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-  h+='<span class="adm-lbl">Movidos Virgen:</span>';
-  h+='<button onclick="changeMovidos(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
-  h+='<span class="adm-val">'+(virgenMovidos>0?'+':'')+virgenMovidos+'</span>';
-  h+='<button onclick="changeMovidos(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
+  h+='<div class="adm-sub">'+quien+' · tocá el número para escribirlo</div>';
+  // Reloj automático
+  var run=!!window._autoTimeRunning, rem=!!window._autoRemote;
+  h+='<div class="adm-row adm-par">';
+  h+='<span class="adm-lbl">Reloj automático</span>';
+  h+='<button onclick="toggleAutoTime();updateAdminLiveControls();" class="adm-btn adm-tog'+(run?' on':'')+'">'+(run?'Encendido':'Apagado')+'</button>';
   h+='</div>';
-  // Virgen own rhythm - only when she has her own route
+  if(run){
+    h+='<div class="adm-sub">'+(rem?'Lo lleva el teléfono de otro administrador. ':'Este teléfono lleva el reloj y mueve el anda en el mapa. ')+'Si la procesión se atrasa o se adelanta, corregilo aquí:</div>';
+    var _off=+window._autoTimeOffset||0;
+    var est=_off===0?'a la hora':(_off<0?((-_off)+' min atrasada'):(_off+' min adelantada'));
+    h+='<div class="adm-cap">La procesión va '+est+'</div>';
+    h+='<div class="adm-row adm-wrap">';
+    h+='<button onclick="adjustAutoTime(-5);updateAdminLiveControls()" class="adm-btn sm">Atrasar 5 min</button>';
+    h+='<button onclick="adjustAutoTime(-1);updateAdminLiveControls()" class="adm-btn sm">Atrasar 1 min</button>';
+    h+='<button onclick="adjustAutoTime(1);updateAdminLiveControls()" class="adm-btn sm plus">Adelantar 1 min</button>';
+    h+='<button onclick="adjustAutoTime(5);updateAdminLiveControls()" class="adm-btn sm plus">Adelantar 5 min</button>';
+    h+='</div>';
+    if(_off!==0) h+='<div class="adm-row"><button onclick="syncAutoToRealTime()" class="adm-btn sm adm-wide">Volver a la hora exacta</button></div>';
+    if(Math.abs(_off)>30) h+='<div class="adm-warn">⚠️ El reloj está a más de media hora de la hora real. Si no es a propósito, tocá «Volver a la hora exacta».</div>';
+  } else {
+    h+='<div class="adm-sub">Apagado, el avance igual camina solo en cada teléfono; lo corregís con − y +.</div>';
+  }
+  // GPS del anda
+  h+='<div class="adm-row adm-par">';
+  h+='<span class="adm-lbl">Seguir el GPS del anda</span>';
+  h+='<button onclick="toggleAutoGPS()" class="adm-btn adm-tog'+(autoAdvanceGPS?' on':'')+'">'+(autoAdvanceGPS?'Sí':'No')+'</button>';
+  h+='</div>';
+  h+='<div class="adm-sub">Con «Sí», el cambio avanza según por dónde va el teléfono que lleva el anda.</div>';
+  if(window._realRhythm){
+    h+='<div class="adm-note">Ritmo real por GPS: <b>'+window._realRhythm+' min por cambio</b> (puesto: '+mnTxt+')</div>';
+  }
+  // La Virgen
+  var vd=+virgenDesfase||0;
+  h+='<div class="adm-cap">La Virgen va atrás de Jesús</div>';
+  h+='<div class="adm-row">';
+  h+='<button onclick="changeDesfase(-1);updateAdminLiveControls()" class="adm-btn" aria-label="Un cambio menos">−</button>';
+  h+='<span class="adm-val">'+vd+'</span><span class="adm-unit">'+(vd===1?'cambio':'cambios')+'</span>';
+  h+='<button onclick="changeDesfase(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Un cambio más">+</button>';
+  h+='</div>';
+  // «Movidos» ya no se ofrece (solo cambiaba un letrero). Si quedó puesto, se deja volver a cero.
+  if(virgenMovidos){
+    h+='<div class="adm-cap">Grupos de la Virgen corridos</div>';
+    h+='<div class="adm-row">';
+    h+='<button onclick="changeMovidos(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
+    h+='<span class="adm-val">'+(virgenMovidos>0?'+':'')+virgenMovidos+'</span>';
+    h+='<button onclick="changeMovidos(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
+    h+='</div>';
+  }
+  // Ritmo propio de la Virgen: solo cuando ella lleva su propia ruta
   if(positionsW.length>=2){
     var vMnDisplay=virgenMn||+$('cMn').value||6;
-    h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-    h+='<span class="adm-lbl">Ritmo Virgen:</span>';
+    h+='<div class="adm-cap">Minutos por cambio de la Virgen</div>';
+    h+='<div class="adm-row">';
     h+='<button onclick="changeVirgenMn(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
-    h+='<span class="adm-val">'+vMnDisplay+'</span>';
+    h+='<span class="adm-val">'+vMnDisplay+'</span><span class="adm-unit">min</span>';
     h+='<button onclick="changeVirgenMn(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
-    h+='<span class="adm-unit">min</span>';
     h+='</div>';
   }
-  // Cortesías config (only Viernes)
-  if(currentDay===3){
-    var isMujC=(+$('cType').value===27);
-    var cortV=isMujC?VIER_CORTESIAS_CHANGE_M:VIER_CORTESIAS_CHANGE;
-    h+='<div class="adm-sep">';
-    h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-    h+='<span class="adm-lbl">✝️ Cortesías cambio:</span>';
-    h+='<button onclick="changeCortesias(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
-    h+='<span class="adm-val">'+cortV+'</span>';
-    h+='<button onclick="changeCortesias(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
-    h+='</div>';
-    h+='<div style="display:flex;gap:6px;margin-bottom:4px;align-items:center;justify-content:center">';
-    h+='<span class="adm-lbl">⏸️ Pausa:</span>';
-    h+='<button onclick="VIER_CORTESIAS_MIN=Math.max(5,VIER_CORTESIAS_MIN-5);calc();renderLive();updateAdminLiveControls()" class="adm-btn">−</button>';
-    h+='<span class="adm-val">'+VIER_CORTESIAS_MIN+'</span>';
-    h+='<button onclick="VIER_CORTESIAS_MIN=Math.min(90,VIER_CORTESIAS_MIN+5);calc();renderLive();updateAdminLiveControls()" class="adm-btn plus">+</button>';
-    h+='<span class="adm-unit">min</span>';
-    h+='</div>';
-    h+='</div>';
-  }
+  // Ensayo y registro
+  var ens=_ensayoOn();
+  h+='<div class="adm-sep adm-pie">';
+  h+='<button onclick="toggleEnsayoMode()" class="'+(ens?'btn-tonal warn':'btn-ghost')+'">'+(ens?'Ensayo encendido · tocá para apagarlo':'Practicar sin afectar a nadie (ensayo)')+'</button>';
+  h+='<div class="hint">En ensayo, lo que toqués se queda en este teléfono. Se apaga solo a las 12 horas.</div>';
+  h+='<button onclick="verRegistroAdmin()" class="btn-ghost adm-mt">Ver los últimos cambios</button>';
+  h+='<div id="admRegistro"></div>';
+  h+='</div>';
   el.innerHTML=h;
 }
 function changeCortesias(delta){
@@ -1250,6 +1289,7 @@ function changeCortesias(delta){
   }
   calc();
   if(typeof renderLive==='function') renderLive();
+  if(typeof syncConfig==='function') syncConfig();
 }
 function onTypeChange(){
   // Touching the carrier type means the user is a carrier, not a spectator.
@@ -1767,7 +1807,7 @@ function loadDay(d) {
   $('noti').classList.remove('show');
   editingWomen=false;
   var bw=document.getElementById('bRouteW');
-  if(bw){bw.textContent='🔵 Ruta mujeres';bw.style.background='rgba(0,0,0,.6)';}
+  if(bw){bw.textContent='🔵 Ruta mujeres';bw.style.background='';}
 
   // Admin: load saved edits if available. Shared: always KML
   const dayPts=[LUN_PTS,MART_PTS,MIER_PTS,VIER_PTS,SE_PTS];
@@ -1888,7 +1928,7 @@ function toggleMapLock(){
   var btn=document.getElementById('mapLockBtn');
   if(btn){
     btn.textContent=mapLocked[currentDay]?'🔒 Mapa fijo':'🔓 Mapa libre';
-    btn.style.background=mapLocked[currentDay]?seAccentBg('.85'):'rgba(0,0,0,.6)';
+    btn.style.background=mapLocked[currentDay]?seAccentBg('.85'):'';
   }
   try{localStorage.setItem('mapLocks',JSON.stringify({l:mapLocked,v:mapSavedView}));}catch(e){_logErr("swallow",e);}
   if(typeof syncConfig==='function') syncConfig();
@@ -1918,19 +1958,25 @@ function restoreMapView(){
   var btn=document.getElementById('mapLockBtn');
   if(btn){
     btn.textContent=mapLocked[currentDay]?'🔒 Mapa fijo':'🔓 Mapa libre';
-    btn.style.background=mapLocked[currentDay]?seAccentBg('.85'):'rgba(0,0,0,.6)';
+    btn.style.background=mapLocked[currentDay]?seAccentBg('.85'):'';
   }
 }
 // Load saved locks
 try{var ml=JSON.parse(localStorage.getItem('mapLocks')||'{}');if(ml.l)mapLocked=ml.l;if(ml.v)mapSavedView=ml.v;}catch(e){_logErr("swallow",e);}
 
 // ========== INSERT CHANGE (tap on route line) ==========
-function insertAtPosition(lat,lng,edge) {
+async function insertAtPosition(lat,lng,edge) {
   if(!editMode||isShared) return;
   if(positions.length<2) return;
 
   // Google Maps gives us the edge (segment) index that was clicked
   // edge = index of segment between positions[edge] and positions[edge+1]
+  // El día de la procesión un toque de más corre los grupos de todos: se pregunta antes.
+  if(_esHoyLaProcesion()){
+    var okI=false;
+    try{ okI=await customConfirm('Hoy es la procesión.\n\n¿Agregar un cambio aquí? Se corre el grupo de todos los cambios que siguen.'); }catch(eI){_logErr('confirmAgregar',eI);}
+    if(!okI) return;
+  }
   let insertIdx;
   if(typeof edge==='number' && edge>=0 && edge<positions.length){
     insertIdx=edge+1; // insert after the start of the clicked segment
@@ -1954,6 +2000,7 @@ function insertAtPosition(lat,lng,edge) {
   const c=cfg();
   const grp=((c.s-1+insertIdx)%((c.t===27)?getMujCount():getHomCount()))+1;
   const num=insertIdx+1;
+  _logAdmin('Mapa: agregó el cambio #'+num);
   infoWin.setContent('<div style="text-align:center;font-family:Georgia;color:#111;font-size:13px"><b style="color:#2e7d32;font-size:15px">✅ Cambio #'+num+'</b><br>Grupo <b>#'+grp+'</b><br><span style="font-size:11px;color:#777">Secuencia actualizada</span></div>');
   infoWin.setPosition({lat,lng});
   infoWin.open(gmap);
@@ -2005,7 +2052,7 @@ function _updateUndoButton(){
   var count = editingWomen ? mapHistoryW.length : mapHistory.length;
   if(count === 0){
     btn.textContent = '↩️ Deshacer';
-    btn.style.opacity = '0.4';
+    btn.style.opacity = '0.7';
   } else {
     btn.textContent = '↩️ Deshacer ('+count+')';
     btn.style.opacity = '1';
@@ -2085,7 +2132,7 @@ function toggleEditWomen(){
   var btn=document.getElementById('bRouteW');
   if(btn){
     btn.textContent=editingWomen?'🔵 Editando mujeres':'🔵 Ruta mujeres';
-    btn.style.background=editingWomen?'rgba(59,130,246,.85)':'rgba(0,0,0,.6)';
+    btn.style.background=editingWomen?'rgba(59,130,246,.85)':'';
   }
   if(editingWomen&&positionsW.length===0){
     // Copy men's route as starting point
@@ -2533,7 +2580,7 @@ async function generateRefsFromNames(){
 async function addRef(){
   const name=await customPrompt('Nombre de la referencia:');
   if(!name) return;
-  const general=await customConfirm('¿Esta referencia sirve para TODOS los mapas?\n\nAceptar = General (todos los días)\nCancelar = Solo este mapa');
+  const general=await _customDialog({message:'¿En qué días debe salir esta referencia?', input:false, okLabel:'Todos los días', cancelLabel:'Solo este día'});
   pushMapHistory();
   const center=gmap.getCenter();
   const wp={n:name,lat:center.lat(),lng:center.lng()};
@@ -2799,8 +2846,12 @@ function renderMarkers() {
 }
 
 // ========== DELETE CHANGE ==========
-function deleteChange(ci) {
+async function deleteChange(ci) {
   if(ci<0||ci>=positions.length) return;
+  var okD=false;
+  try{ okD=await customConfirm('¿Borrar el cambio #'+(ci+1)+'?\n\nSe corre el grupo de todos los cambios que siguen, en todos los teléfonos.'); }catch(eD){_logErr('confirmBorrar',eD);}
+  if(!okD) return;
+  _logAdmin('Mapa: borró el cambio #'+(ci+1));
   pushMapHistory();
   const removed = positions[ci];
   positions.splice(ci, 1);
@@ -3534,7 +3585,7 @@ function _applyLayer(){
   var b=$('bLayer');
   if(b){
     b.textContent=layerMode===0?'👁️ Ver: todo':(layerMode===1?'🏷️ Solo refs':'👥 Solo grupos');
-    b.style.background=layerMode===0?'rgba(0,0,0,.7)':seAccentBg('.8');
+    b.style.background=layerMode===0?'':seAccentBg('.8');
     b.style.borderColor=layerMode===0?'#666':seAccent();
   }
   renderWPmarkers();
@@ -3560,7 +3611,7 @@ function toggleEdit(){
 }
 function toggleDrag(){
   dragMode=!dragMode;
-  $('bDrag').style.background=dragMode?seAccentBg('.8'):'rgba(0,0,0,.7)';
+  $('bDrag').style.background=dragMode?seAccentBg('.8'):'';
   $('bDrag').style.borderColor=dragMode?seAccent():'#666';
   if(editingWomen){renderMarkersW();}else{renderMarkers();}
   renderWPmarkers();
@@ -4187,11 +4238,11 @@ function addAdminEmail(){
   if(!input) return;
   var email = (input.value||'').toLowerCase().trim();
   if(!email.match(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)){
-    alert('Email inválido. Tiene que ser un correo de Google (gmail.com o Workspace).');
+    alert('Correo inválido. Tiene que ser un correo de Google (gmail.com o Workspace).');
     return;
   }
-  if(_isSuperAdmin(email)){ alert('Ese email ya es super-admin.'); input.value=''; return; }
-  if(_adminListFromDB.indexOf(email) !== -1){ alert('Ese email ya es editor.'); input.value=''; return; }
+  if(_isSuperAdmin(email)){ alert('Ese correo ya es el administrador principal.'); input.value=''; return; }
+  if(_adminListFromDB.indexOf(email) !== -1){ alert('Ese correo ya está en la lista.'); input.value=''; return; }
   _dbref('admins/' + _emailToKey(email)).set(true).then(function(){
     input.value='';
   }).catch(function(err){
@@ -5331,16 +5382,21 @@ function showAdminTools(){
 }
 
 // ========== LIVE BROADCAST ==========
-function sendBroadcast(){
-  const msg=document.getElementById('broadcastMsg').value.trim();
+async function sendBroadcast(){
+  const inp=document.getElementById('broadcastMsg');
+  const msg=inp.value.trim();
   if(!msg) return;
+  var okB=false;
+  try{ okB=await customConfirm('¿Mandar este mensaje a todos los que tienen la app abierta?\n\n«'+msg+'»'); }catch(eB){_logErr('confirmMensaje',eB);}
+  if(!okB) return;
   _dbref('broadcast').set({text:msg,t:Date.now()});
-  document.getElementById('broadcastMsg').value='';
+  inp.value='';
+  _logAdmin('Mensaje a todos: «'+msg+'»');
 }
 function clearBroadcast(){
   _dbref('broadcast').remove();
+  _logAdmin('Quitó el mensaje a todos');
 }
-
 // ========== GRUPO ACTUAL (admin marks current group) ==========
 let currentGrupoActual=0;
 var liveGrupoData=null;
@@ -5412,6 +5468,9 @@ function advanceGrupo(delta){
   var tot=changes.length;
   if(tot===0) tot=positions.length;
   if(tot===0) return;
+  // Se parte del cambio que se ve en pantalla, no de un número guardado que pudo quedarse atrás.
+  _syncCambioShown();
+  var antesC=currentGrupoActual;
   var maxCambio=tot+virgenDesfase;
   currentGrupoActual=Math.max(0,Math.min(maxCambio,currentGrupoActual+delta));
   var sacaH=daySaca[currentDay]||17;
@@ -5428,28 +5487,29 @@ function advanceGrupo(delta){
   updateGrupoUI();
   _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
   if(typeof renderLive==='function') renderLive();
-  if(typeof syncConfig==='function') syncConfig();
-  // Recalculate auto-time offset so auto follows from this position
+  // Con el reloj automático encendido, el reloj sigue desde este cambio.
   if(window._autoTimeRunning&&currentGrupoActual>0){
-    var _stA=getStartTime();var h2=_stA.h;
+    var _stA=getStartTime();
     var mn2=+$('cMn').value||6;
-    var dateStr2=dayDates[currentDay]||new Date().toISOString().slice(0,10);
+    var dateStr2=dayDates[currentDay]||localDateStr(new Date());
     var startTime2=new Date(dateStr2+'T'+String(_stA.h).padStart(2,'0')+':'+String(_stA.m).padStart(2,'0')+':00').getTime();
-    // What time SHOULD it be for this cambio?
-    var shouldBeTime=startTime2+(currentGrupoActual-1)*mn2*60000;
-    // Offset = difference between "should be" and actual now
-    window._autoTimeOffset=Math.round((shouldBeTime-Date.now())/60000);
+    // Hora en que este cambio empieza según el horario. Se redondea hacia arriba para
+    // que el reloj no caiga unos segundos antes y regrese al cambio anterior.
+    var shouldBeTime=startTime2+_minDeCambio(Math.min(currentGrupoActual,tot),mn2)*60000;
+    window._autoTimeOffset=Math.ceil((shouldBeTime-Date.now())/60000);
     if(typeof syncAutoState==='function') syncAutoState();
   }
+  // Va después del ajuste del reloj, para que quede igual en los dos lugares de la base.
+  if(typeof syncConfig==='function') syncConfig();
+  if(antesC!==currentGrupoActual) _logAdmin('Cambio '+antesC+' → '+currentGrupoActual);
 }
-
 async function setGrupoManual(){
   var tot=changes.length;
   if(tot===0) tot=positions.length;
-  var input=await customPrompt('En que cambio van? (1 al '+tot+')');
-  if(!input) return;
-  var num=parseInt(input);
-  if(isNaN(num)||num<0||num>tot){alert('Numero invalido');return;}
+  var input=await customPrompt('¿En qué cambio van? (del 1 al '+tot+'; 0 = por salir)');
+  if(input===null||String(input).trim()==='') return;
+  var num=parseInt(input,10);
+  if(isNaN(num)||num<0||num>tot){customAlert('Número inválido. Tiene que ser del 0 al '+tot+'.');return;}
   currentGrupoActual=num;
   var sacaH=daySaca[currentDay]||17;
   var grp=0,nombre='';
@@ -5461,30 +5521,34 @@ async function setGrupoManual(){
   _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
   if(typeof renderLive==='function') renderLive();
   if(window._autoTimeRunning&&num>0){
-    var _stB=getStartTime();var h3=_stB.h;
+    var _stB=getStartTime();
     var mn3=+$('cMn').value||6;
     var dateStr3=dayDates[currentDay]||localDateStr(new Date());
     var startTime3=new Date(dateStr3+'T'+String(_stB.h).padStart(2,'0')+':'+String(_stB.m).padStart(2,'0')+':00').getTime();
-    var shouldBeTime3=startTime3+(num-1)*mn3*60000;
-    window._autoTimeOffset=Math.round((shouldBeTime3-Date.now())/60000);
+    var shouldBeTime3=startTime3+_minDeCambio(num,mn3)*60000;
+    window._autoTimeOffset=Math.ceil((shouldBeTime3-Date.now())/60000);
     if(typeof syncAutoState==='function') syncAutoState();
   }
+  if(typeof syncConfig==='function') syncConfig();
+  _logAdmin('Cambio puesto a mano: '+num);
+  if(typeof updateAdminLiveControls==='function') updateAdminLiveControls();
 }
-
 function changeDesfase(delta){
-  virgenDesfase=Math.max(1,Math.min(30,virgenDesfase+delta));
-  if(liveGrupoData){liveGrupoData.desfase=virgenDesfase;}
+  virgenDesfase=Math.max(0,Math.min(30,(+virgenDesfase||0)+delta));
+  if(!liveGrupoData){
+    // Antes de la salida todavía no hay avance: se guarda igual, en «por salir».
+    liveGrupoData={cambio:0,grp:0,nombre:'',tot:positions.length||changes.length||0,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
+  }
+  liveGrupoData.desfase=virgenDesfase;
   var el=document.getElementById('desfaseNum');
   if(el) el.textContent=virgenDesfase;
-  if(liveGrupoData&&liveGrupoData.cambio>0){
-    try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
-    saveAll();
-    _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
-  }
+  try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
+  saveAll();
+  _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
   updateGrupoUI();
   if(typeof renderLive==='function') renderLive();
+  _logAdmin('La Virgen va '+virgenDesfase+(virgenDesfase===1?' cambio':' cambios')+' atrás');
 }
-
 function changeMovidos(delta){
   virgenMovidos=virgenMovidos+delta;
   if(liveGrupoData){liveGrupoData.movidos=virgenMovidos;}
@@ -5823,7 +5887,9 @@ function startDayListeners(){
     var nowDateGA=localDateStr(new Date());
     if(dayDates[currentDay]===nowDateGA&&d.cambio>0){
       var totGA=positions.length||changes.length||44;
-      if(d.cambio>=totGA&&!isShared){
+      // Solo se limpia un «terminó» que quedó de antes de la salida de hoy (un ensayo); el final
+      // de la procesión de hoy se respeta.
+      if(d.cambio>=totGA&&!isShared&&(!d.t||d.t<_deriveDepartMs())){
         var resetD={cambio:0,grp:0,nombre:'',tot:totGA,desfase:d.desfase||0,movidos:d.movidos||0,sacaMuj:d.sacaMuj||daySacaMuj[currentDay],t:Date.now()};
         _dbref('grupoActual/day'+currentDay).set(resetD);
         currentGrupoActual=0;
@@ -5874,7 +5940,7 @@ function startDayListeners(){
   if(!isShared){
     ['cS','cHour','cMin','cMn'].forEach(function(id){
       var el=document.getElementById(id);
-      if(el) el.addEventListener('change',function(){setTimeout(syncConfig,100);});
+      if(el) el.addEventListener('change',function(){setTimeout(function(){ if(!window._horaEnDuda) syncConfig(); },100);});
     });
   }
   // Config sync - ALL users listen (not just shared)
@@ -5891,7 +5957,7 @@ function startDayListeners(){
     if(d.h!==undefined){var curSt=getStartTime();if(curSt.h!==d.h||curSt.m!==(d.hm||0)){setStartTimeUI(d.h,d.hm||0);changed=true;}}
     if(d.mn&&+document.getElementById('cMn').value!==d.mn){document.getElementById('cMn').value=d.mn;changed=true;}
     if(d.date&&dayDates[currentDay]!==d.date){dayDates[currentDay]=d.date;if($('cDate'))$('cDate').value=d.date;detectToday();changed=true;}
-    if(d.autoOffset!==undefined) window._autoTimeOffset=d.autoOffset;
+    if(d.autoOffset!==undefined) window._autoTimeOffset=_offsetVigente(d.autoOffset,d.t);
     if(d.mapLock){
       mapLocked[currentDay]=true;
       mapSavedView[currentDay]=d.mapLock;
@@ -5977,6 +6043,92 @@ var GPS_TIMEOUT=120000; // 2 min — GPS can drop briefly between buildings
 // is treated as the anchor; on tick we walk forward from it at the
 // configured rhythm.
 var _ANCHOR_STALE_MS=18*3600000;
+// Minuto, contado desde la salida, en que empieza el cambio C según el horario de la lista
+// (el cambio 1 empieza al salir; el Viernes cuenta la pausa de cortesías de los hombres).
+function _minDeCambio(C,mn){
+  if(C<1) return -mn;
+  var m=(C-1)*mn;
+  if(currentDay===3&&C>=VIER_CORTESIAS_CHANGE) m+=VIER_CORTESIAS_MIN;
+  return m;
+}
+// Al revés: en qué cambio va la procesión a los «e» minutos de la salida.
+function _cambioEnMin(e,mn){
+  if(!(e>=0)) return 0;
+  if(currentDay===3){
+    var iniC=(VIER_CORTESIAS_CHANGE-1)*mn;
+    if(e>=iniC+VIER_CORTESIAS_MIN) e-=VIER_CORTESIAS_MIN;
+    else if(e>=iniC) return Math.max(1,VIER_CORTESIAS_CHANGE-1); // en la pausa
+  }
+  return Math.floor(e/mn)+1;
+}
+// Los botones del administrador trabajan con el cambio que se ve en pantalla.
+function _syncCambioShown(){
+  if(liveGrupoData&&typeof liveGrupoData.cambio==='number'&&liveGrupoData.cambio>=0) currentGrupoActual=liveGrupoData.cambio;
+}
+function _esHoyLaProcesion(){
+  var ahora=new Date(), dia=new Date(ahora);
+  if(ahora.getHours()<5) dia.setDate(dia.getDate()-1);
+  return dayDates[currentDay]===localDateStr(dia);
+}
+function _procesionEnCurso(){
+  return _esHoyLaProcesion()&&!!liveGrupoData&&liveGrupoData.cambio>0;
+}
+// Un ajuste del reloj guardado más de 18 h antes de la salida es de un ensayo o de otro año.
+function _offsetVigente(off,t){
+  off=+off||0;
+  if(!off) return 0;
+  try{ if(t&&t<_deriveDepartMs()-_ANCHOR_STALE_MS) return 0; }catch(e){_logErr('offsetVigente',e);}
+  return off;
+}
+function toggleAntesSalir(abrir){
+  window._antesAbierto=!!abrir;
+  updateAdminLiveControls();
+}
+// Registro corto de lo que mueven los administradores. Se guarda con las iniciales, no con
+// el nombre ni el correo (esa parte de la base se puede leer sin entrar).
+function _adminIni(){
+  try{
+    var u=auth.currentUser;
+    if(!u) return '';
+    var n=(u.displayName||'').trim();
+    if(n){ var p=n.split(/\s+/); return ((p[0].charAt(0)||'')+(p.length>1?(p[p.length-1].charAt(0)||''):'')).toUpperCase(); }
+    return (u.email||'').slice(0,2).toUpperCase();
+  }catch(e){ return ''; }
+}
+function _logAdmin(txt){
+  try{
+    if(isShared||!txt) return;
+    var ruta='config/registro/day'+currentDay;
+    var nuevo={t:Date.now(),q:String(txt).slice(0,140),p:_adminIni()};
+    // Se guardan solo los últimos 20 de cada día, uno tras otro para que no se pisen.
+    window._logCola=(window._logCola||Promise.resolve()).then(function(){
+      return _dbref(ruta).once('value').then(function(s){
+        var a=s.val();
+        a=Array.isArray(a)?a.filter(Boolean):(a?Object.keys(a).map(function(k){return a[k];}):[]);
+        a.push(nuevo);
+        if(a.length>20) a=a.slice(a.length-20);
+        return _dbref(ruta).set(a);
+      });
+    }).catch(function(e){_logErr('logAdmin',e);});
+  }catch(e){_logErr('logAdmin',e);}
+}
+function verRegistroAdmin(){
+  var caja=$('admRegistro');
+  if(!caja) return;
+  caja.innerHTML='<div class="hint">Cargando…</div>';
+  try{
+    _dbref('config/registro/day'+currentDay).once('value').then(function(s){
+      var d=s.val()||[];
+      var a=(Array.isArray(d)?d:Object.keys(d).map(function(k){return d[k];})).filter(Boolean);
+      a.sort(function(x,y){return (y.t||0)-(x.t||0);});
+      if(!a.length){ caja.innerHTML='<div class="hint">Todavía no hay cambios anotados en este día.</div>'; return; }
+      caja.innerHTML=a.slice(0,12).map(function(r){
+        var f=new Date(r.t||0).toLocaleString('es-SV',{day:'2-digit',month:'2-digit',hour:'numeric',minute:'2-digit'});
+        return '<div class="adm-reg"><span>'+_escapeHtml(f)+'</span><b>'+_escapeHtml(r.p||'—')+'</b><span>'+_escapeHtml(r.q||'')+'</span></div>';
+      }).join('');
+    }).catch(function(){ caja.innerHTML='<div class="hint">No se pudo leer el registro.</div>'; });
+  }catch(e){ caja.innerHTML='<div class="hint">No se pudo leer el registro.</div>'; }
+}
 function _anchorStale(departMs){
   return !!(liveGrupoData && liveGrupoData.t && liveGrupoData.t<departMs-_ANCHOR_STALE_MS);
 }
@@ -6019,21 +6171,25 @@ function _deriveCambioFromAnchor(){
     if(stale && departMs-now<_ANCHOR_STALE_MS) return 0;
     return null; // procession hasn't started
   }
-  var anchorCambio, anchorT;
-  if(!stale && liveGrupoData && typeof liveGrupoData.cambio==='number' && liveGrupoData.t){
-    anchorCambio=liveGrupoData.cambio;
-    anchorT=liveGrupoData.t;
+  var derived, iniT;
+  var vivo=(!stale && liveGrupoData && typeof liveGrupoData.cambio==='number' && liveGrupoData.t);
+  if(vivo && (liveGrupoData.cambio>0 || liveGrupoData.t>departMs)){
+    // Hay un cambio marcado (por un administrador, por el reloj automático o por este
+    // mismo teléfono): desde su hora corre el horario. El ajuste del reloj no se suma otra vez.
+    var cA=liveGrupoData.cambio, tA=liveGrupoData.t;
+    derived=_cambioEnMin(_minDeCambio(cA,mn)+(Date.now()-tA)/60000,mn);
+    if(derived<cA) derived=cA;
+    if(derived>total) derived=total;
+    iniT=tA+(_minDeCambio(derived,mn)-_minDeCambio(cA,mn))*60000;
   } else {
-    anchorCambio=0;
-    anchorT=departMs;
+    // Nadie ha marcado nada: manda el horario desde la hora de salida (el cambio 1 empieza al salir).
+    derived=_cambioEnMin((now-departMs)/60000,mn);
+    if(derived>total) derived=total;
+    iniT=departMs-(window._autoTimeOffset||0)*60000+_minDeCambio(derived,mn)*60000;
   }
-  // Never walk backward from an anchor that's still in the future relative
-  // to depart time (admin reset before the day started).
-  var fromT=Math.max(anchorT, departMs);
-  if(now<fromT) return anchorCambio;
-  var derived=anchorCambio+Math.floor((now-fromT)/mnMs);
   if(derived<0) derived=0;
-  if(derived>total) derived=total;
+  // Hora exacta en que empezó ese cambio: con ella se sigue contando, sin acumular atraso.
+  window._derivT=iniT;
   return derived;
 }
 function _deriveLiveTick(){
@@ -6057,7 +6213,7 @@ function _deriveLiveTick(){
       desfase:(liveGrupoData?liveGrupoData.desfase:virgenDesfase)||virgenDesfase||0,
       movidos:(liveGrupoData?liveGrupoData.movidos:virgenMovidos)||virgenMovidos||0,
       sacaMuj:(liveGrupoData?liveGrupoData.sacaMuj:daySacaMuj[currentDay])||daySacaMuj[currentDay]||6,
-      t:Date.now()
+      t:Math.min(Date.now(), window._derivT||Date.now())
     };
     if(typeof updateBanners==='function') updateBanners();
     if(typeof renderLive==='function') renderLive();
@@ -6094,9 +6250,6 @@ function toggleAutoTime(){
     var dateStrI=dayDates[currentDay]||localDateStr(new Date());
     var startTimeI=new Date(dateStrI+'T'+String(_stI.h).padStart(2,'0')+':'+String(_stI.m).padStart(2,'0')+':00').getTime();
     if(Date.now()<startTimeI){
-      // Before today's scheduled departure: always start clean. Don't carry
-      // over a leftover cambio or offset that would make the procession look
-      // like it's already in progress — wait for the real start time.
       window._autoTimeOffset=0;
       if(currentGrupoActual!==0){
         currentGrupoActual=0;
@@ -6104,13 +6257,23 @@ function toggleAutoTime(){
         try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr('swallow',e);}
         if(typeof db!=='undefined'&&db&&db.ref) _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
       }
-    } else if(currentGrupoActual>0){
-      var shouldBeI=startTimeI+(currentGrupoActual-1)*mnI*60000;
-      window._autoTimeOffset=Math.round((shouldBeI-Date.now())/60000);
     } else {
-      // No manual cambio set yet — align Auto with the real clock instead of
-      // keeping a stale offset from a previous test session.
-      window._autoTimeOffset=0;
+      // Se sigue desde el cambio que se ve en pantalla.
+      _syncCambioShown();
+      if(currentGrupoActual>0){
+        var offI=+window._autoTimeOffset||0;
+        var relojI=_cambioEnMin((Date.now()+offI*60000-startTimeI)/60000,mnI);
+        if(relojI!==currentGrupoActual){
+          // El reloj no coincide con el cambio en que van: se ajusta para seguir desde ahí,
+          // contando lo que ese cambio ya lleva.
+          var durI=Math.max(1,_minDeCambio(currentGrupoActual+1,mnI)-_minDeCambio(currentGrupoActual,mnI));
+          var llevaI=(liveGrupoData&&liveGrupoData.t)?(Date.now()-liveGrupoData.t)/60000:0;
+          llevaI=Math.max(0,Math.min(durI-0.5,llevaI));
+          window._autoTimeOffset=Math.ceil((startTimeI+(_minDeCambio(currentGrupoActual,mnI)+llevaI)*60000-Date.now())/60000);
+        }
+      } else {
+        window._autoTimeOffset=0;
+      }
     }
     autoTimeStep();
     window._autoTimeTimer=setInterval(autoTimeStep,3000);
@@ -6121,9 +6284,11 @@ function toggleAutoTime(){
     stopHeartbeat();
   }
   syncAutoState();
+  // El ajuste del reloj queda igual en los dos lugares de la base.
+  if(typeof syncConfig==='function') syncConfig();
   if(typeof renderLive==='function') renderLive();
+  _logAdmin('Reloj automático: '+(window._autoTimeRunning?'encendido':'apagado'));
 }
-
 function syncAutoState(){
   if(isShared) return;
   _dbref('config/auto/day'+currentDay).set({
@@ -6157,7 +6322,7 @@ function loadAutoState(){
   _dbref('config/auto/day'+currentDay).on('value',function(snap){
     var d=snap.val();
     if(!d) return;
-    if(d.offset!==undefined) window._autoTimeOffset=d.offset;
+    if(d.offset!==undefined) window._autoTimeOffset=_offsetVigente(d.offset,d.t);
     
     if(d.running){
       var isMyOwn=(!d.owner||d.owner===window._deviceId);
@@ -6218,7 +6383,10 @@ function autoTimeStep(){
   }
 
   var mnMs=mn*60000;
-  var exactPos=elapsed/mnMs;
+  // Mismo horario que la lista: en la pausa de cortesías del Viernes el cambio no avanza.
+  var _eMinA=elapsed/60000;
+  var _camA=_cambioEnMin(_eMinA,mn);
+  var exactPos=(_camA-1)+Math.max(0,Math.min(0.999,(_eMinA-_minDeCambio(_camA,mn))/mn));
   var currentCambio=Math.floor(exactPos)+1;
   var fraction=exactPos-Math.floor(exactPos);
   currentCambio=Math.min(currentCambio,tot);
@@ -6285,7 +6453,7 @@ function autoTimeStep(){
     var vMn=(positionsW.length>=2&&virgenMn>0)?virgenMn:mn;
     var vMnMs=vMn*60000;
     var vStartDelay=vDesfaseMin*mnMs; // she starts desfase*jesus_mn later
-    var vElapsed=elapsed-vStartDelay;
+    var vElapsed=exactPos*mnMs-vStartDelay;
     var vExactPos=vElapsed>0?(vElapsed/vMnMs):0;
     var vCambio=Math.floor(vExactPos);
     var vFrac=vExactPos-vCambio;
@@ -6304,7 +6472,8 @@ function autoTimeStep(){
 }
 
 function adjustAutoTime(delta){
-  window._autoTimeOffset+=delta;
+  window._autoTimeOffset=(+window._autoTimeOffset||0)+delta;
+  _logAdmin('Reloj: '+(delta<0?'atrasó ':'adelantó ')+Math.abs(delta)+' min');
   autoTimeStep();
   syncAutoState();
   if(typeof syncConfig==='function') syncConfig();
@@ -6314,6 +6483,7 @@ function adjustAutoTime(delta){
 // after a stale offset left the procession out of sync.
 function syncAutoToRealTime(){
   window._autoTimeOffset=0;
+  _logAdmin('Reloj: vuelto a la hora exacta');
   if(window._autoTimeRunning && typeof autoTimeStep==='function') autoTimeStep();
   if(typeof syncAutoState==='function') syncAutoState();
   if(typeof syncConfig==='function') syncConfig();

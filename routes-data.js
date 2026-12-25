@@ -327,6 +327,8 @@ function isDayPast(dayIdx){
   if(dayIdx===currentDay&&$('cMn')) mn=+$('cMn').value||6;
   // End = departure + (totalPts-1)*mn + 30 min buffer
   var endMin=depH*60+depM+(totalPts-1)*mn+30;
+  // El Viernes la pausa de cortesías alarga la procesión: sin contarla, el día se daba por terminado antes.
+  if(dayIdx===3&&typeof VIER_CORTESIAS_MIN==='number') endMin+=VIER_CORTESIAS_MIN;
   
   if(endMin<1440){ // ends before midnight (same day)
     var endH=Math.floor(endMin/60);
