@@ -5,6 +5,36 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-25 — Cargadoras: su lista y sus avisos con el orden de las mujeres
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/avisos-cargadoras`
+
+**Qué cambié:** Javier preguntó «¿Se puede corregir lo de la Virgen?» (los avisos de las cargadoras). Al revisarlo salió una falla más grande que la del aviso, y se corrigió todo junto, solo en `app.js`:
+- **La lista de la cargadora salía con el orden de los hombres.** El oyente de `config/dayN` ponía en «Sale grupo» (`cS`) el dato `s`, que es la saca de los hombres, a todo el mundo. A una cargadora con su grupo guardado le armaba toda la lista (cambios, horas y lugares) con ese orden el martes (17 en vez de 27), el viernes (16 en vez de 22) y el Santo Entierro (5 en vez de 6), aunque el letrero de la Virgen sí decía el grupo correcto. Ahora `s` solo mueve `cS` a quien está viendo a los hombres; viendo a las mujeres solo actualiza `daySaca`.
+- **El orden de las mujeres llega de la base.** En el oyente de `grupoActual/dayN`, si la persona ve a las mujeres y `sacaMuj` no coincide con `cS`, se pone y se recalcula (salvo que la persona esté escribiendo en esa casilla). Así su lista sigue lo que pongan los encargados (como la de los hombres sigue `config`) y se corrige sola en los teléfonos que guardaron el orden equivocado.
+- **`syncConfig()`**: un encargado que está viendo a las mujeres ya no escribe la saca de ellas en `s` (pisaba la de los hombres para todos); manda `daySaca[currentDay]`.
+- **Avisos con la app cerrada (`updatePushToken`)**: para cargadoras usa `daySacaMuj` y suma la distancia de la Virgen (`_virgenDesf()`, el mismo dato de `getEffCambio`), porque el servidor cuenta los cambios de Jesús. El registro lleva además `desf`. Tope: una cargada que cae cuando Jesús ya asentó se anota de modo que «Preparate» salga a más tardar al asentar Jesús (el servidor no cuenta más allá del total).
+- **`_pushResync()`**: se rehace el registro cuando cambia la distancia o el orden de las mujeres, pero solo estando en el día del registro (`_pushRegBase`, `_pushRegDay`): mirar otro día no pasa el aviso a ese día.
+- **Alerta con la app abierta (`checkVibrate`)**: para cargadoras resta la distancia de la Virgen.
+- Funciones nuevas: `_virgenDesf`. Ninguna renombrada ni borrada. No se tocó la base, el servidor, el diseño ni `CACHE_NAME`. Para los hombres todo queda igual.
+
+**Verificación:** `node --check app.js`. A 390×844, las dos apps, con estos archivos servidos sobre el sitio publicado (Edge sin ventana) y con dobles de prueba (nada se escribió en la base): 56 comprobaciones, todas bien, sin errores.
+- Confirmado primero en la app publicada: cargadora del grupo 5, martes → veía los cambios 16, 43 y 70; los suyos son 6, 33 y 60. Santo Entierro → veía 1, 24, 47…; son 23, 46, 69…
+- Con el cambio: lista con el orden de las mujeres en los cinco días; registro del aviso = su lista + distancia; pasado por el programa real del servidor (`functions/avisos.js`), «AHORA» sale justo cuando la Virgen llega a su cambio y «Preparate» tres antes; la distancia cambia → se registra una sola vez; orden equivocado guardado → se corrige al llegar el avance; encargado viendo mujeres → en `config` va la saca de los hombres; hombres sin cambio.
+- Repaso de alertas marcadas y «Anotar hora»: igual que antes.
+- **No probado en un teléfono real, ni con un aviso de verdad, ni en una procesión.**
+
+**Pendientes / ojo:**
+- La distancia de la Virgen hoy está en 0 en la base (`grupoActual/dayN.desfase`; los reinicios la dejan en 0) y la mueven los encargados durante la procesión. Con la app cerrada el teléfono se queda con la distancia de la última vez que se abrió: para que sea exacto falta que el servidor (`tickProcesion`) lea la distancia al mandar. Es aparte y pide desplegar la función.
+- Las cargadas de la Virgen que caen cuando Jesús ya asentó no tienen aviso «AHORA» (ni la app ni el servidor cuentan más allá del total si un encargado no lo empuja).
+- «Movidos Virgen» solo cambia el letrero, no la lista ni los avisos. Sin tocar.
+- `checkVibrate` (alerta con la app abierta) solo corre cuando llega un avance escrito por un encargado, no con el avance calculado. Sin tocar.
+- El oyente del avance descarta lo que trae una hora más vieja que la del teléfono: un cambio de distancia puede no llegar a un teléfono que acaba de calcular su avance. Sin tocar.
+- Corrección a la entrada de abajo: los avisos con la app cerrada **ya no** dependen de un encargado conectado; desde el 24-dic los manda `tickProcesion` cada minuto.
+- Punto de regreso si algo sale mal: `ab0430e`.
+
+---
+
 ## 2026-12-25 — Alertas que quedan marcadas y «Registrar cargada» sin botón grande
 
 **Agente:** Claude (Claude Code)  **Commit:** `b3bf604`  **Rama:** `claude/alertas-marcadas`
@@ -32,7 +62,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 **Pendientes / ojo:**
 - El registro del aviso lleva el día: queda para la procesión del día en que se abre la app. Quien no la abra ese día no recibe aviso con la app cerrada.
 - Para cargadoras, `updatePushToken` calcula con la saca de hombres (`daySaca`) y no con `daySacaMuj`: martes, viernes y Santo Entierro pueden avisar a destiempo. Sin tocar.
-- Los avisos con la app cerrada siguen dependiendo de que un encargado escriba el avance.
+- ~~Los avisos con la app cerrada siguen dependiendo de que un encargado escriba el avance.~~ Error de esta entrada: desde el 24-dic los manda `tickProcesion` cada minuto, sin encargado.
 - Código sin uso que no se tocó: `triggerAlert`/`alertBanner`, `watchGrpCfg`, `markDone`, estilos `.live-register-*` y `.time-picker`.
 - Punto de regreso si algo sale mal: `e2538f3`.
 

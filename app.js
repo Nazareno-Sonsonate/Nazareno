@@ -4356,16 +4356,28 @@ function _alertsMark(){
 }
 // Mantiene al día el registro del aviso: al abrir la app (queda para la
 // procesión de hoy) y cuando la persona cambia de grupo.
-var _pushRegKey='';
+var _pushRegKey='', _pushRegBase='', _pushRegDay=-1;
 function _pushResync(){
   try{
     if(!localStorage.getItem('pushToken')) return;
     if(!(positions&&positions.length>1)) return;
-    var k=(+document.getElementById('cType').value||21)+'|'+(+document.getElementById('cG').value||5);
+    var tp=+document.getElementById('cType').value||21;
+    // Cargadoras: si los encargados cambian la distancia de la Virgen, el registro se rehace.
+    var base=tp+'|'+(+document.getElementById('cG').value||5);
+    var k=base+(tp===27?'|'+_virgenDesf():'');
     if(k===_pushRegKey) return;
+    // Si solo cambió la distancia o el orden de las mujeres, se rehace estando en el día
+    // del registro: mirar otro día no debe pasar el aviso a ese día.
+    if(base===_pushRegBase&&_pushRegDay!==currentDay) return;
     _pushRegKey=k;
     updatePushToken();
   }catch(e){_logErr('pushResync',e);}
+}
+// Cuántos cambios va la Virgen detrás de Jesús (lo ajustan los encargados).
+// Mismo dato que usa getEffCambio para la lista de cargadas.
+function _virgenDesf(){
+  var d=(window.liveGrupoData&&window.liveGrupoData.desfase!==undefined)?+window.liveGrupoData.desfase:+virgenDesfase;
+  return d>0?d:0;
 }
 function showPermissionHelp(){
   var msg='Las notificaciones están bloqueadas.\n\n';
@@ -4382,7 +4394,9 @@ function updatePushToken(){
   if(!token) return;
   var grupo=+document.getElementById('cG').value||5;
   var tipo=+document.getElementById('cType').value||21;
-  var saca=daySaca[currentDay]||19;
+  // Cargadoras: el orden es el de las mujeres, no el de los hombres.
+  var esMuj=(tipo===27);
+  var saca=esMuj?(daySacaMuj[currentDay]||19):(daySaca[currentDay]||19);
   var watchSel=document.getElementById('pushWatchGrp');
   var watchGrp=watchSel?(+watchSel.value||0):0;
   var actualWatch=watchGrp||grupo;
@@ -4390,11 +4404,17 @@ function updatePushToken(){
   var alertBefore=+(document.getElementById('pushAlertBefore')?document.getElementById('pushAlertBefore').value:3);
   var tot=positions.length||44;
   
+  // El servidor avisa contando los cambios de Jesús. La Virgen va «desf» cambios
+  // atrás, así que las cargadas de las mujeres se anotan con esa distancia sumada.
+  // Tope: las que caen cuando Jesús ya asentó se anotan de modo que el aviso
+  // «Preparate» salga a más tardar cuando Jesús asienta (el servidor no cuenta más allá).
+  var desf=esMuj?_virgenDesf():0;
+  var topeV=tot+(alertBefore>0?alertBefore:3);
   // Find ALL cambios where this grupo carries
   var misCambios=[];
   for(var c=1;c<=tot;c++){
     var grpAtC=((saca-1+c-1)%grpCount)+1;
-    if(grpAtC===actualWatch) misCambios.push(c);
+    if(grpAtC===actualWatch) misCambios.push(esMuj?Math.min(c+desf,topeV):c);
   }
   
   // Find the NEXT cambio that hasn't passed yet
@@ -4418,11 +4438,14 @@ function updatePushToken(){
     alertCambio:nextCambio,
     alertBefore:alertBefore,
     allCambios:misCambios,
+    desf:desf,
     day:currentDay,
     t:Date.now()
   });
   try{localStorage.setItem('pushWatchGrp',watchGrp);localStorage.setItem('pushAlertBefore',alertBefore);}catch(e){_logErr("swallow",e);}
-  _pushRegKey=tipo+'|'+grupo;
+  _pushRegBase=tipo+'|'+grupo;
+  _pushRegKey=_pushRegBase+(esMuj?'|'+desf:'');
+  _pushRegDay=currentDay;
 }
 
 function updatePushUI(){
@@ -4966,6 +4989,8 @@ function checkVibrate(cambio){
   // 1. Carry alert
   if(vibrateBeforeN){
     var effC=cambio;
+    // Cargadoras: sus cargadas se cuentan con los cambios de la Virgen, que va atrás de Jesús.
+    if(cfg().t===27) effC=Math.max(0,cambio-_virgenDesf());
     for(var i=0;i<myCarries.length;i++){
       if(myCarries[i].num>effC){
         var diff=myCarries[i].num-effC;
@@ -5713,7 +5738,8 @@ function syncConfig(){
   if(isShared) return;
   var st=getStartTime();
   var cfgData={
-    s:+document.getElementById('cS').value,
+    // «s» es la saca de los HOMBRES: viendo a las mujeres no se pisa con la de ellas.
+    s:(+document.getElementById('cType').value===27)?(daySaca[currentDay]||defaultSacaH[currentDay]):+document.getElementById('cS').value,
     h:st.h,
     hm:st.m,
     mn:+document.getElementById('cMn').value,
@@ -5785,7 +5811,21 @@ function startDayListeners(){
     if(d.desfase!==undefined) virgenDesfase=d.desfase;
     if(d.movidos!==undefined) virgenMovidos=d.movidos;
     if(d.virgenMn) virgenMn=d.virgenMn;
+    var sacaMujAntes=daySacaMuj[currentDay];
     if(d.sacaMuj) daySacaMuj[currentDay]=d.sacaMuj;
+    // Cargadoras: su lista sigue el orden de las mujeres que está en la base
+    // (igual que la de los hombres sigue «config»).
+    var cambioOrdenMuj=false;
+    if(d.sacaMuj&&+$('cType').value===27&&+$('cS').value!==d.sacaMuj&&document.activeElement!==$('cS')){
+      $('cS').value=d.sacaMuj; cambioOrdenMuj=true;
+      try{calc();}catch(e7){_logErr('calc sacaMuj',e7);}
+    }
+    // Alertas activadas: si cambió el orden de las mujeres o la distancia de la Virgen,
+    // el aviso de las cargadoras los sigue.
+    if(typeof _pushRegKey==='string'&&_pushRegKey){
+      if(cambioOrdenMuj||daySacaMuj[currentDay]!==sacaMujAntes) _pushRegKey='-';
+      _pushResync();
+    }
     try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(d));}catch(e){_logErr("swallow",e);}
     try{updateGrupoUI();}catch(e8){_logErr('updateGrupoUI',e8);}
     try{if(typeof renderLive==='function') renderLive();}catch(e9){_logErr('renderLive',e9);}
@@ -5815,7 +5855,10 @@ function startDayListeners(){
     var d=snap.val();
     if(!d) return;
     var changed=false;
-    if(d.s&&+document.getElementById('cS').value!==d.s){document.getElementById('cS').value=d.s;daySaca[currentDay]=d.s;changed=true;}
+    // «s» es el grupo que saca de los HOMBRES. A quien está viendo a las mujeres no se le
+    // cambia su orden: el de ellas llega con el avance («sacaMuj»).
+    if(d.s&&+document.getElementById('cType').value===27){ if(daySaca[currentDay]!==d.s){daySaca[currentDay]=d.s;changed=true;} }
+    else if(d.s&&+document.getElementById('cS').value!==d.s){document.getElementById('cS').value=d.s;daySaca[currentDay]=d.s;changed=true;}
     if(d.h!==undefined){var curSt=getStartTime();if(curSt.h!==d.h||curSt.m!==(d.hm||0)){setStartTimeUI(d.h,d.hm||0);changed=true;}}
     if(d.mn&&+document.getElementById('cMn').value!==d.mn){document.getElementById('cMn').value=d.mn;changed=true;}
     if(d.date&&dayDates[currentDay]!==d.date){dayDates[currentDay]=d.date;if($('cDate'))$('cDate').value=d.date;detectToday();changed=true;}
