@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-25 — Cargadoras: su lista y sus avisos con el orden de las mujeres
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/avisos-cargadoras`
+**Agente:** Claude (Claude Code)  **Commit:** `4600102`  **Rama:** `claude/avisos-cargadoras`
 
 **Qué cambié:** Javier preguntó «¿Se puede corregir lo de la Virgen?» (los avisos de las cargadoras). Al revisarlo salió una falla más grande que la del aviso, y se corrigió todo junto, solo en `app.js`:
 - **La lista de la cargadora salía con el orden de los hombres.** El oyente de `config/dayN` ponía en «Sale grupo» (`cS`) el dato `s`, que es la saca de los hombres, a todo el mundo. A una cargadora con su grupo guardado le armaba toda la lista (cambios, horas y lugares) con ese orden el martes (17 en vez de 27), el viernes (16 en vez de 22) y el Santo Entierro (5 en vez de 6), aunque el letrero de la Virgen sí decía el grupo correcto. Ahora `s` solo mueve `cS` a quien está viendo a los hombres; viendo a las mujeres solo actualiza `daySaca`.
