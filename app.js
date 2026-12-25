@@ -240,6 +240,45 @@ if(isSEMode) currentDay = 4;
 // mourning theme. Called at render time so it tracks the current procession.
 function seAccent(){ return isSEMode?'#b49963':'#a855f7'; }
 function seAccentTxt(){ return isSEMode?'#d4c08a':'#c084fc'; }
+// ¿La app está en modo oscuro? (lo fija applyTheme en <html data-theme>).
+function _isDarkTheme(){ return document.documentElement.getAttribute('data-theme')==='dark'; }
+// Estilo del mapa de Google. Siempre se esconden los comercios y el transporte
+// (meten ruido y obligan a redibujar al mover); se dejan iglesias y escuelas,
+// que sirven de referencia. En modo oscuro el mapa va en grises oscuros.
+function _mapStyles(){
+  var base=[
+    {featureType:'poi.business',stylers:[{visibility:'off'}]},
+    {featureType:'poi.medical',stylers:[{visibility:'simplified'}]},
+    {featureType:'transit',stylers:[{visibility:'off'}]}
+  ];
+  if(!_isDarkTheme()) return base;
+  return [
+    {elementType:'geometry',stylers:[{color:'#1c1d21'}]},
+    {elementType:'labels.text.stroke',stylers:[{color:'#1c1d21'}]},
+    {elementType:'labels.text.fill',stylers:[{color:'#a9adb5'}]},
+    {elementType:'labels.icon',stylers:[{saturation:-60},{lightness:-10}]},
+    {featureType:'administrative',elementType:'geometry',stylers:[{color:'#4a4d55'}]},
+    {featureType:'poi',elementType:'geometry',stylers:[{color:'#24262b'}]},
+    {featureType:'poi',elementType:'labels.text.fill',stylers:[{color:'#c2b79d'}]},
+    {featureType:'road',elementType:'geometry',stylers:[{color:'#3b3e46'}]},
+    {featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#17181c'}]},
+    {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#d0d3d9'}]},
+    {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#575b66'}]},
+    {featureType:'water',elementType:'geometry',stylers:[{color:'#0f151c'}]},
+    {featureType:'water',elementType:'labels.text.fill',stylers:[{color:'#6b7785'}]}
+  ].concat(base);
+}
+// Color de la línea de la ruta. Santo Entierro no lleva morado: gris oscuro
+// sobre el mapa claro y dorado sobre el oscuro.
+function _routeColor(){ var dark=_isDarkTheme(); return isSEMode?(dark?'#d4c08a':'#3a3630'):(dark?'#c084fc':'#9333ea'); }
+// Al cambiar de tema, el mapa y la línea de la ruta cambian con él.
+function _applyMapTheme(){
+  try{
+    if(typeof gmap==='undefined'||!gmap) return;
+    gmap.setOptions({styles:_mapStyles()});
+    if(typeof routeLine!=='undefined'&&routeLine) routeLine.setOptions({strokeColor:_routeColor()});
+  }catch(e){}
+}
 function seAccentBg(a){ return (isSEMode?'rgba(180,153,99,':'rgba(168,85,247,')+a+')'; }
 function seCheck(){ return ''; }
 function readParams(){
@@ -469,7 +508,7 @@ function showOffSeasonBanner(){
   if(document.getElementById('offSeasonBanner')) return;
   var b=document.createElement('div');
   b.id='offSeasonBanner';
-  b.style.cssText='padding:8px 12px;background:rgba(124,58,237,.15);border-bottom:1px solid rgba(124,58,237,.3);text-align:center;font-size:11px;color:#c084fc;line-height:1.4';
+  b.className='off-season';
   b.innerHTML='Semana Santa terminó. Estás viendo el resultado del último día. Volvé el próximo año.';
   var hdr=document.querySelector('.hdr');
   if(hdr&&hdr.nextSibling) hdr.parentNode.insertBefore(b,hdr.nextSibling);
@@ -1052,6 +1091,7 @@ function applyTheme(){
   // Color de la barra del navegador, igual al fondo.
   var meta=document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content',dark?'#000000':'#f4f1ec');
+  _applyMapTheme();
 }
 function setTheme(pref){
   _themePref=(pref==='light'||pref==='dark')?pref:'auto';
@@ -1118,84 +1158,84 @@ function updateAdminLiveControls(){
     else{adminGText='#'+(((sacaDef-1+liveGrupoData.cambio-1)%getHomCount())+1);}
   }
   h+='<div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;justify-content:center">';
-  h+='<span style="font-size:13px;color:#aaa">'+(isSEMode?'SE:':'Jesús:')+'</span>';
-  h+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" style="padding:8px 16px;border:1px solid #666;border-radius:8px;background:rgba(255,255,255,.05);color:#ccc;font-size:18px;font-weight:700;cursor:pointer">−</button>';
-  h+='<span onclick="setGrupoManual();updateAdminLiveControls()" style="font-size:22px;font-weight:700;color:#c084fc;min-width:50px;text-align:center;cursor:pointer;text-decoration:underline">'+adminGText+'</span>';
-  h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" style="padding:8px 16px;border:1px solid #7c3aed;border-radius:8px;background:rgba(124,58,237,.3);color:#c084fc;font-size:18px;font-weight:700;cursor:pointer">+</button>';
+  h+='<span class="adm-lbl">'+(isSEMode?'SE:':'Jesús:')+'</span>';
+  h+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
+  h+='<span onclick="setGrupoManual();updateAdminLiveControls()" class="adm-val adm-val-big">'+adminGText+'</span>';
+  h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
   h+='</div>';
   // GPS + Auto toggles
   h+='<div style="display:flex;gap:6px;margin-bottom:8px;justify-content:center">';
-  h+='<button onclick="toggleAutoGPS()" style="flex:1;padding:8px;border:1px solid '+(autoAdvanceGPS?seAccent():'#666')+';border-radius:8px;background:'+(autoAdvanceGPS?seAccentBg('.15'):'rgba(255,255,255,.05)')+';color:'+(autoAdvanceGPS?seAccent():'#888')+';font-size:13px;cursor:pointer;font-family:inherit">'+(autoAdvanceGPS?'📡 GPS: ON':'📡 GPS: OFF')+'</button>';
+  h+='<button onclick="toggleAutoGPS()" class="adm-btn adm-wide'+(autoAdvanceGPS?' on':'')+'">'+(autoAdvanceGPS?'📡 GPS: ON':'📡 GPS: OFF')+'</button>';
   var autoLabel=window._autoTimeRunning?(window._autoRemote?'⏱ Auto: ON 📡':'⏱ Auto: ON'):'⏱ Auto: OFF';
-  h+='<button onclick="toggleAutoTime();updateAdminLiveControls();" style="flex:1;padding:8px;border:1px solid '+(window._autoTimeRunning?'#f44336':'#666')+';border-radius:8px;background:'+(window._autoTimeRunning?'rgba(244,67,54,.15)':'rgba(255,255,255,.05)')+';color:'+(window._autoTimeRunning?'#f44336':'#888')+';font-size:13px;cursor:pointer;font-family:inherit">'+autoLabel+'</button>';
+  h+='<button onclick="toggleAutoTime();updateAdminLiveControls();" class="adm-btn adm-wide'+(window._autoTimeRunning?' on warn':'')+'">'+autoLabel+'</button>';
   h+='</div>';
   // Ritmo offset
   if(window._autoTimeRunning){
     var _off=window._autoTimeOffset||0;
     var _bigOff=Math.abs(_off)>30;
     h+='<div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;justify-content:center;flex-wrap:wrap">';
-    h+='<span style="font-size:12px;color:#f44336">Ritmo:</span>';
-    h+='<button onclick="adjustAutoTime(-5);updateAdminLiveControls()" style="padding:4px 10px;border:1px solid #666;border-radius:6px;background:rgba(255,255,255,.05);color:#ccc;font-size:14px;cursor:pointer">-5m</button>';
-    h+='<button onclick="adjustAutoTime(-1);updateAdminLiveControls()" style="padding:4px 10px;border:1px solid #666;border-radius:6px;background:rgba(255,255,255,.05);color:#ccc;font-size:14px;cursor:pointer">-1m</button>';
-    h+='<span style="font-size:14px;font-weight:700;color:#f44336;min-width:40px;text-align:center">'+(_off>0?'+':'')+_off+'m</span>';
-    h+='<button onclick="adjustAutoTime(1);updateAdminLiveControls()" style="padding:4px 10px;border:1px solid #f44336;border-radius:6px;background:rgba(244,67,54,.15);color:#f44336;font-size:14px;cursor:pointer">+1m</button>';
-    h+='<button onclick="adjustAutoTime(5);updateAdminLiveControls()" style="padding:4px 10px;border:1px solid #f44336;border-radius:6px;background:rgba(244,67,54,.15);color:#f44336;font-size:14px;cursor:pointer">+5m</button>';
-    h+='<button onclick="syncAutoToRealTime()" title="Volver a la hora real" style="padding:4px 10px;border:1px solid #3b82f6;border-radius:6px;background:rgba(59,130,246,.15);color:#93c5fd;font-size:13px;cursor:pointer">🔄 Sincronizar</button>';
+    h+='<span class="adm-lbl">Ritmo:</span>';
+    h+='<button onclick="adjustAutoTime(-5);updateAdminLiveControls()" class="adm-btn sm">-5m</button>';
+    h+='<button onclick="adjustAutoTime(-1);updateAdminLiveControls()" class="adm-btn sm">-1m</button>';
+    h+='<span class="adm-val">'+(_off>0?'+':'')+_off+'m</span>';
+    h+='<button onclick="adjustAutoTime(1);updateAdminLiveControls()" class="adm-btn sm plus">+1m</button>';
+    h+='<button onclick="adjustAutoTime(5);updateAdminLiveControls()" class="adm-btn sm plus">+5m</button>';
+    h+='<button onclick="syncAutoToRealTime()" title="Volver a la hora real" class="adm-btn sm">🔄 Sincronizar</button>';
     h+='</div>';
     if(_bigOff){
       // Loud warning when the Auto clock has drifted far from real time —
       // most of the time a residual offset from testing is the cause.
       var _hh=Math.floor(Math.abs(_off)/60), _mm=Math.abs(_off)%60;
       var _humanOff=(_off<0?'−':'+')+(_hh?_hh+'h ':'')+_mm+'m';
-      h+='<div style="display:flex;align-items:center;justify-content:center;gap:6px;margin:-2px 0 8px;padding:6px 10px;border-radius:8px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);font-size:12px;color:#fbbf24">⚠️ Auto desfasada de la hora real: <b>'+_humanOff+'</b> · tocá <b>🔄 Sincronizar</b> para alinear</div>';
+      h+='<div class="adm-warn">⚠️ Auto desfasada de la hora real: <b>'+_humanOff+'</b> · tocá <b>🔄 Sincronizar</b> para alinear</div>';
     }
   }
   // Show real rhythm from GPS (info only)
   if(window._realRhythm){
-    h+='<div style="text-align:center;margin-bottom:6px;padding:4px;background:'+seAccentBg('.08')+';border-radius:6px;font-size:12px;color:'+seAccentTxt()+'">📡 Ritmo real GPS: <b>'+window._realRhythm+' min/cambio</b> (config: '+($('cMn').value||6)+' min)</div>';
+    h+='<div class="adm-note">📡 Ritmo real GPS: <b>'+window._realRhythm+' min/cambio</b> (config: '+($('cMn').value||6)+' min)</div>';
   }
   // Desfase Virgen
   h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-  h+='<span style="font-size:13px;color:#93c5fd">Desfase Virgen:</span>';
-  h+='<button onclick="changeDesfase(-1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #666;border-radius:6px;background:rgba(255,255,255,.05);color:#ccc;font-size:16px;cursor:pointer">−</button>';
-  h+='<span style="font-size:18px;font-weight:700;color:#93c5fd;min-width:30px;text-align:center">'+virgenDesfase+'</span>';
-  h+='<button onclick="changeDesfase(1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #3b82f6;border-radius:6px;background:rgba(59,130,246,.2);color:#93c5fd;font-size:16px;cursor:pointer">+</button>';
+  h+='<span class="adm-lbl">Desfase Virgen:</span>';
+  h+='<button onclick="changeDesfase(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
+  h+='<span class="adm-val">'+virgenDesfase+'</span>';
+  h+='<button onclick="changeDesfase(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
   h+='</div>';
   // Movidos Virgen
   h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-  h+='<span style="font-size:13px;color:#f59e0b">Movidos Virgen:</span>';
-  h+='<button onclick="changeMovidos(-1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #666;border-radius:6px;background:rgba(255,255,255,.05);color:#ccc;font-size:16px;cursor:pointer">−</button>';
-  h+='<span style="font-size:18px;font-weight:700;color:#f59e0b;min-width:30px;text-align:center">'+(virgenMovidos>0?'+':'')+virgenMovidos+'</span>';
-  h+='<button onclick="changeMovidos(1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.2);color:#f59e0b;font-size:16px;cursor:pointer">+</button>';
+  h+='<span class="adm-lbl">Movidos Virgen:</span>';
+  h+='<button onclick="changeMovidos(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
+  h+='<span class="adm-val">'+(virgenMovidos>0?'+':'')+virgenMovidos+'</span>';
+  h+='<button onclick="changeMovidos(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
   h+='</div>';
   // Virgen own rhythm - only when she has her own route
   if(positionsW.length>=2){
     var vMnDisplay=virgenMn||+$('cMn').value||6;
     h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-    h+='<span style="font-size:13px;color:#3b82f6">Ritmo Virgen:</span>';
-    h+='<button onclick="changeVirgenMn(-1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #666;border-radius:6px;background:rgba(255,255,255,.05);color:#ccc;font-size:16px;cursor:pointer">−</button>';
-    h+='<span style="font-size:18px;font-weight:700;color:#3b82f6;min-width:40px;text-align:center">'+vMnDisplay+'</span>';
-    h+='<button onclick="changeVirgenMn(1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #3b82f6;border-radius:6px;background:rgba(59,130,246,.2);color:#93c5fd;font-size:16px;cursor:pointer">+</button>';
-    h+='<span style="font-size:10px;color:#888">min</span>';
+    h+='<span class="adm-lbl">Ritmo Virgen:</span>';
+    h+='<button onclick="changeVirgenMn(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
+    h+='<span class="adm-val">'+vMnDisplay+'</span>';
+    h+='<button onclick="changeVirgenMn(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
+    h+='<span class="adm-unit">min</span>';
     h+='</div>';
   }
   // Cortesías config (only Viernes)
   if(currentDay===3){
     var isMujC=(+$('cType').value===27);
     var cortV=isMujC?VIER_CORTESIAS_CHANGE_M:VIER_CORTESIAS_CHANGE;
-    h+='<div style="border-top:1px solid rgba(255,152,0,.2);padding-top:6px;margin-top:6px">';
+    h+='<div class="adm-sep">';
     h+='<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;justify-content:center">';
-    h+='<span style="font-size:13px;color:#ff9800">✝️ Cortesías cambio:</span>';
-    h+='<button onclick="changeCortesias(-1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #666;border-radius:6px;background:rgba(255,255,255,.05);color:#ccc;font-size:16px;cursor:pointer">−</button>';
-    h+='<span style="font-size:18px;font-weight:700;color:#ff9800;min-width:30px;text-align:center">'+cortV+'</span>';
-    h+='<button onclick="changeCortesias(1);updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #ff9800;border-radius:6px;background:rgba(255,152,0,.2);color:#ff9800;font-size:16px;cursor:pointer">+</button>';
+    h+='<span class="adm-lbl">✝️ Cortesías cambio:</span>';
+    h+='<button onclick="changeCortesias(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
+    h+='<span class="adm-val">'+cortV+'</span>';
+    h+='<button onclick="changeCortesias(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
     h+='</div>';
     h+='<div style="display:flex;gap:6px;margin-bottom:4px;align-items:center;justify-content:center">';
-    h+='<span style="font-size:13px;color:#ff9800">⏸️ Pausa:</span>';
-    h+='<button onclick="VIER_CORTESIAS_MIN=Math.max(5,VIER_CORTESIAS_MIN-5);calc();renderLive();updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #666;border-radius:6px;background:rgba(255,255,255,.05);color:#ccc;font-size:16px;cursor:pointer">−</button>';
-    h+='<span style="font-size:18px;font-weight:700;color:#ff9800;min-width:40px;text-align:center">'+VIER_CORTESIAS_MIN+'</span>';
-    h+='<button onclick="VIER_CORTESIAS_MIN=Math.min(90,VIER_CORTESIAS_MIN+5);calc();renderLive();updateAdminLiveControls()" style="padding:5px 12px;border:1px solid #ff9800;border-radius:6px;background:rgba(255,152,0,.2);color:#ff9800;font-size:16px;cursor:pointer">+</button>';
-    h+='<span style="font-size:10px;color:#888">min</span>';
+    h+='<span class="adm-lbl">⏸️ Pausa:</span>';
+    h+='<button onclick="VIER_CORTESIAS_MIN=Math.max(5,VIER_CORTESIAS_MIN-5);calc();renderLive();updateAdminLiveControls()" class="adm-btn">−</button>';
+    h+='<span class="adm-val">'+VIER_CORTESIAS_MIN+'</span>';
+    h+='<button onclick="VIER_CORTESIAS_MIN=Math.min(90,VIER_CORTESIAS_MIN+5);calc();renderLive();updateAdminLiveControls()" class="adm-btn plus">+</button>';
+    h+='<span class="adm-unit">min</span>';
     h+='</div>';
     h+='</div>';
   }
@@ -1273,7 +1313,7 @@ function _mapsStub(){
     // Solo el cargador real de Maps escribe sobre google.maps: en ese momento
     // se le entrega un objeto de verdad para que termine de cargar.
     set:function(t,k,v){
-      if(!real){ real={}; try{ window.google.maps=real; }catch(e){} }
+      if(!real){ real={}; try{ window.google.maps=real; }catch(e){} window._mapsGap=true; }
       real[k]=v; return true;
     },
     apply:function(){ return shared; },
@@ -1303,15 +1343,159 @@ function _bootWithoutMap(){
 }
 setTimeout(_bootWithoutMap,_MAPS_WAIT_MS);
 
-// ========== INIT ==========
-function initMap(_stubBoot) {
-  if(window._gmapsStubbed&&_stubBoot!==true){
-    // El Maps real llegó tarde, con la app ya arrancada sin mapa.
-    var _n=0; try{ _n=+(sessionStorage.getItem('mapLateReload')||0); }catch(e){}
-    if(_n<1){ try{ sessionStorage.setItem('mapLateReload',String(_n+1)); }catch(e){} location.reload(); }
-    else _showMapOffline('El mapa ya está disponible.','Cargar mapa');
-    return;
+// ========== EL MAPA SE PIDE SOLO CUANDO HACE FALTA ==========
+// La página ya no trae el <script> de Google Maps: deja su dirección en
+// window._MAPS_URL. La app arranca enseguida con el google.maps de relleno (el
+// mismo de cuando Maps falla) y el mapa de verdad se baja la primera vez que
+// alguien abre la pestaña «Mapa». Quien solo mira «En vivo» no lo descarga.
+// Si la página todavía trae el <script> de Maps (una copia vieja guardada en
+// el teléfono) no hay _MAPS_URL y todo sigue como antes.
+//
+// Entre que el cargador de Maps empieza a escribir en google.maps y que
+// termina, google.maps está a medias (window._mapsGap): en ese rato las
+// funciones que dibujan solas (por reloj o por datos) no tocan el mapa.
+var _fitPend=false;         // quedó un encuadre general sin aplicar (mapa escondido)
+var _mapLazy=null;          // null: modo de antes · 'idle' | 'loading' | 'failed' | 'ready'
+var _mapQueue=null;         // lo último que se pidió hacer en el mapa mientras llegaba
+var _mapLoadTimer=null;
+var _mapTagFailed=false;
+var _MAP_LOAD_WAIT_MS=15000;
+var _andaCb={}, _andaLast={}; // escucha y último dato de cada anda, para repetirlo al llegar el mapa
+function _bootLazy(){
+  if(window._mapReady||window._gmapsStubbed) return;
+  if(!window._MAPS_URL) return;
+  if(typeof google!=='undefined'&&google&&google.maps&&google.maps.Map) return;
+  _mapLazy='idle';
+  window._gmapsStubbed=true;
+  if(typeof window.google==='undefined'||!window.google) window.google={};
+  window.google.maps=_mapsStub();
+  try{ initMap(true); }catch(e){_logErr('arranque sin mapa',e);}
+  var abrir=false;
+  try{ abrir=sessionStorage.getItem('openMapOnBoot')==='1'; sessionStorage.removeItem('openMapOnBoot'); }catch(e){}
+  var v0=document.getElementById('v0');
+  if(abrir) showView(0); else if(v0&&v0.classList.contains('a')) _needMap();
+  // El teléfono que ya abrió el mapa alguna vez lo deja preparándose solo, un
+  // momento después de arrancar, para no esperar al tocar «Mapa». El que nunca
+  // lo abrió no lo descarga. Con «ahorro de datos» activado no se adelanta.
+  var usa=false;
+  try{ usa=localStorage.getItem('mapUsed')==='1'; var cn=navigator.connection; if(cn&&cn.saveData) usa=false; }catch(e){}
+  if(usa) setTimeout(function(){ if(_mapLazy==='idle') _mapStartLoad(); },3000);
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',_bootLazy);
+else setTimeout(_bootLazy,0);
+// Aviso sobre el mapa mientras llega o si falló. Sin texto, lo quita.
+function _mapMsg(msg, btn){
+  try{
+    var m=document.getElementById('map'); if(!m||!m.parentNode) return;
+    var el=document.getElementById('mapMsg');
+    if(!msg){ if(el&&el.parentNode) el.parentNode.removeChild(el); return; }
+    if(!el){ el=document.createElement('div'); el.id='mapMsg'; el.className='map-msg'; m.parentNode.appendChild(el); }
+    el.innerHTML='<div class="map-msg-tx">'+msg+'</div>'+(btn?'<button type="button" class="btn" onclick="_mapRetry()">'+btn+'</button>':'');
+  }catch(e){_logErr('mapMsg',e);}
+}
+// ¿Está el mapa de verdad? Si no, lo pide (solo en el modo «al tocar»).
+function _needMap(){
+  if(!window._gmapsStubbed) return true;
+  if(!_mapLazy||_mapLazy==='ready'||_mapLazy==='loading') return false;
+  if(_mapLazy==='failed'){ _mapLoadFailed(); return false; }
+  _mapStartLoad();
+  return false;
+}
+function _mapStartLoad(){
+  _mapLazy='loading';
+  _mapMsg('Cargando mapa…');
+  clearTimeout(_mapLoadTimer);
+  _mapLoadTimer=setTimeout(function(){ if(_mapLazy==='loading') _mapLoadFailed(); },_MAP_LOAD_WAIT_MS);
+  var old=document.getElementById('mapsLazyTag');
+  if(old&&!_mapTagFailed) return;   // el pedido anterior sigue en camino: solo se espera
+  if(old&&old.parentNode) old.parentNode.removeChild(old);
+  _mapTagFailed=false;
+  var s=document.createElement('script');
+  s.id='mapsLazyTag'; s.async=true;
+  s.src=window._MAPS_URL+'&callback=_mapsArrived';
+  s.onerror=function(){ _mapTagFailed=true; _mapLoadFailed(); };
+  document.head.appendChild(s);
+}
+function _mapLoadFailed(){
+  clearTimeout(_mapLoadTimer);
+  if(_mapLazy==='ready') return;
+  // Si nadie está mirando el mapa (se estaba preparando solo), no se avisa:
+  // se vuelve a intentar cuando lo abran.
+  var v0=document.getElementById('v0');
+  if(!(v0&&v0.classList.contains('a'))){ _mapLazy='idle'; _mapMsg(''); return; }
+  _mapLazy='failed';
+  _mapMsg('El mapa no cargó por la señal. La pestaña «En vivo» sigue funcionando.','Reintentar mapa');
+}
+function _mapRetry(){
+  if(_mapLazy==='ready') return;
+  // Si el cargador de Maps alcanzó a empezar, lo limpio es recargar la página
+  // (y volver a abrir el mapa); si ni llegó, se vuelve a pedir acá mismo.
+  if(window._mapsGap){ try{ sessionStorage.setItem('openMapOnBoot','1'); }catch(e){} location.reload(); return; }
+  _mapStartLoad();
+}
+// Para las funciones que llevan al mapa desde otra pestaña (tocar una cargada,
+// buscar el anda): si el mapa de verdad todavía no está, abre «Mapa» (que lo
+// pide) y deja anotada la acción para hacerla cuando llegue.
+function _mapPend(fn){
+  if(!window._gmapsStubbed||!_mapLazy) return false;
+  _mapQueue=fn;
+  showView(0);
+  return true;
+}
+// Aplica, al abrir «Mapa», el encuadre general que quedó anotado mientras el
+// mapa estaba escondido (ver fitBounds).
+function _fitLater(){
+  if(!_fitPend) return;
+  setTimeout(function(){ if(_fitPend) fitBounds(); },0);
+}
+// El anda puede tardar unos segundos en dibujarse después de llegar el mapa.
+function _whenAnda(tipo,n){
+  if(urnaMarkers[tipo]){ buscarAnda(tipo); return; }
+  if(n<24) setTimeout(function(){ _whenAnda(tipo,n+1); },500);
+}
+// El mapa de verdad llegó: se cambia el de relleno por el real y se vuelve a
+// dibujar lo del día, sin recargar la página.
+function _mapsArrived(){
+  clearTimeout(_mapLoadTimer);
+  if(_mapLazy==='ready'||!window._gmapsStubbed) return;
+  if(!(window.google&&google.maps&&typeof google.maps.version==='string'&&typeof google.maps.Map==='function')){ _mapLoadFailed(); return; }
+  window._mapsGap=false;
+  window._gmapsStubbed=false;
+  _mapLazy='ready';
+  try{
+    // Lo que se dibujó sobre el mapa de relleno no existe de verdad: se suelta.
+    allMarkers=[]; wpMarkers=[]; wMarkers=[];
+    routeLine=null; routeClickLine=null; routeLineW=null; routeClickLineW=null;
+    _wpSig=''; _wpZoomHooked=false;
+    gpsMarker=null; gpsCircle=null;
+    urnaMarkers.jesus=null; urnaMarkers.virgen=null; rawGpsDots={};
+    streetViewPano=null; _svService=null;
+    _createMap();
+    if(positions&&positions.length>0){ drawRouteLine(); calc(); fitBounds(); }
+    restoreMapView();
+  }catch(e){_logErr('mapa al tocar',e);}
+  // Las andas: se repite el último dato recibido para que aparezcan ya.
+  window._andaReplay=true;
+  try{ ['jesus','virgen'].forEach(function(t){ if(_andaCb[t]&&_andaLast[t]) _andaCb[t](_andaLast[t]); }); }catch(e){_logErr('andas al llegar el mapa',e);}
+  window._andaReplay=false;
+  try{ if(window._ahsecNow) window._ahsecNow(); }catch(e){_logErr('ahsec al llegar el mapa',e);}
+  _mapMsg('');
+  var q=_mapQueue; _mapQueue=null;
+  if(q){
+    // La acción pendiente («ver en el mapa») se corre cuando el mapa ya acomodó
+    // su primera vista; si se corre antes, el encuadre general le gana y la
+    // deshace. Si el mapa no avisa, se corre igual a los 4 segundos.
+    var hecho=false;
+    var correr=function(){ if(hecho) return; hecho=true; try{ q(); }catch(e){_logErr('acción pendiente del mapa',e);} };
+    try{ google.maps.event.addListenerOnce(gmap,'idle',function(){ setTimeout(correr,80); }); }catch(e){}
+    setTimeout(correr,4000);
   }
+}
+
+// ========== INIT ==========
+// Crea el mapa y sus escuchas. Lo llama initMap() al arrancar y _mapsArrived()
+// cuando el mapa de verdad llega después (se pide al abrir «Mapa»).
+function _createMap(){
   gmap = new google.maps.Map($('map'), {
     center:{lat:13.721,lng:-89.726}, zoom:15,
     mapTypeControl:false, streetViewControl:false, fullscreenControl:false,
@@ -1322,14 +1506,7 @@ function initMap(_stubBoot) {
       latLngBounds:{north:13.732,south:13.714,east:-89.718,west:-89.735},
       strictBounds:true
     },
-    styles:[
-      // Hide commercial POIs and transit overlays — they add visual noise
-      // and force Google Maps to redraw a lot during pan. Keep places of
-      // worship and schools (useful procession landmarks).
-      {featureType:'poi.business',stylers:[{visibility:'off'}]},
-      {featureType:'poi.medical',stylers:[{visibility:'simplified'}]},
-      {featureType:'transit',stylers:[{visibility:'off'}]}
-    ]
+    styles:_mapStyles()
   });
   infoWin = new google.maps.InfoWindow();
   // Marker visibility during gestures: while the user is actively zooming
@@ -1354,6 +1531,16 @@ function initMap(_stubBoot) {
       renderMarkers();
     },120);
   });
+}
+function initMap(_stubBoot) {
+  if(window._gmapsStubbed&&_stubBoot!==true){
+    // El Maps real llegó tarde, con la app ya arrancada sin mapa.
+    var _n=0; try{ _n=+(sessionStorage.getItem('mapLateReload')||0); }catch(e){}
+    if(_n<1){ try{ sessionStorage.setItem('mapLateReload',String(_n+1)); }catch(e){} location.reload(); }
+    else _showMapOffline('El mapa ya está disponible.','Cargar mapa');
+    return;
+  }
+  _createMap();
   const hasSaved = loadSaved();
   // Auto-fill dayDates from the Semana Santa calendar so the app rolls into
   // each new year without manual reconfiguration. If we're already a month
@@ -1604,13 +1791,14 @@ function loadDay(d) {
 // ========== MIÉRCOLES: draw polyline through exact points ==========
 var routeClickLineW=null;
 function drawRouteLine() {
+  if(window._mapsGap) return;
   // Men's route (purple)
   var path = positions.map(function(p){return{lat:p.lat,lng:p.lng};});
   if(routeLine){
     routeLine.setPath(path);
     routeLine.setOptions({strokeOpacity:editingWomen?.4:.8,strokeWeight:editingWomen?3:5});
   } else {
-    routeLine = new google.maps.Polyline({path:path, map:gmap, strokeColor:'#9333ea', strokeWeight:editingWomen?3:5, strokeOpacity:editingWomen?.4:.8, zIndex:1});
+    routeLine = new google.maps.Polyline({path:path, map:gmap, strokeColor:_routeColor(), strokeWeight:editingWomen?3:5, strokeOpacity:editingWomen?.4:.8, zIndex:1});
   }
   // Men's click line
   if(!editingWomen){
@@ -1618,7 +1806,7 @@ function drawRouteLine() {
       routeClickLine.setPath(path);
       routeClickLine.setMap(gmap);
     } else {
-      routeClickLine = new google.maps.Polyline({path:path, map:gmap, strokeColor:'#9333ea', strokeWeight:25, strokeOpacity:0.01, zIndex:2});
+      routeClickLine = new google.maps.Polyline({path:path, map:gmap, strokeColor:_routeColor(), strokeWeight:25, strokeOpacity:0.01, zIndex:2});
       routeClickLine.addListener('click', function(e){
         if(isZoom()||!editMode) return;
         insertAtPosition(e.latLng.lat(), e.latLng.lng(), e.edge);
@@ -1659,8 +1847,15 @@ function drawRouteLine() {
 var mapLocked=[false,false,false,false,false];
 var mapSavedView=[null,null,null,null,null];
 function fitBounds() {
+  if(window._mapsGap) return;
   if(mapLocked[currentDay]) return;
   if(positions.length<2) return;
+  // Con el mapa escondido (otra pestaña abierta) Google guarda el encuadre y lo
+  // aplica recién al mostrarse el mapa: ahí le ganaba a «ver en el mapa» y dejaba
+  // la vista general en vez de la cargada. Se anota y se aplica al abrir «Mapa».
+  var mp=document.getElementById('map');
+  if(mp&&!mp.offsetWidth){ _fitPend=true; return; }
+  _fitPend=false;
   const b = new google.maps.LatLngBounds();
   positions.forEach(p=>b.extend(p));
   gmap.fitBounds(b,{top:80,bottom:80,left:20,right:20});
@@ -1910,6 +2105,7 @@ function toggleEditWomen(){
 
 var wMarkers=[];
 function renderMarkersW(){
+  if(window._mapsGap) return;
   // Recreate only if count changed
   if(wMarkers.length!==positionsW.length){
     wMarkers.forEach(function(m){m.setMap(null);});
@@ -2172,6 +2368,7 @@ var REF_DOT_ZOOM = 17;
 var REF_LABEL_ZOOM = 18;
 var _wpZoomHooked = false;
 function renderWPmarkers() {
+  if(window._mapsGap) return;
   var em=(dragMode&&editMode)?1:0;
   // Dos formas de ver las referencias:
   //  - Editores (modo edición): la capa completa, con botones para renombrar,
@@ -2209,7 +2406,7 @@ function renderWPmarkers() {
       mkOpts={
         position:{lat:wp.lat,lng:wp.lng}, map:gmap,
         icon:{path:google.maps.SymbolPath.CIRCLE,scale:(dragMode&&editMode)?16:9,
-          fillColor:isG?'#0ea5e9':'#7c3aed',fillOpacity:.85,
+          fillColor:isG?'#0ea5e9':(isSEMode?'#57534e':'#7c3aed'),fillOpacity:.85,
           strokeColor:'#fff',strokeWeight:1.5},
         title:(wp.n||'Referencia')+(isG?' · general':''),
         zIndex:(dragMode&&editMode)?6000:40, draggable:dragMode&&editMode,
@@ -2483,6 +2680,7 @@ function copyToClip(txt){
 
 // ========== MARKERS ==========
 function renderMarkers() {
+  if(window._mapsGap) return;
   const zoom=gmap?gmap.getZoom():15;
   // Mobile gets tighter rules: hide other-group markers until zoom 16,
   // and labels appear at zoom 17 instead of 16. Desktop has plenty of
@@ -2529,7 +2727,7 @@ function renderMarkers() {
   if(allMarkers.length===0&&changes.length>0){
     changes.forEach(function(ch,ci){
       var m=ch.mine;
-      var fc=m?'#c084fc':'#5599ff';
+      var fc=m?(isSEMode?'#b49963':'#c084fc'):'#5599ff';
       if(m){var mc2=myCarries.find(function(x){return x.num===ch.num});if(mc2&&mc2.colorHex) fc=mc2.colorHex;}
       var mk=new google.maps.Marker({
         position:{lat:ch.lat,lng:ch.lng},map:null,
@@ -2948,7 +3146,8 @@ function renderLiveImmediate(){
 // Center the map on a change point (used by the spectator list rows).
 function zoomChange(i){
   if(!changes||!changes[i]) return;
-  showView(0);
+  if(_mapPend(function(){ zoomChange(i); })) return;
+  showView(0); _fitPend=false;
   var c=changes[i];
   if(typeof gmap!=='undefined'&&gmap){ gmap.setCenter({lat:c.lat,lng:c.lng}); gmap.setZoom(19); }
 }
@@ -3286,7 +3485,8 @@ function nearWP(p){
 }
 function zoomTo(i){
   if(!myCarries[i])return;
-  showView(0);
+  if(_mapPend(function(){ zoomTo(i); })) return;
+  showView(0); _fitPend=false;
   const mc=myCarries[i];
   gmap.setCenter({lat:mc.lat,lng:mc.lng});
   gmap.setZoom(20);
@@ -3338,7 +3538,7 @@ function toggleDrag(){
   renderWPmarkers();
 }
 function toggleAll(){showAll=!showAll;$('bAll').textContent=showAll?'Ver otros grupos':'Solo mis cargadas';$('bAll').classList.toggle('on',!showAll);renderMarkers();}
-function showView(n){document.querySelectorAll('.vtab').forEach((t,i)=>t.classList.toggle('a',i===n));document.querySelectorAll('.pnl').forEach((p,i)=>p.classList.toggle('a',i===n));}
+function showView(n){document.querySelectorAll('.vtab').forEach((t,i)=>t.classList.toggle('a',i===n));document.querySelectorAll('.pnl').forEach((p,i)=>p.classList.toggle('a',i===n));if(n===0){try{localStorage.setItem('mapUsed','1');}catch(e){}_needMap();_fitLater();}}
 
 // ========== GPS TRACKING ==========
 let gpsMarker=null, gpsCircle=null, gpsWatchId=null, gpsOn=false;
@@ -3370,6 +3570,7 @@ function toggleGps(){
       const ll={lat,lng};
       $('noti').classList.remove('show');
       if(!gpsMarker){
+        if(window._mapsGap) return;
         gpsMarker=new google.maps.Marker({
           position:ll, map:gmap, zIndex:9000,
           icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#4285F4',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}
@@ -3870,7 +4071,7 @@ function _showGoogleLoginModal(){
     modal = document.createElement('div');
     modal.id = 'googleLoginModal';
     modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-    modal.innerHTML='<div style="background:#1a0a1f;border:2px solid #c084fc;border-radius:14px;padding:24px;text-align:center;max-width:340px;width:100%"><div style="font-size:14px;color:#c084fc;font-weight:700;margin-bottom:8px">🔐 Acceso administrador</div><div style="font-size:12px;color:#aaa;margin-bottom:20px">Iniciá sesión con la cuenta autorizada</div><div id="googleSignInButton" style="display:flex;justify-content:center;margin-bottom:16px"></div><button onclick="document.getElementById(\'googleLoginModal\').remove()" style="background:none;border:1px solid #666;color:#aaa;padding:8px 16px;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit">Cancelar</button></div>';
+    modal.innerHTML='<div class="login-box"><h3>Acceso administrador</h3><p>Iniciá sesión con la cuenta autorizada</p><div id="googleSignInButton" style="display:flex;justify-content:center;margin-bottom:16px"></div><button class="adm-btn" onclick="document.getElementById(\'googleLoginModal\').remove()">Cancelar</button></div>';
     document.body.appendChild(modal);
   } else {
     modal.style.display='flex';
@@ -3941,14 +4142,14 @@ function renderAdminList(){
   if(!container) return;
   var html = '';
   ADMIN_SUPER_EMAILS.forEach(function(email){
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);border-radius:6px;margin-bottom:4px"><span style="font-size:12px;color:#d4af37;word-break:break-all">👑 '+_escapeHtml(email)+'</span><span style="font-size:9px;color:#aaa;flex-shrink:0;margin-left:6px">super-admin</span></div>';
+    html += '<div class="adm-item"><span>'+_escapeHtml(email)+'</span><small>Administrador principal</small></div>';
   });
   _adminListFromDB.forEach(function(email){
     if(_isSuperAdmin(email)) return;
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.3);border-radius:6px;margin-bottom:4px"><span style="font-size:12px;color:#c084fc;word-break:break-all">'+_escapeHtml(email)+'</span><button onclick="removeAdminEmail(\''+email.replace(/'/g,"\\'")+'\')" style="background:none;border:none;color:#c0392b;font-size:14px;cursor:pointer;flex-shrink:0;margin-left:6px">🗑️</button></div>';
+    html += '<div class="adm-item"><span>'+_escapeHtml(email)+'</span><button onclick="removeAdminEmail(\''+email.replace(/'/g,"\\'")+'\')" aria-label="Quitar editor" title="Quitar editor">🗑️</button></div>';
   });
   if(_adminListFromDB.filter(function(e){return !_isSuperAdmin(e);}).length === 0){
-    html += '<div style="font-size:11px;color:#888;text-align:center;padding:8px;font-style:italic">Sin editores adicionales</div>';
+    html += '<div class="adm-empty">Sin editores adicionales</div>';
   }
   container.innerHTML = html;
 }
@@ -4391,7 +4592,8 @@ function buscarAnda(tipo){
     alert('La anda de '+nombre+' no está conectada en este momento');
     return;
   }
-  showView(0);
+  if(_mapPend(function(){ _whenAnda(tipo,0); })) return;
+  showView(0); _fitPend=false;
   gmap.setCenter(m.getPosition());gmap.setZoom(18);
   const noti=document.getElementById('noti');
   noti.textContent=icon+' '+nombre+' localizada';
@@ -4509,7 +4711,8 @@ function getAndaColor(tipo){
   return tipo==='jesus'?'#dc2626':'#3b82f6';
 }
 function listenAnda(tipo,imgUrl,color,zIdx){
-  _dbref(tipo).on('value',function(snap){
+  var cb=function(snap){
+    _andaLast[tipo]=snap;
     // During Ensayo the rehearsal doesn't manipulate anda GPS positions, so
     // showing real production positions is harmless — and importantly the
     // stale-data cleanup still runs, so markers don't freeze on screen.
@@ -4528,7 +4731,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
     var curIcon=getAndaIcon(tipo);
     var curColor=getAndaColor(tipo);
 
-    if(!urnaMarkers[tipo]&&gmap){
+    if(!urnaMarkers[tipo]&&gmap&&!window._mapsGap){
       urnaMarkers[tipo]=new google.maps.Marker({
         position:ll, map:gmap, zIndex:zIdx,
         icon:{
@@ -4547,7 +4750,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
     } else if(urnaMarkers[tipo]){
       smoothMove(tipo,ll);
       // Update icon if SE mode changed
-      if(urnaMarkers[tipo]._iconUrl!==curIcon){
+      if(urnaMarkers[tipo]._iconUrl!==curIcon&&!window._mapsGap){
         urnaMarkers[tipo].setIcon({url:curIcon,scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)});
         urnaMarkers[tipo]._iconUrl=curIcon;
         if(urnaMarkers[tipo]._ring){urnaMarkers[tipo]._ring.setOptions({fillColor:curColor,strokeColor:curColor});}
@@ -4555,7 +4758,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
     }
     // Show small raw GPS dot when real GPS is active (to see if drifting)
     if(isRealGPS&&tipo==='jesus'&&!isShared){
-      if(!rawGpsDots[tipo]&&gmap){
+      if(!rawGpsDots[tipo]&&gmap&&!window._mapsGap){
         rawGpsDots[tipo]=new google.maps.Circle({
           center:raw,map:gmap,radius:4,
           fillColor:'#ff0',fillOpacity:0.8,
@@ -4570,7 +4773,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
       rawGpsDots[tipo].setMap(null);
     }
     // GPS Auto-advance: if this is the main anda (jesus) and auto is on
-    if(tipo==='jesus'&&autoAdvanceGPS&&!isShared){
+    if(tipo==='jesus'&&autoAdvanceGPS&&!isShared&&!window._andaReplay){
       window._lastRealGPS=Date.now();
       var nearCambio=findNearestCambio(ll.lat,ll.lng);
       if(nearCambio>0&&nearCambio>currentGrupoActual){
@@ -4609,7 +4812,9 @@ function listenAnda(tipo,imgUrl,color,zIdx){
         }
       }
     }
-  });
+  };
+  _andaCb[tipo]=cb;
+  _dbref(tipo).on('value',cb);
 }
 listenAnda('jesus',isSEMode?_asset('se-entierro-marker.png'):_asset('jesus-marker.png'),isSEMode?'#e8e8e8':'#dc2626',10000);
 listenAnda('virgen',isSEMode?_asset('se-virgen-marker.png'):_asset('maria-marker.png'),isSEMode?'#e8e8e8':'#3b82f6',9998);
@@ -4766,7 +4971,7 @@ if(_isSE){
           var ll = {lat:+lat, lng:+lng};
           var jLive = _ahsecLive('j', +lat, +lng);
           statusParts.push('Jesús '+(jLive?'🟢 en vivo':'⚪ inactivo'));
-          if(gmap){
+          if(gmap&&!window._mapsGap){
             if(!urnaMarkers.jesus){
               urnaMarkers.jesus=new google.maps.Marker({position:ll,map:gmap,zIndex:10000,icon:{url:_asset('se-entierro-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}});
               urnaMarkers.jesus._ring=new google.maps.Circle({center:ll,map:gmap,radius:15,fillColor:'#e8e8e8',fillOpacity:0.25,strokeColor:'#e8e8e8',strokeWeight:5,strokeOpacity:0.9,zIndex:9999});
@@ -4847,7 +5052,7 @@ if(_isSE){
           var llV = {lat:+latV, lng:+lngV};
           var vLive = _ahsecLive('v', +latV, +lngV);
           statusParts.push('Virgen '+(vLive?'🟢 en vivo':'⚪ inactivo'));
-          if(gmap){
+          if(gmap&&!window._mapsGap){
             if(!urnaMarkers.virgen){
               urnaMarkers.virgen=new google.maps.Marker({position:llV,map:gmap,zIndex:9998,icon:{url:_asset('se-virgen-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}});
               urnaMarkers.virgen._ring=new google.maps.Circle({center:llV,map:gmap,radius:15,fillColor:'#3b82f6',fillOpacity:0.25,strokeColor:'#3b82f6',strokeWeight:5,strokeOpacity:0.9,zIndex:9997});
@@ -4909,6 +5114,7 @@ if(_isSE){
   }
   fetchAHSECGPS();
   setInterval(fetchAHSECGPS,10000);
+  window._ahsecNow=fetchAHSECGPS; // para pedirla de una vez cuando el mapa llega tarde
 }
 
 // ========== GLOBAL REFERENCES (shared across all maps/days) ==========
@@ -5237,6 +5443,26 @@ function updateBanners(){
   
   // Pill + next-change helpers
   function _setPill(el,txt,kind){ if(!el)return; el.textContent=txt||''; el.className='gb-pill '+(kind||''); }
+  // Por dónde va la imagen: calle (y referencia) del cambio n. Vacío si ese punto no tiene calle.
+  function _whereNow(n){
+    try{
+      var p=positions[n-1]; if(!p) return '';
+      var mc={lat:p.lat,lng:p.lng,num:n,lk:p.lk};
+      if(!_streetRef(mc)) return '';
+      var w=_displayRef(p.n||'',mc).replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,'');
+      // En la salida, el regreso y las cortesías la tarjeta solo dice eso: acá se le antepone la calle.
+      if(/^(Salida|Regreso|Cortesías)$/.test(w)) w=_streetRef(mc)+' ('+w+')';
+      return w;
+    }catch(e){ return ''; }
+  }
+  // Renglón de avance: «Va por: …» en letra fuerte y lo demás debajo. La fila
+  // chica no lo repite (no le cabe). Sin calle, queda el texto de siempre.
+  function _setProg(el,where,viejo,parts){
+    var rest=(where?parts:[viejo].concat(parts)).filter(Boolean).join(' · ');
+    if(!where){ el.textContent=rest||'En recorrido'; return; }
+    if(el.closest&&el.closest('.gb-sec')){ el.textContent=rest||'En recorrido'; return; }
+    el.innerHTML='<span class="gb-where">Va por: '+_escapeHtml(where)+'</span>'+(rest?'<span class="gb-rest">'+_escapeHtml(rest)+'</span>':'');
+  }
   function _nextChange(n){ var nx=(changes&&changes[n])?changes[n]:null; return nx?('Próximo cambio ~'+nx.time):''; }
   function _animNum(el,val){ if(!el||el.textContent===val)return; el.textContent=val; el.classList.remove('gb-num-flip'); void el.offsetWidth; el.classList.add('gb-num-flip'); }
   // "Asentó" tint: green for Jesús, muted gold for the Santo Entierro mourning theme
@@ -5261,7 +5487,7 @@ function updateBanners(){
       var streetJ=(liveGrupoData&&liveGrupoData.nombre||'').replace(/^Grupo\s*\d+\s*/i,'');
       var nxJ=_nextChange(cambio);
       var camJ=(tot>0)?('Cambio '+Math.min(cambio,tot)+'/'+tot):'';
-      if(jProg) jProg.textContent=[streetJ,camJ,nxJ].filter(Boolean).join(' · ')||'En recorrido';
+      if(jProg) _setProg(jProg,_whereNow(Math.min(cambio,tot)),streetJ,[camJ,nxJ]);
       _setPill(jState,'EN VIVO','live');
       if(jBanner) jBanner.classList.remove('is-done');
     } else {
@@ -5301,7 +5527,7 @@ function updateBanners(){
       } else {
         var grpM=(((sacaM-1+vCambioGrp-1)%getMujCount())+getMujCount())%getMujCount()+1;
         _animNum(vEl,'Grupo #'+grpM);
-        if(vProg2) vProg2.textContent='Posición estimada';
+        if(vProg2) _setProg(vProg2,_whereNow(Math.min(vCambio,tot)),'',['Posición estimada']);
         _setPill(vState,'EST.','est');
         if(vBanner) vBanner.classList.remove('is-done');
       }
@@ -5325,7 +5551,7 @@ function openStreetView(lat,lng){
   var mapEl=document.getElementById('map');
   var btn=document.getElementById('bStreet');
   if(!sv||!mapEl) return;
-  if(!(window.google&&google.maps&&google.maps.StreetViewService)){
+  if(window._gmapsStubbed||!(window.google&&google.maps&&google.maps.StreetViewService)){
     alert('El mapa todavía se está cargando. Probá de nuevo en un momento.');
     return;
   }
@@ -6149,8 +6375,8 @@ function renderSpiritual(section){
     }
     // Epílogo: la Resurrección. El Vía Crucis no termina en el sepulcro; el
     // sentido de toda la cruz se ve al tercer día. Imagen de la serie devocional.
-    bodyHTML+='<div class="sp-station" style="border-color:rgba(255,215,100,.35);background:rgba(255,215,100,.05)">'
-      +'<div class="sp-st-title" style="color:#ffd766"><span class="sp-st-n" style="background:#b89033">✟</span> Epílogo · La Resurrección</div>'
+    bodyHTML+='<div class="sp-station sp-epilogo">'
+      +'<div class="sp-st-title"><span class="sp-st-n">✟</span> Epílogo · La Resurrección</div>'
       +'<img loading="lazy" decoding="async" class="sp-st-img" src="../images/stations/station-15-resurrection.jpg" alt="Resurrección de Cristo" onerror="this.remove()">'
       +'<div class="sp-st-med">«¿Por qué buscáis entre los muertos al que vive? No está aquí, ha resucitado» (Lc 24, 5-6). El Vía Crucis no termina en el sepulcro: la cruz se entiende sólo a la luz de la Pascua. Por eso meditar la Pasión no es quedarnos en el dolor, sino acompañar al Señor sabiendo que el sufrimiento, ofrecido con Él, tiene la victoria asegurada.</div>'
       +'<div class="sp-st-or"><i>Cristo resucitado, hacé que mi vida, atravesada por muchas pequeñas cruces, conozca ya el comienzo de tu Pascua.</i></div>'

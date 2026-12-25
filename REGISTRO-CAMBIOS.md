@@ -5,6 +5,46 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-25 — Siete mejoras, fotos livianas, mapa que carga al tocarlo y urna sin recuadro negro
+
+**Agente:** Claude (Claude Code)  **Commit:** `pendiente`  **Rama:** `claude/mejoras-en-vivo`
+
+**Qué cambié:** tres pedidos explícitos de Javier («Dale a todas» a las mejoras; «Dale» a las fotos livianas y al mapa que carga al tocarlo; «Dale» a publicar y a arreglar el recuadro de la urna). Vio capturas de todo en la copia de prueba antes de publicar.
+- **«Va por…» arriba y en grande** (`app.js`, dentro de `updateBanners`: `_whereNow`, `_setProg`; `app.css`: `.gb-where`, `.gb-rest`): con la procesión caminando, la tarjeta de quién carga dice «Va por: calle (referencia)». En la salida, el regreso y las cortesías antepone la calle. Sin calle queda el texto de antes. De paso la tarjeta ya no se ensancha con textos largos (`#bannersContainer`, `.gb{min-width:0}`).
+- **Santo Entierro sin morado en el mapa** (`_routeColor`): línea gris oscuro en claro y dorada en oscuro; puntos de «mis cargadas» dorados y referencias en gris.
+- **Mapa oscuro en modo oscuro** (`_isDarkTheme`, `_mapStyles`, `_applyMapTheme` llamada desde `applyTheme`); los rótulos del mapa se leen en oscuro (`.ref-label`).
+- **Nombres de avenidas más cortos** en `CALLES_REF` (`routes-data.js`, regenerada fuera del repo con `referencias\calles\nombrar.js`): Av. Ramírez de Quiñónez, Av. Flavián Mucci, Av. Langenegger, Av. Morazán, Av. Claudia Lars. **Elegidos por el agente; falta que Javier los confirme.**
+- **«Grupo 16 (6:45 p.m.)»** en vez de «18:45 p.m.» (`routes-data.js`).
+- **Pantallas de encargados con los colores del tema:** `updateAdminLiveControls`, `renderAdminList`, `_showGoogleLoginModal`, el epílogo y `showOffSeasonBanner` dejan los colores escritos en línea y usan clases (`.adm-*`, `.login-box`, `.off-season`, `.sp-epilogo`, sección 9 de `app.css`).
+- **Fotos livianas, mismo nombre:** `jesus.jpg` 273→113 KB, `maria.jpg` 226→97, `se-entierro-v2.webp` 141→90, `se-virgen-v2.webp` 170→90 (600 px de ancho, calidad 80).
+- **Urna sin recuadro negro:** `se-entierro-marker.png` y `se-virgen-marker.png` traían un cuadro negro opaco detrás del círculo; ahora es transparente. No se cambió el dibujo ni el color del aro.
+- **`CACHE_NAME` → `semana-santa-v119`** (`firebase-messaging-sw.js`), porque se reemplazaron seis imágenes.
+- **Mapa que carga al tocarlo.** Las dos páginas ya no traen la etiqueta de Google Maps: dejan `window._MAPS_URL` (misma llave). `app.js`:
+  - `_bootLazy()` arranca la app en `DOMContentLoaded` con el mapa de relleno que ya existía (`_mapsStub`) y `initMap(true)`.
+  - `showView(0)` llama `_needMap()` → `_mapStartLoad()` pide el programa de Google con `callback=_mapsArrived`. `_mapsArrived()` suelta lo dibujado sobre el relleno, crea el mapa (`_createMap()`, sacada de `initMap` sin cambiar lo que hace), redibuja el día, repite el último dato de las andas (`_andaCb`, `_andaLast`) y corre la acción que quedó en cola (`_mapPend`, `_whenAnda`) cuando el mapa avisa `idle`.
+  - Mientras carga: «Cargando mapa…». Si falla o pasan 15 s: aviso «El mapa no cargó por la señal…» con «Reintentar mapa» (`_mapMsg`, `_mapLoadFailed`, `_mapRetry`; `.map-msg` en `app.css`). «En vivo» sigue funcionando.
+  - `window._mapsGap`: mientras el programa de Google está a medias, las funciones que dibujan solas (`drawRouteLine`, `fitBounds`, `renderMarkers`, `renderMarkersW`, `renderWPmarkers`, GPS, `listenAnda`, AHSEC) no tocan el mapa.
+  - El teléfono que ya abrió el mapa alguna vez (`localStorage.mapUsed`) lo deja preparándose solo 3 s después de arrancar, salvo con «ahorro de datos».
+  - Una página vieja guardada (con la etiqueta de Maps) más este `app.js` sigue funcionando como antes: sin `_MAPS_URL` no se activa nada de esto.
+- **Arreglo de una falla que ya estaba publicada:** la primera vez que se tocaba «Ver en el mapa» desde «En vivo», el mapa quedaba en la vista general en vez de acercarse a la cargada. Google guarda el `fitBounds` pedido con el mapa escondido y lo aplica al mostrarse, después del acercamiento. Ahora `fitBounds()` lo anota (`_fitPend`) si el mapa está escondido y `showView(0)` lo aplica (`_fitLater`); `zoomTo`, `zoomChange` y `buscarAnda` mandan sobre él.
+- Ninguna función renombrada ni borrada (287 → 304). No se tocó la base de Firebase.
+
+**Verificación:** `node --check` en `app.js`, `routes-data.js` y `firebase-messaging-sw.js`. A 390×844, las dos apps:
+- Mejoras: en local con el emulador, todos los cambios del Lunes (103) y del Santo Entierro (147) con la procesión caminando, letra normal y grande, claro y oscuro: nada se sale y sin errores. Controles de encargado: 13 botones de 48 px o más, sin colores escritos.
+- Mapa: con estos archivos servidos sobre el sitio publicado (Edge sin ventana), sin errores: al abrir no se pide nada del mapa a Google; al tocar «Mapa» salen todos los puntos y la línea en los cuatro días; «Ver en el mapa» quedó acercado a la cargada 8 de 8 veces (primera vez y con el mapa ya preparado); cambio de la lista y buscar anda; sin señal sale el aviso y «Reintentar» lo trae; señal lenta; página vieja con programa nuevo.
+- Peso de la primera visita, 12 s en «En vivo» sin abrir el mapa: Nazareno 1,120 → 549 KB; Santo Entierro 997 → 521 KB.
+- **No probado en un teléfono real.**
+
+**Pendientes / ojo:**
+- Mejora que quedó fuera: probar un aviso de verdad en el teléfono de Javier (necesita su teléfono y revisar cómo mandarlo solo a él).
+- Los nombres cortos de avenidas esperan la confirmación de Javier.
+- Con señal lenta, el mapa puede quedar unos segundos en blanco después de «Cargando mapa…» mientras bajan sus piezas; igual pasaba antes.
+- Quedan 106 KB de Google al abrir que no son del mapa: el inicio de sesión de encargados (`accounts.google.com/gsi/client`).
+- Los íconos (`icon-512.png` 316 KB, `icon-192.png` y `se-icon-192.png` 65 KB cada uno) siguen pesando 446 KB de la precarga.
+- Punto de regreso si algo sale mal: `8fc616a`.
+
+---
+
 ## 2026-12-24 — Referencias por calles en cada cambio (y arreglo del mapa fijo del Martes)
 
 **Agente:** Claude (Claude Code)  **Commit:** `0d97f9b`  **Rama:** `claude/referencias-por-calles`

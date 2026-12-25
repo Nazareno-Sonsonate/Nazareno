@@ -267,7 +267,8 @@ if(new URLSearchParams(window.location.search).has('se')){
 <script src="../routes-data.js"></script>
 <script src="../app.js"></script>
 <!-- Google Maps API (calls initMap when ready) -->
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCxQxXH4qihmmjiGTVdWC7QnBfdbklfcU8&libraries=geometry&callback=initMap" async defer onerror="if(window._bootWithoutMap)_bootWithoutMap()"></script>
+<!-- Google Maps ya no se baja al abrir la app: app.js lo pide la primera vez que se abre «Mapa». -->
+<script>window._MAPS_URL='https://maps.googleapis.com/maps/api/js?key=AIzaSyCxQxXH4qihmmjiGTVdWC7QnBfdbklfcU8&libraries=geometry';</script>
 
 
 <div id="editorStatus" class="adminOnly" style="display:none"></div>
