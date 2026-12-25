@@ -1700,13 +1700,20 @@ function restoreMapView(){
   if(sv&&mapLocked[currentDay]){
     gmap.setCenter({lat:sv.lat,lng:sv.lng});
     gmap.setZoom(sv.zoom);
-    var latPad=(sv.bounds.north-sv.bounds.south)*0.3;
-    var lngPad=(sv.bounds.east-sv.bounds.west)*0.3;
-    gmap.setOptions({
-      restriction:{latLngBounds:{north:sv.bounds.north+latPad,south:sv.bounds.south-latPad,east:sv.bounds.east+lngPad,west:sv.bounds.west-lngPad},strictBounds:true},
-      maxZoom:21,
-      minZoom:sv.zoom
-    });
+    // Un encuadre guardado sin `bounds` (el del Martes en la base) fija centro y
+    // zoom pero no puede cercar el mapa. Antes fallaba aquí y cortaba switchDay
+    // antes de reiniciar los escuchas del día.
+    if(sv.bounds){
+      var latPad=(sv.bounds.north-sv.bounds.south)*0.3;
+      var lngPad=(sv.bounds.east-sv.bounds.west)*0.3;
+      gmap.setOptions({
+        restriction:{latLngBounds:{north:sv.bounds.north+latPad,south:sv.bounds.south-latPad,east:sv.bounds.east+lngPad,west:sv.bounds.west-lngPad},strictBounds:true},
+        maxZoom:21,
+        minZoom:sv.zoom
+      });
+    } else {
+      gmap.setOptions({restriction:null,maxZoom:21,minZoom:sv.zoom});
+    }
   } else {
     gmap.setOptions({restriction:null,maxZoom:21,minZoom:null});
   }
@@ -2427,7 +2434,7 @@ function openPointInfo(ci){
   var refName=ch?_displayRef(ch.n||'',ch):(p.n||'');
   var who='Grupo #'+grp+' · Cambio #'+num;
   var head=refName
-    ?('<div class="iw-title">'+((p&&p.lk)?'📌 ':'')+_escapeHtml(refName)+'</div><div class="iw-sub">'+who+'</div>')
+    ?('<div class="iw-title">'+((p&&p.lk)?'📌 ':'')+_refHtml(refName)+'</div><div class="iw-sub">'+who+'</div>')
     :('<div class="iw-title">Grupo #'+grp+'</div><div class="iw-sub">Cambio #'+num+'</div>');
   var nav=editMode?('<div class="iw-nav">'
     +'<button class="iw-btn dark" onclick="openPointInfo('+(ci-1)+')"'+(ci<=0?' disabled':'')+'>◀ Anterior</button>'
@@ -2637,6 +2644,44 @@ function getCarryRef(mc){
   return _displayRef(mc.n||'', mc);
 }
 
+// Referencia por calles del cambio (tabla CALLES_REF de routes-data.js): «Av. Rafael
+// Campo y 4.ª Calle». Se busca por el número del cambio y se comprueba con la
+// coordenada; si el punto se movió, se toma el más cercano a menos de 12 m.
+function _streetRef(mc){
+  try{
+    var L=(typeof CALLES_REF!=='undefined'&&CALLES_REF)?CALLES_REF[currentDay]:null;
+    if(!L||!mc||typeof mc.lat!=='number') return '';
+    var i=(mc.num||0)-1;
+    if(L[i]&&hd(mc,{lat:L[i][0],lng:L[i][1]})<8) return L[i][2]||'';
+    var best='',bd=12;
+    for(var k=0;k<L.length;k++){ if(!L[k][2]) continue; var d=hd(mc,{lat:L[k][0],lng:L[k][1]}); if(d<bd){bd=d;best=L[k][2];} }
+    return best;
+  }catch(e){ return ''; }
+}
+
+// Junta la calle con la referencia de siempre: «calle (referencia)». «Entre A y B»
+// y «Cerca de A» se cambian por la calle sola; Salida, Regreso y Cortesías no cambian.
+function _withStreet(name, mc){
+  name = name ? String(name).trim() : '';
+  if(/^(Salida|Regreso|Cortesías)$/.test(name)) return name;
+  var st=_streetRef(mc);
+  if(!st) return name;
+  if(!name || /^(Entre |Cerca de )/.test(name)) return st;
+  return st+' ('+name.replace(/\s*\(([^)]*)\)/g, ', $1')+')';
+}
+
+// Lo mismo, en dos renglones para las tarjetas: la calle arriba y lo que va
+// entre paréntesis (referencia, hora oficial) abajo, más pequeño.
+function _refHtml(s){
+  s = s ? String(s).trim() : '';
+  var m=s.match(/^([^(]+?)\s*\((.*)\)$/);
+  if(!s) return '';
+  var main=m?m[1]:s;
+  var h='<span class="ref-st'+(main.length>22?' ref-long':'')+'">'+_escapeHtml(main)+'</span>';
+  if(m) h+='<span class="ref-lm">'+_escapeHtml(m[2].replace(/\)\s*\(/g,' · '))+'</span>';
+  return h;
+}
+
 // Decide what to show as a point's reference. By default the AUTOMATIC name
 // (nearest map reference via autoCarryName) wins, even over an embedded name —
 // the route's own names were unreliable. A point the editor manually renamed is
@@ -2659,7 +2704,7 @@ function _displayRef(raw, mc){
     if(pmFallback) base = pmFallback[1].trim();
   }
   var isPlaceholder = !base || /^(grupo|punto)\s*#?\s*\d+$/i.test(base);
-  var withTime=function(s){ return (s + (timePart?(' '+timePart):'')).trim(); };
+  var withTime=function(s){ return (_withStreet(s, mc) + (timePart?(' '+timePart):'')).trim(); };
   // Locked: keep the manually-chosen name.
   if(mc && mc.lk && !isPlaceholder) return withTime(base);
   // Automatic name wins when we have a confident one.
@@ -2667,14 +2712,14 @@ function _displayRef(raw, mc){
   if(auto) return withTime(auto);
   // No confident automatic name: placeholders fall back to nearest ref, real
   // (unlocked) embedded names are kept.
-  if(isPlaceholder) return withTime(nearWP(mc) || '');
+  if(isPlaceholder) return withTime(_streetRef(mc) ? '' : (nearWP(mc) || ''));
   return withTime(base);
 }
 
 function renderTable() {
   let h='<div class="th"><span>#</span><span>Ubicación / Referencia</span><span style="text-align:right">Hora</span></div>';
   myCarries.forEach((mc,i)=>{
-    const ref=_escapeHtml(getCarryRef(mc))||('Grupo '+mc.grp);
+    const ref=_refHtml(getCarryRef(mc))||('Grupo '+mc.grp);
     const label=_escapeHtml(mc.carryLabel||'');
     h+='<div class="tr" onclick="zoomTo('+i+')"><span class="rn">'+mc.ci+'</span><div><div style="font-weight:600">'+ref+'</div><div class="rs">Cambio #'+mc.num+(label?' · '+label:'')+'</div></div><div class="rt">'+_escapeHtml(mc.time)+'</div></div>';
   });
@@ -2935,7 +2980,7 @@ function renderSpectatorView(){
   for(var i=0;i<changes.length;i++){
     var ch=changes[i];
     var cls=ch.num<eff?'done':(ch.num===eff?'current':'pending');
-    var ref=_escapeHtml(getCarryRef(ch));
+    var ref=_refHtml(getCarryRef(ch));
     h+='<div class="live-carry '+cls+'" onclick="zoomChange('+i+')">';
     // En el círculo el número del cambio; arriba el lugar (lo que la gente
     // busca en la calle) y abajo el grupo.
@@ -2997,7 +3042,7 @@ function renderLiveImpl(){
     ph+='<div class="live-list">';
     for(var pi=0;pi<changes.length;pi++){
       var pch=changes[pi];
-      var prefSafe=_escapeHtml(getCarryRef(pch));
+      var prefSafe=_refHtml(getCarryRef(pch));
       ph+='<div class="live-carry done"><div class="lc-num">'+pch.num+'</div><div class="lc-info"><div class="lc-ref">'+(prefSafe||('Grupo '+pch.grp))+'</div><div class="lc-sub">Grupo '+pch.grp+'</div></div><div class="lc-time">'+_escapeHtml(pch.time||'')+'</div></div>';
     }
     ph+='</div>';
@@ -3127,7 +3172,7 @@ function renderLiveImpl(){
     h+='<div class="live-next-card'+(nextColor?' has-color" style="border-color:'+nextColor:'')+'">';
     h+='<div class="live-next" onclick="zoomTo('+(nextCarry.ci-1)+')">';
     h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Tu próxima cargada · '+nextCarry.ci+' de '+total+'</div><div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div></div>';
-    h+='<div class="ln-ref">'+_escapeHtml(ref)+'</div>';
+    h+='<div class="ln-ref">'+_refHtml(ref)+'</div>';
     if(nextCarry.carryLabel) h+='<div class="ln-carry-label">'+nextCarry.carryLabel+'</div>';
     h+='<div class="ln-time">~'+estTime+'</div>';
     h+='<div class="ln-turn-detail">'+(turnDetail?turnDetail+' · ':'')+'Cambio #'+nextCarry.num+'</div>';
@@ -3163,7 +3208,7 @@ function renderLiveImpl(){
     const passedByGrupo=!mcDone&&effCambio>0&&mc.num<=effCambio;
     const isCurrent=nextCarry&&mc.ci===nextCarry.ci;
     const cls=mcDone?'done':(passedByGrupo?'done':(isCurrent?'current':'pending'));
-    const ref=_escapeHtml(getCarryRef(mc));
+    const ref=_refHtml(getCarryRef(mc));
     const label=_escapeHtml(mc.carryLabel||'');
     const entry=getEntry(mc.ci);
     const realT=entry?_escapeHtml(fmtClock(entry.t)):'';

@@ -371,6 +371,11 @@ body.procession-complete #bannersContainer>.gb+.gb,body.procession-complete #sti
 .lc-num .ui-icon{width:18px;height:18px;stroke-width:2.6}
 .lc-info{flex:1;min-width:0}
 .lc-ref{color:var(--text);font-size:var(--fs-3);font-weight:700;line-height:1.25}
+.ref-st{display:block}
+.ln-ref .ref-long{font-size:var(--fs-5);line-height:1.16;letter-spacing:-.2px}
+.ln-ref .ref-lm{margin-top:5px;font-size:var(--fs-3)}
+.iw-title .ref-long{font-size:18px}
+.ref-lm{display:block;margin-top:2px;color:var(--text-2);font-size:.8em;font-weight:600;letter-spacing:0;line-height:1.25}
 .lc-sub{margin-top:2px;color:var(--text-3);font-size:var(--fs-1);line-height:1.35}
 .lc-time{flex:0 0 auto;max-width:42%;color:var(--accent);font-size:var(--fs-3);font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .live-carry.done{background:none}

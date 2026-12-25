@@ -5,6 +5,30 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-24 — Referencias por calles en cada cambio (y arreglo del mapa fijo del Martes)
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/referencias-por-calles`
+
+**Qué cambié:** pedido explícito de Javier. Las referencias de «casa + color» no le funcionan («hay muchas casas») y pidió que todos los cambios de todas las procesiones lleven una referencia por calles, dejando la anterior entre paréntesis. Vio la lista de los 503 cambios y las capturas en local antes de publicar.
+- `routes-data.js`: tabla nueva `CALLES_REF` al final del archivo. Por día (0 Lunes, 1 Martes, 2 Miércoles, 3 Viernes, 4 Santo Entierro), una fila `[lat, lng, texto]` por cambio, en el orden de la ruta. El texto es la calle por donde va la procesión y con cuál hace esquina («Av. Rafael Campo y 4.ª Calle») o entre cuáles queda, en el orden en que camina («Av. Rafael Campo, entre 4.ª y 6.ª Calle»). Cuando caen varios cambios en la misma cuadra sin otra seña, va por metros («1.ª Calle Ote., 40 m después de la 8.ª Av. Nte.»). Texto vacío = la calle no tiene nombre en el mapa o el punto está dentro del atrio.
+- Los nombres salen de OpenStreetMap (no de Catastro ni del CNR). La tabla se genera fuera del repo, en `Documents\procesion-sonsonate-app\referencias\calles\` (`puntos.js` → `calcular2.js` → `nombrar.js`); la lista para revisar es `referencias\calles-propuesta.html`.
+- `app.js`, tres funciones nuevas (ninguna renombrada ni borrada): `_streetRef(mc)` busca la calle del cambio por su número y la comprueba con la coordenada (si el punto se movió, toma la más cercana a menos de 12 m; si no hay, devuelve vacío y todo queda como antes); `_withStreet(nombre, mc)` arma «calle (referencia)»; `_refHtml(texto)` lo parte en dos renglones para las tarjetas.
+- `_displayRef` pasa por `_withStreet`: «Entre A y B» y «Cerca de A» se cambian por la calle sola; un nombre propio queda entre paréntesis; Salida, Regreso y Cortesías no cambian; la hora oficial del Santo Entierro se conserva. Los avisos y textos planos reciben «calle (referencia)» en una sola línea.
+- En pantalla (`renderLiveImpl`, `renderSpectatorView`, `renderTable`, `openPointInfo`) la calle va arriba en letra fuerte y lo del paréntesis debajo, más pequeño (`.ref-st` / `.ref-lm` en `app.css`; en la tarjeta grande los nombres largos bajan un tamaño con `.ref-long`).
+- **No se tocó la base:** las 216 referencias de `positions/refsGlobal` y los rótulos del mapa quedan igual.
+- **Arreglo aparte, con el visto bueno de Javier:** `restoreMapView` fallaba (`sv.bounds.north`) cuando el encuadre guardado del día no trae `bounds`; es el caso de `config/day1/mapLock` en la base. Pasaba al volver al Martes por segunda vez y cortaba `switchDay` antes de reiniciar los escuchas del día. Ahora, sin `bounds`, fija centro y zoom y no cerca el mapa.
+
+**Verificación:** `node --check` en `app.js` y `routes-data.js`. En local a 390×844 con el emulador, las dos apps: las cinco procesiones muestran la calle en 102/79/128/43/144 cambios (lo esperado), no queda ningún «Entre…» y solo un «Cerca de…» (Santo Entierro 117, calle sin nombre); nada se sale de la pantalla con letra normal ni grande; sin errores de la app en consola; ida y vuelta al Martes cinco veces sin error. No probado en local: la ventanita del mapa (Google Maps no carga en localhost) ni un teléfono real.
+
+**Pendientes / ojo:**
+- Calles sin nombre en el mapa (quedan con la referencia de antes): zona «Rutilio Durán» (Miércoles 102, 104 y 105; Santo Entierro 114, 115 y 117), Lunes 89, Martes 1-2 y Santo Entierro 76. Falta que Javier diga cómo se llaman.
+- En el cruce del centro el mapa trae dos nombres para la misma calle («Calle a San Antonio» y «Calle Obispo Marroquín»); se usó el de la calle por donde pasa la procesión. Falta confirmar cuál usa la gente.
+- «5a Calle Sur» del mapa se puso como «5.ª Av. Sur» (corre como avenida). Falta confirmar.
+- Si se mueve un cambio más de 12 m o se cambia la ruta, ese cambio pierde la calle hasta regenerar `CALLES_REF`.
+- Los nombres largos («Av. Oidor Pedro Ramírez de Quiñónez») ocupan hasta tres renglones.
+
+---
+
 ## 2026-12-24 — Rediseño visual completo: fondo claro, modo oscuro, íconos nuevos
 
 **Agente:** Claude (Claude Code)  **Commit:** `7556a0f`  **Rama:** `claude/rediseno-visual`
