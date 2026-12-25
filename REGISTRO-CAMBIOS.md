@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-24 — Referencias por calles en cada cambio (y arreglo del mapa fijo del Martes)
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/referencias-por-calles`
+**Agente:** Claude (Claude Code)  **Commit:** `0d97f9b`  **Rama:** `claude/referencias-por-calles`
 
 **Qué cambié:** pedido explícito de Javier. Las referencias de «casa + color» no le funcionan («hay muchas casas») y pidió que todos los cambios de todas las procesiones lleven una referencia por calles, dejando la anterior entre paréntesis. Vio la lista de los 503 cambios y las capturas en local antes de publicar.
 - `routes-data.js`: tabla nueva `CALLES_REF` al final del archivo. Por día (0 Lunes, 1 Martes, 2 Miércoles, 3 Viernes, 4 Santo Entierro), una fila `[lat, lng, texto]` por cambio, en el orden de la ruta. El texto es la calle por donde va la procesión y con cuál hace esquina («Av. Rafael Campo y 4.ª Calle») o entre cuáles queda, en el orden en que camina («Av. Rafael Campo, entre 4.ª y 6.ª Calle»). Cuando caen varios cambios en la misma cuadra sin otra seña, va por metros («1.ª Calle Ote., 40 m después de la 8.ª Av. Nte.»). Texto vacío = la calle no tiene nombre en el mapa o el punto está dentro del atrio.
