@@ -5,6 +5,27 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-25 — La distancia de la Virgen les llega a todos los teléfonos
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/distancia-virgen-en-vivo`
+
+**Qué cambié:** Javier preguntó si lo que mueven los encargados llega en vivo. Llega todo menos una cosa: el oyente de `grupoActual/dayN` descarta el dato que trae una hora (`t`) más vieja que la del teléfono, y la distancia de la Virgen, «movidos», su ritmo y la saca de mujeres se escriben sin renovar esa hora (`changeDesfase`, `changeMovidos`, `changeVirgenMn`, `onchange` de `cS`). Como cada teléfono pone su propia hora al calcular el avance (`_deriveLiveTick`), a los que calcularon unos segundos después que el encargado no les llegaba el cambio. Solo `app.js`:
+- `_takeVirgenSettings(d)` (nueva): toma del dato de la base la distancia, «movidos», el ritmo de la Virgen y la saca de mujeres; si algo cambió, actualiza la lista, los letreros y el registro del aviso.
+- En el oyente del avance, cuando el dato se descarta por viejo, se llama a esa función antes de salir. El avance viejo sigue sin usarse.
+- No se cambió la hora que llevan esas escrituras (moverla correría el ancla del avance).
+
+**Verificación:** `node --check app.js`. A 390×844, las dos apps, con dobles (nada se escribió en la base), `guionD.js`: 22 comprobaciones bien. Teléfono en plena procesión con su avance calculado: distancia y «movidos» con hora 4 s más vieja → ahora llegan y el avance viejo no se usa; con hora más nueva y corrección a mano del avance → igual que antes; cargadora: su lista cuenta a la Virgen con la distancia nueva y el aviso se vuelve a registrar una sola vez; cambio de saca de mujeres → la lista se rehace. Repaso `guionC.js`: 56 de 56. **Sin teléfono real.**
+
+**Pendientes / ojo (de la auditoría de encargados del mismo día, sin tocar):**
+- Con el reloj automático apagado, los botones «−/+» del avance parten de `currentGrupoActual`, que no sigue al avance calculado: viendo el cambio 10, «+» manda a todos al cambio 1 (probado en simulación).
+- En la base quedó `config/day0/autoOffset = -9` (y `config/auto/day0/offset`): el Lunes todos los teléfonos irían 9 minutos atrasados. `_deriveCambioFromAnchor` dice que el ajuste es solo del encargado, pero el oyente de `config` se lo pone a todos.
+- Editar el mapa: un toque agrega un cambio y «Eliminar» borra sin preguntar, para todos.
+- `changeDayDate` viendo mujeres recalcula `daySacaMuj` de martes a viernes con la regla de los hombres.
+- El `onchange` de `cS` escribe con `db.ref` directo y se salta el modo ensayo.
+- Punto de regreso si algo sale mal: `ff0e1ce`.
+
+---
+
 ## 2026-12-25 — Cargadoras: su lista y sus avisos con el orden de las mujeres
 
 **Agente:** Claude (Claude Code)  **Commit:** `4600102`  **Rama:** `claude/avisos-cargadoras`

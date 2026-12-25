@@ -5775,6 +5775,30 @@ function stopDayListeners(){
   activeDayRefs=[];
 }
 
+// Ajustes de la Virgen que viajan dentro del avance: distancia detrás de Jesús, «movidos»,
+// su ritmo y el grupo que saca de las mujeres. La base es la única que los manda, así que
+// se toman aunque el avance del mismo dato se descarte por viejo. Devuelve si cambió algo.
+function _takeVirgenSettings(d){
+  if(!d||!liveGrupoData) return false;
+  var cambio=false, ordenMuj=false;
+  try{
+    if(d.desfase!==undefined&&d.desfase!==liveGrupoData.desfase){ liveGrupoData.desfase=d.desfase; virgenDesfase=d.desfase; cambio=true; }
+    if(d.movidos!==undefined&&d.movidos!==liveGrupoData.movidos){ liveGrupoData.movidos=d.movidos; virgenMovidos=d.movidos; cambio=true; }
+    if(d.virgenMn&&d.virgenMn!==liveGrupoData.virgenMn){ liveGrupoData.virgenMn=d.virgenMn; virgenMn=d.virgenMn; cambio=true; }
+    if(d.sacaMuj&&d.sacaMuj!==liveGrupoData.sacaMuj){ liveGrupoData.sacaMuj=d.sacaMuj; daySacaMuj[currentDay]=d.sacaMuj; cambio=true; ordenMuj=true; }
+    if(d.sacaMuj&&+$('cType').value===27&&+$('cS').value!==d.sacaMuj&&document.activeElement!==$('cS')){
+      $('cS').value=d.sacaMuj; cambio=true; ordenMuj=true;
+      try{calc();}catch(e1){_logErr('calc sacaMuj',e1);}
+    }
+    if(!cambio) return false;
+    if(typeof _pushRegKey==='string'&&_pushRegKey){ if(ordenMuj) _pushRegKey='-'; _pushResync(); }
+    try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e2){_logErr("swallow",e2);}
+    try{updateGrupoUI();}catch(e3){_logErr('updateGrupoUI',e3);}
+    try{if(typeof renderLive==='function') renderLive();}catch(e4){_logErr('renderLive',e4);}
+  }catch(e){_logErr('takeVirgenSettings',e);}
+  return cambio;
+}
+
 function startDayListeners(){
   stopDayListeners();
   if(typeof loadGrupoFromStorage==='function') loadGrupoFromStorage();
@@ -5789,7 +5813,12 @@ function startDayListeners(){
     var d=snap.val();
     if(!d) return;
     // Reject snapshots older than what we already have (race-condition guard)
-    if(liveGrupoData && d.t && liveGrupoData.t && d.t < liveGrupoData.t) return;
+    if(liveGrupoData && d.t && liveGrupoData.t && d.t < liveGrupoData.t){
+      // El avance que trae es más viejo que el del teléfono y no se usa, pero los
+      // ajustes de la Virgen sí: los encargados los escriben sin renovar esa hora.
+      _takeVirgenSettings(d);
+      return;
+    }
     // Check for stale auto-completed data: if today and cambio>=tot, reset
     var nowDateGA=localDateStr(new Date());
     if(dayDates[currentDay]===nowDateGA&&d.cambio>0){
