@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-25 — La distancia de la Virgen les llega a todos los teléfonos
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/distancia-virgen-en-vivo`
+**Agente:** Claude (Claude Code)  **Commit:** `c38e1f3`  **Rama:** `claude/distancia-virgen-en-vivo`
 
 **Qué cambié:** Javier preguntó si lo que mueven los encargados llega en vivo. Llega todo menos una cosa: el oyente de `grupoActual/dayN` descarta el dato que trae una hora (`t`) más vieja que la del teléfono, y la distancia de la Virgen, «movidos», su ritmo y la saca de mujeres se escriben sin renovar esa hora (`changeDesfase`, `changeMovidos`, `changeVirgenMn`, `onchange` de `cS`). Como cada teléfono pone su propia hora al calcular el avance (`_deriveLiveTick`), a los que calcularon unos segundos después que el encargado no les llegaba el cambio. Solo `app.js`:
 - `_takeVirgenSettings(d)` (nueva): toma del dato de la base la distancia, «movidos», el ritmo de la Virgen y la saca de mujeres; si algo cambió, actualiza la lista, los letreros y el registro del aviso.
