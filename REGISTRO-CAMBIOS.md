@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-25 — Alertas que quedan marcadas y «Registrar cargada» sin botón grande
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/alertas-marcadas`
+**Agente:** Claude (Claude Code)  **Commit:** `b3bf604`  **Rama:** `claude/alertas-marcadas`
 
 **Qué cambié:** dos pedidos de Javier el mismo día. «Revisa los avisos popup y las alertas; cuando se activa, el menú debe quedar marcado», y sobre «Registrar cargada» preguntó qué lógica tenía y si era práctico; de tres opciones eligió la recomendada. Vio capturas de las dos cosas en la copia de prueba y dio «Dale» a publicarlas.
 - **Alertas (`app.js`, sección de push; `app.css`; los dos `index.html`).**
