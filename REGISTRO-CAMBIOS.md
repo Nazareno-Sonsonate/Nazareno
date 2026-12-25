@@ -5,6 +5,39 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-25 — Alertas que quedan marcadas y «Registrar cargada» sin botón grande
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/alertas-marcadas`
+
+**Qué cambié:** dos pedidos de Javier el mismo día. «Revisa los avisos popup y las alertas; cuando se activa, el menú debe quedar marcado», y sobre «Registrar cargada» preguntó qué lógica tenía y si era práctico; de tres opciones eligió la recomendada. Vio capturas de las dos cosas en la copia de prueba y dio «Dale» a publicarlas.
+- **Alertas (`app.js`, sección de push; `app.css`; los dos `index.html`).**
+  - La falla: al primer toque la app pide el permiso del navegador, pero aceptar no registraba nada y el menú seguía en «Activar notificaciones». Ahora, si la persona acepta, `_pushAuto('aviso')` termina de activar y sale un aviso corto arriba (`_pushNote`, en el recuadro `#pushNotiBanner` que ya existía). Si el permiso ya estaba dado de antes y no había registro, se activa callada al abrir (`_pushAuto('callado')`).
+  - `_alertsOn()` y `_alertsMark()`: el botón «Alertas» de «En vivo» queda marcado (clase `on`, palomita) y la fila «Alertas y avisos» del menú también (`mm-on`, «Activadas para tu grupo»), con los avisos de app cerrada o con la alerta de «mi cargada» encendida. El recuadro de la ventana dice «Alertas activadas · …» (decía «Push activo»).
+  - «Desactivar» se respeta: guarda `pushOff` en el teléfono y no se reactivan solas.
+  - `_pushResync()`: el registro del aviso se refresca al abrir la app (queda para la procesión del día) y cuando la persona cambia de grupo; no escribe de más (`_pushRegKey`).
+  - `getPushToken(modo)` acepta el modo (ventana, aviso corto o callado); `initPush()` ya no se repite; el error deja de salir en inglés.
+- **«Registrar cargada» (`app.js`: `renderLiveImpl`, `markDoneWithTime`, `confirmTimePick`, `resetLive`, `initMap`; `app.css`: `.lc-note`, `.live-next`).**
+  - Fuera el botón grande «Registrar cargada» y «Registrar con otra hora» de la tarjeta principal. Las cargadas se siguen marcando solas con el avance, como ya pasaba.
+  - El día de la procesión, la cargada que ya pasó trae «Anotar hora» (`.lc-note`) para quien quiera guardar su hora real; abre el selector de siempre, ahora como ventana (`dlg-overlay`) y no dentro de la lista, que se redibuja y se lo llevaba.
+  - «Quitar la última hora anotada» y «Borrar las horas anotadas» solo salen si la persona anotó alguna.
+  - `_dropOldCarryTimes()`: lo anotado fuera de la fecha de esa procesión (de un día antes a dos después) se borra solo. Corre en `initMap` cuando las fechas del año ya están puestas (`window._datesReady`). Antes no caducaba: una prueba o lo del año pasado salía como hecho, hasta «¡Completaste todas tus cargadas!» a 87 días.
+- Ninguna función renombrada ni borrada (`markDone` queda definida, sin botón). No se tocó la base de Firebase ni `CACHE_NAME` (no cambió ninguna imagen).
+
+**Verificación:** `node --check app.js`. A 390×844, las dos apps, claro, oscuro y letra grande, con estos archivos servidos sobre el sitio publicado (Edge sin ventana), sin errores y sin nada fuera de pantalla:
+- Alertas, con dobles de prueba (no se escribió en la base ni se pidió un registro real): se marca al aceptar el permiso; menú y ventana marcados; cambiar de grupo actualiza el registro una sola vez; «Desactivar» se respeta al reabrir; permiso dado de antes activa callado; marcado desde que abre; la alerta de «mi cargada» también marca; ventanas de pregunta, bloqueadas y falla.
+- Registrar: hoy no sale ningún botón; cinco registros del año pasado se borran solos; registros del 22-mar-2027 se conservan; simulando el día con el avance en el cambio 30, las dos que pasaron quedan marcadas con «Anotar hora» (78×44), la ventana no manda al mapa y anotar, quitar y borrar funcionan.
+- Repaso del mapa: «Ver en el mapa» y la pestaña «Mapa» siguen bien en las dos apps.
+- **No probado en un teléfono real, ni con un aviso de verdad llegando, ni en una procesión.**
+
+**Pendientes / ojo:**
+- El registro del aviso lleva el día: queda para la procesión del día en que se abre la app. Quien no la abra ese día no recibe aviso con la app cerrada.
+- Para cargadoras, `updatePushToken` calcula con la saca de hombres (`daySaca`) y no con `daySacaMuj`: martes, viernes y Santo Entierro pueden avisar a destiempo. Sin tocar.
+- Los avisos con la app cerrada siguen dependiendo de que un encargado escriba el avance.
+- Código sin uso que no se tocó: `triggerAlert`/`alertBanner`, `watchGrpCfg`, `markDone`, estilos `.live-register-*` y `.time-picker`.
+- Punto de regreso si algo sale mal: `e2538f3`.
+
+---
+
 ## 2026-12-25 — Siete mejoras, fotos livianas, mapa que carga al tocarlo y urna sin recuadro negro
 
 **Agente:** Claude (Claude Code)  **Commit:** `f80d968`  **Rama:** `claude/mejoras-en-vivo`

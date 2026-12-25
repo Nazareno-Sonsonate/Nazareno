@@ -1553,6 +1553,9 @@ function initMap(_stubBoot) {
     var _haveY=(dayDates&&dayDates[0])?parseInt(dayDates[0].slice(0,4)):0;
     if(_haveY!==_useY){ dayDates=_semanaSantaDayDates(_useY); }
   }catch(e){_logErr('semanaSanta-init',e);}
+  // Con las fechas de este año ya puestas: quitar las horas anotadas en otra fecha.
+  window._datesReady=true;
+  _dropOldCarryTimes();
   readParams();
   // Auto-detect today's day, constrained to the current mode so a public
   // viewer locked into SE mode never switches to a procession day, and
@@ -2278,6 +2281,8 @@ function calc() {
   const tot=positions.length;
   // Keep shared user prefs updated
   if(isShared) localStorage.setItem(isSEMode?'sharedUserSE':'sharedUser',JSON.stringify({t:c.t,g:c.g,color:c.color}));
+  // Alertas activadas: si la persona cambió de grupo, que el aviso siga a su grupo nuevo.
+  if(typeof _pushRegKey==='string'&&_pushRegKey) _pushResync();
 
   changes=positions.map((p,i)=>{
     const num=i+1;
@@ -2940,6 +2945,28 @@ function saveCompleted(){
 }
 loadCompleted();
 
+// Solo cuentan las horas anotadas en la fecha de esa procesión (desde un día
+// antes hasta dos días después, por si termina de madrugada). Lo anotado en otra
+// fecha —pruebas, el año pasado— se borra solo. No corre hasta que initMap deja
+// puestas las fechas de este año, para no borrar con fechas viejas.
+function _dropOldCarryTimes(){
+  if(!window._datesReady) return;
+  var cambio=false;
+  try{
+    Object.keys(carryTimes).forEach(function(day){
+      var dt=carryTimes[day];
+      if(!dt||typeof dt!=='object'){ delete carryTimes[day]; cambio=true; return; }
+      var ds=dayDates[+day], d0=ds?new Date(ds+'T00:00:00').getTime():NaN;
+      if(isNaN(d0)) return;
+      Object.keys(dt).forEach(function(ci){
+        var v=dt[ci], t=(v&&typeof v==='object')?v.t:v;
+        if(!(t>=d0-86400000&&t<=d0+2*86400000)){ delete dt[ci]; cambio=true; }
+      });
+    });
+  }catch(e){_logErr('dropOldCarryTimes',e);}
+  if(cambio) saveCompleted();
+}
+
 function getDayTimes(){
   if(!carryTimes[currentDay]) carryTimes[currentDay]={};
   return carryTimes[currentDay];
@@ -2971,10 +2998,13 @@ function markDoneWithTime(ci){
   let mOpts='';
   for(let m=0;m<60;m+=5) mOpts+='<option value="'+m+'">'+String(m).padStart(2,'0')+'</option>';
 
+  // Ventana aparte (no dentro de la lista): la lista se vuelve a dibujar cada
+  // rato y se llevaba el selector a medio escoger.
   const div=document.createElement('div');
   div.id='timePicker';
-  div.className='time-picker';
-  div.innerHTML='<div class="tp-title">¿A qué hora cargaste la #'+ci+'?</div>'
+  div.className='dlg-overlay';
+  div.onclick=function(e){ if(e.target===div) div.remove(); };
+  div.innerHTML='<div class="dlg"><div class="tp-title">¿A qué hora cargaste la #'+ci+'?</div>'
     +'<div class="tp-row">'
     +'<select id="tpH" class="input" aria-label="Hora">'+hOpts+'</select>'
     +'<span>:</span>'
@@ -2984,7 +3014,7 @@ function markDoneWithTime(ci){
     +'<div class="dlg-actions">'
     +'<button class="btn-ghost" onclick="document.getElementById(\'timePicker\').remove()">Cancelar</button>'
     +'<button class="btn-primary" onclick="confirmTimePick('+ci+')">'+seCheck()+'Confirmar</button>'
-    +'</div>';
+    +'</div></div>';
 
   // Pre-select the PROJECTED time of this carry
   const mc=myCarries.find(x=>x.ci===ci);
@@ -3000,11 +3030,7 @@ function markDoneWithTime(ci){
     }
   }
 
-  // Va justo debajo de los botones de registrar, para que se vea sin bajar
-  // por la lista (antes buscaba un botón que ya no existe y caía al final).
-  const btn=panel.querySelector('.live-register-actions');
-  if(btn) btn.parentNode.insertBefore(div, btn.nextSibling);
-  else panel.appendChild(div);
+  document.body.appendChild(div);
 }
 
 function confirmTimePick(ci){
@@ -3017,6 +3043,7 @@ function confirmTimePick(ci){
   const recordedAt = _resolveTimeOfDay(h, m, 'past');
   getDayTimes()[String(ci)]={t:recordedAt.getTime(),manual:true};
   saveCompleted();
+  const tp=document.getElementById('timePicker'); if(tp) tp.remove();
   renderLive();
   calc();
 }
@@ -3038,7 +3065,7 @@ function undoLast(){
 }
 
 async function resetLive(){
-  if(!await customConfirm('¿Reiniciar cargadas de '+dayNames[currentDay]+'?')) return;
+  if(!await customConfirm('¿Borrar las horas que anotaste de '+dayNames[currentDay]+'?')) return;
   carryTimes[currentDay]={};
   saveCompleted();
   renderLive();
@@ -3379,19 +3406,18 @@ function renderLiveImpl(){
     if(realAvg) h+='<div class="ln-rhythm">Ritmo actual: '+realAvg.toFixed(1)+' min por cambio</div>';
     h+='<div class="ln-map-hint"><svg class="ui-icon"><use href="#ui-location"/></svg>Ver en el mapa</div>';
     h+='</div>';
-    // Registrar: botón grande y, debajo, el de otra hora. El selector de hora
-    // (markDoneWithTime) se abre aquí mismo, dentro de la tarjeta.
-    h+='<div class="live-register-actions">';
-    h+='<button class="live-register-main" onclick="markDone('+nextCarry.ci+')">'+seCheck()+'Registrar cargada</button>';
-    h+='<button class="live-register-time" onclick="markDoneWithTime('+nextCarry.ci+')">Registrar con otra hora</button>';
-    h+='</div>';
+    // Ya no lleva el botón grande «Registrar cargada»: las cargadas se marcan
+    // solas cuando la procesión pasa por ahí. Quien quiera anotar su hora real
+    // lo hace en la lista, en la cargada que ya pasó («Anotar hora»).
     h+='</div>';
   }
 
-  // Undo
-  if(done>0){
-    h+='<button class="live-btn live-btn-undo" onclick="undoLast()"><svg class="ui-icon ui-icon-inline"><use href="#ui-undo"/></svg>Deshacer la última</button>';
+  // Quitar la última hora anotada (solo si la persona anotó alguna)
+  if(manualDone>0){
+    h+='<button class="live-btn live-btn-undo" onclick="undoLast()"><svg class="ui-icon ui-icon-inline"><use href="#ui-undo"/></svg>Quitar la última hora anotada</button>';
   }
+  // «Anotar hora» solo se ofrece el día de la procesión (hasta la madrugada).
+  const esHoy=_daysToProcession()===0;
 
   // Carry list
   h+='<div class="live-list">';
@@ -3421,12 +3447,14 @@ function renderLiveImpl(){
     // el lugar y abajo el cambio. La hora, real si ya la registró, va a la derecha.
     h+='<div class="lc-num">'+(cls==='done'?'<svg class="ui-icon"><use href="#ui-check"/></svg>':mc.ci)+'</div>';
     h+='<div class="lc-info"><div class="lc-ref">'+(ref||('Cargada #'+mc.ci))+'</div><div class="lc-sub">Cambio #'+mc.num+(label?' · '+label:'')+'</div></div>';
-    h+='<div class="lc-time"'+timeColor+'>'+estT+'</div>';
+    // La cargada que ya pasó y no tiene hora anotada ofrece anotarla (opción chica).
+    if(passedByGrupo&&esHoy) h+='<button type="button" class="lc-note" onclick="event.stopPropagation();markDoneWithTime('+mc.ci+')">Anotar hora</button>';
+    else h+='<div class="lc-time"'+timeColor+'>'+estT+'</div>';
     h+='</div>';
   });
   h+='</div>';
 
-  h+='<button class="live-reset" onclick="resetLive()">Reiniciar cargadas</button>';
+  if(manualDone>0) h+='<button class="live-reset" onclick="resetLive()">Borrar las horas anotadas</button>';
 
   // Skip the DOM write if nothing changed since the last render
   if(h === _renderLiveLastHTML) return;
@@ -4193,6 +4221,7 @@ var pushSubscribed=false;
 var VAPID_KEY='BCTlwjihU000PcnYjnMlRlbZFgG5bo88aTbk-P9gaYflY_xncobn9b85FiWV1RaEKgUxTUTgtF_vTzbjoP_gAMc';
 
 function initPush(){
+  if(fcmMessaging) return;
   try{
     fcmMessaging=firebase.messaging();
     // Foreground message handler
@@ -4254,20 +4283,89 @@ function requestBrowserPush(){
     }
   });
 }
-function getPushToken(){
+// modo: sin valor = la persona tocó «Activar» (se le confirma con una ventana);
+// 'aviso' = acaba de aceptar el permiso del navegador (se le confirma con el
+// aviso de arriba); 'callado' = ya tenía el permiso dado de antes (solo queda
+// marcado el menú, sin ventanas).
+function getPushToken(modo){
+  var fallo=function(err){
+    console.log('Push token error',err);
+    if(!modo) alert('No se pudieron activar las alertas. Revisá tu señal y probá de nuevo.');
+  };
+  if(!fcmMessaging) initPush();
+  if(!fcmMessaging||!('serviceWorker' in navigator)){
+    if(!modo) alert('Este navegador no permite alertas con la app cerrada. Abrí la app en Chrome o instalala en tu pantalla de inicio.');
+    return;
+  }
   navigator.serviceWorker.ready.then(function(reg){
     return fcmMessaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
   }).then(function(token){
     if(!token) return;
     pushSubscribed=true;
-    try{localStorage.setItem('pushToken',token);}catch(e){_logErr("swallow",e);}
+    try{localStorage.setItem('pushToken',token);localStorage.removeItem('pushOff');}catch(e){_logErr("swallow",e);}
     updatePushToken();
     updatePushUI();
-    alert('¡Notificaciones activadas! Te avisaremos cuando tu grupo esté por cargar.');
-  }).catch(function(err){
-    console.log('Push token error',err);
-    alert('Error: '+err.message);
-  });
+    if(!modo) alert('¡Notificaciones activadas! Te avisaremos cuando tu grupo esté por cargar.');
+    else if(modo==='aviso'){ closePushPreDialog(); _pushNote('Alertas activadas','Te avisaremos cuando tu grupo esté por cargar.'); }
+  }).catch(fallo);
+}
+// Aviso corto arriba de la pantalla (el mismo recuadro de los avisos que llegan
+// con la app abierta); se quita solo.
+function _pushNote(titulo,texto){
+  var n=document.getElementById('pushNotiBanner');
+  if(!n) return;
+  n.innerHTML='<b>'+_escapeHtml(titulo)+'</b><br>'+_escapeHtml(texto);
+  n.style.display='block';
+  setTimeout(function(){n.style.display='none';},5000);
+}
+// El navegador ya tiene el permiso dado pero la app no quedó registrada (pasa al
+// aceptar la ventanita del navegador): termina de activar sola para que el menú
+// quede marcado. No vuelve a activar si la persona tocó «Desactivar».
+function _pushAuto(modo,n){
+  try{
+    if(!('Notification' in window)||Notification.permission!=='granted') return;
+    if(localStorage.getItem('pushToken')||localStorage.getItem('pushOff')==='1') return;
+    // Esperar el recorrido (de ahí salen las cargadas del grupo) y a que la
+    // persona termine de elegir su grupo la primera vez.
+    var sm=document.getElementById('sharedModal');
+    var eligiendo=!!(sm&&sm.style.display&&sm.style.display!=='none');
+    if(!(positions&&positions.length>1)||eligiendo){
+      if((n||0)<40) setTimeout(function(){_pushAuto(modo,(n||0)+1);},2500);
+      return;
+    }
+    getPushToken(modo);
+  }catch(e){_logErr('pushAuto',e);}
+}
+// ¿Hay alguna alerta encendida? (avisos con la app cerrada o la alerta de
+// «mi cargada» con la app abierta)
+function _alertsOn(){
+  var tk=false;
+  try{ tk=!!localStorage.getItem('pushToken'); }catch(e){}
+  return tk||pushSubscribed||(typeof vibrateBeforeN==='number'&&vibrateBeforeN>0);
+}
+// Deja marcado el botón «Alertas» de la pantalla En vivo cuando hay alguna encendida.
+function _alertsMark(){
+  try{
+    var on=_alertsOn();
+    document.querySelectorAll('.lqa-btn[onclick*="openAlerts"]').forEach(function(b){
+      b.classList.toggle('on',on);
+      b.setAttribute('aria-pressed',on?'true':'false');
+      b.setAttribute('aria-label',on?'Alertas activadas':'Alertas');
+    });
+  }catch(e){_logErr('alertsMark',e);}
+}
+// Mantiene al día el registro del aviso: al abrir la app (queda para la
+// procesión de hoy) y cuando la persona cambia de grupo.
+var _pushRegKey='';
+function _pushResync(){
+  try{
+    if(!localStorage.getItem('pushToken')) return;
+    if(!(positions&&positions.length>1)) return;
+    var k=(+document.getElementById('cType').value||21)+'|'+(+document.getElementById('cG').value||5);
+    if(k===_pushRegKey) return;
+    _pushRegKey=k;
+    updatePushToken();
+  }catch(e){_logErr('pushResync',e);}
 }
 function showPermissionHelp(){
   var msg='Las notificaciones están bloqueadas.\n\n';
@@ -4324,9 +4422,11 @@ function updatePushToken(){
     t:Date.now()
   });
   try{localStorage.setItem('pushWatchGrp',watchGrp);localStorage.setItem('pushAlertBefore',alertBefore);}catch(e){_logErr("swallow",e);}
+  _pushRegKey=tipo+'|'+grupo;
 }
 
 function updatePushUI(){
+  _alertsMark();
   var btn=document.getElementById('pushSubBtn');
   if(!btn) return;
   if(pushSubscribed||localStorage.getItem('pushToken')){
@@ -4352,7 +4452,7 @@ function updatePushUI(){
     var savedAb=localStorage.getItem('pushAlertBefore');
     if(abSel&&savedAb) abSel.value=savedAb;
   } else {
-    btn.textContent='Activar notificaciones';
+    btn.innerHTML='<svg class="ui-icon ui-icon-inline"><use href="#ui-bell"/></svg>Activar notificaciones';
     btn.className='btn-tonal';
     btn.onclick=subscribePush;
     var ps2=document.getElementById('pushSettings');
@@ -4372,7 +4472,10 @@ function unsubscribePush(){
     localStorage.removeItem('pushToken');
     localStorage.removeItem('pushWatchGrp');
     localStorage.removeItem('pushAlertBefore');
+    // La persona las apagó: no volver a activarlas solas aunque el permiso siga dado.
+    localStorage.setItem('pushOff','1');
   }catch(e){_logErr("swallow",e);}
+  _pushRegKey='';
   pushSubscribed=false;
   updatePushUI();
   alert('Notificaciones desactivadas');
@@ -4385,7 +4488,15 @@ setTimeout(function(){
   initPush();
   // Check if already subscribed
   if(localStorage.getItem('pushToken')) pushSubscribed=true;
+  _alertsMark();
+  // Con la app ya cargada: si están activadas, refrescar el registro (queda para
+  // la procesión de hoy); si solo está dado el permiso, terminar de activar.
+  setTimeout(function(){
+    try{ if(localStorage.getItem('pushToken')) _pushResync(); else _pushAuto('callado'); }catch(e){_logErr('push al abrir',e);}
+  },4000);
 },2000);
+// El botón «Alertas» sale marcado desde que abre la app.
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',_alertsMark); else _alertsMark();
 
 // ========== LIVE BROADCAST (runs first for everyone) ==========
 _dbref('broadcast').on('value',function(snap){
@@ -4825,6 +4936,7 @@ var vibrateBeforeN=+(localStorage.getItem('vibrateBeforeN')||0);
 function setVibrateN(n){
   vibrateBeforeN=n;
   localStorage.setItem('vibrateBeforeN',n);
+  _alertsMark();
 }
 function populateAlertSelects(){
   // Populate vibrate select
@@ -4897,7 +5009,13 @@ function checkVibrate(cambio){
 }
 // Request notification permission on first interaction
 document.addEventListener('click',function _reqNot(){
-  if('Notification' in window&&Notification.permission==='default') Notification.requestPermission();
+  if('Notification' in window&&Notification.permission==='default'){
+    // Si la persona acepta, las alertas quedan activadas y el menú marcado.
+    try{
+      var p=Notification.requestPermission();
+      if(p&&p.then) p.then(function(perm){ if(perm==='granted') _pushAuto('aviso'); }).catch(function(){});
+    }catch(e){_logErr('permiso de avisos',e);}
+  }
   document.removeEventListener('click',_reqNot);
 },{once:true});
 
@@ -6290,11 +6408,14 @@ function openMainMenu(){
     ov.onclick=function(e){ if(e.target===ov) closeMainMenu(); };
     document.body.appendChild(ov);
   }
-  var row=function(ic,title,desc,fn){
+  // on = la fila queda marcada (algo está activado)
+  var row=function(ic,title,desc,fn,on){
     var iconMarkup=ic.indexOf('ui-')===0?'<svg class="ui-icon"><use href="#'+ic+'"/></svg>':ic;
-    return '<button class="mm-row" onclick="closeMainMenu();'+fn+'"><span class="mm-ic">'+iconMarkup+'</span>'
-      +'<span class="mm-tx"><b>'+title+'</b><small>'+desc+'</small></span><span class="mm-arrow">›</span></button>';
+    return '<button class="mm-row'+(on?' mm-on':'')+'" onclick="closeMainMenu();'+fn+'"><span class="mm-ic">'+iconMarkup+'</span>'
+      +'<span class="mm-tx"><b>'+title+'</b><small>'+desc+'</small></span>'
+      +(on?'<span class="mm-mark"><svg class="ui-icon"><use href="#ui-check"/></svg></span>':'<span class="mm-arrow">›</span>')+'</button>';
   };
+  var alOn=_alertsOn();
   var adminRow = isAdmin
     ? row('ui-logout','Cerrar sesión de editor','Salir del modo administrador','logoutAdmin()')
     : row('ui-key','Acceso administrador','Solo para editores autorizados','loginAsAdmin()');
@@ -6303,7 +6424,7 @@ function openMainMenu(){
     +'<div class="mm-title">MENÚ</div>'
     +row('ui-book','Vía Crucis y oraciones','Estaciones, significado del día, 7 Palabras','openSpiritual()')
     +row('ui-settings','Configuración','Tu grupo, apariencia, tamaño de letra','openCfg()')
-    +row('ui-bell','Alertas y avisos','Notificaciones cuando se acerca tu grupo','openAlerts()')
+    +row('ui-bell','Alertas y avisos',alOn?'Activadas para tu grupo':'Notificaciones cuando se acerca tu grupo','openAlerts()',alOn)
     +row('ui-share','Compartir','Enviar la app por WhatsApp','shareWhatsApp()')
     +adminRow
     +'</div>';
