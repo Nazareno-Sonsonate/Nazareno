@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-26 — Ajuste de administrador «Cantidad de grupos» (hombres y mujeres, por procesión)
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/pausa-y-movidos`
+**Agente:** Claude (Claude Code)  **Commit:** `80d9fb5`  **Rama:** `claude/pausa-y-movidos`
 
 **Qué cambié:** La cantidad de grupos estaba fija en el programa (21 y 27; Santo Entierro 22 y 23) y Javier dice que cada año cambia. Ahora la pone un administrador y les llega a todos.
 
@@ -22,7 +22,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 **Verificación:** `node --check app.js`. A 390×844, con las escrituras a un doble, `guionCantGrupos.js`: 42 comprobaciones bien en Jesús Nazareno y 8 en Santo Entierro (de fábrica 21/27 y 22/23; un visitante no puede cambiarla; el administrador sube las mujeres a 30 y se escribe `config/grupos/jnM`, queda en el registro, cambian letreros, lista de 50 en orden y cuadrícula de 30; un número que no vale no cambia nada y avisa; al llegar 19 y 24 de la base cambian todos y al del grupo que ya no existe se le pide escogerlo; sin dato vuelven las de siempre; en plena procesión pregunta, con «No» no escribe y con «Sí» vuelve a sacar el grupo que va cargando; las cajas miden 48 de alto y nada se sale; en Santo Entierro cambia `seH` sin tocar la del Nazareno y sin morado ni verde). Repasos después del cambio: `guionListaVirgen.js` 45 y 2, `guionG.js` 54, `guionF.js` 69, `guionD.js`, todos sin fallas. Capturas: `cg1-panel-cantidad-grupos.png`, `cg2-grupo-no-existe.png`.
 
 **Pendiente / ojo:**
-- Sin publicar. Va encima de la pausa, los turnos y los cambios de la Virgen (misma rama, sin commit).
+- Publicado el 26-dic-2026 junto con la pausa, los turnos y los cambios de la Virgen (un solo commit).
 - Sin probar: que el cambio de un administrador les llegue a otros teléfonos de verdad (en la prueba la llegada de la base se imitó llamando a `_takeGrupos`), teléfono real y cuenta real de administrador.
 - Si se bajan los grupos y el «Grupo que saca» de algún día queda mayor que la cantidad, la app no avisa: hay que revisar las sacas de cada día.
 - Los avisos con la app cerrada usan la cantidad que el teléfono registró: quien no abra la app después del cambio sigue con la cantidad anterior hasta que la abra.
@@ -32,7 +32,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-26 — Las cargadoras ven los cambios de la Virgen (lista, mapa y tarjeta) cuando ella tiene ruta propia
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/pausa-y-movidos`
+**Agente:** Claude (Claude Code)  **Commit:** `80d9fb5`  **Rama:** `claude/pausa-y-movidos`
 
 **Qué cambié:** El 26-dic se guardó en la base la ruta de la Virgen del Viernes por la mañana (`positions_w/day3`, 50 cambios: 32 iguales al Nazareno y 18 propios, con el «dale» de Javier). Javier vio el mapa y preguntó «¿No lleva cambios?»: la app solo dibujaba la línea azul; la lista y los circulitos salían siempre de los cambios del Nazareno. Pidió prepararlo en copia de prueba. Solo `app.js`. Ninguna función se renombró ni se borró. No se tocó el registro del aviso ni el servidor.
 
@@ -46,7 +46,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 **Verificación:** `node --check app.js`. A 390×844, con la ruta leída de la base real y las escrituras a un doble, `guionListaVirgen.js`: 45 comprobaciones bien en Jesús Nazareno (hombre: 44 cambios, «Cortesías» en el 40 y «Regreso» en el 44; cargadora: 50 cambios, los 32 primeros iguales, del 33 al 50 con calle y referencia, «Regreso» en el 50; con el «Cambio (M)» en 46 puesto solo en la página de prueba: «Cortesías» en su 46, la pausa de 45 min entre el 45 y el 46, el letrero con el grupo de hombres del cambio 40 y la tarjeta de Jesús con su próximo cambio a las 12:36; mapa con 50 circulitos y resaltadas = mis cargadas, también al cambiar de grupo; ventanita de los cambios 46 y 50; tarjeta de la Virgen «Va por: 6.ª Calle Ote. y Av. Flavián Mucci (ELIM)» con Jesús en el 39 y la Virgen 5 atrás; administrador + cargadora: − / + escribe el cambio 35 del Nazareno con total 44, en el editor la lista vuelve a 44 y al salir a 50; Miércoles 129; de vuelta a hombre 44) y 2 en Santo Entierro (sin ruta de mujeres, lista de siempre). Sin errores de consola. Repasos: `guionG.js` 54, `guionF.js` 69 y `guionD.js` sin fallas. Finales de línea sin cambio (CRLF). `CACHE_NAME` sigue en `semana-santa-v119`.
 
 **Pendiente / ojo:**
-- Sin publicar. Va encima de la pausa y los turnos (misma rama, sin commit).
+- Publicado el 26-dic-2026 junto con la pausa, los turnos y la cantidad de grupos (un solo commit).
 - En vivo, la cuenta de la Virgen sigue amarrada a la de Jesús («va N cambios atrás») y la app da la procesión por terminada cuando Jesús asienta: los últimos cambios de la Virgen (el Viernes, del 40 al 50 con 5 de distancia) no se marcan en vivo. Falta decidir cómo llevar la cuenta de ella en ese tramo.
 - Cortesías: Javier (26-dic) dijo que son enfrente de la Alcaldía (Av. Claudia Lars, a la par del parque; es el cambio 40 del Nazareno). El cambio de la Virgen más cercano es el 46 (esquina del parque, a unos 55 m). En la base `config/day3/cortM` sigue en 40: falta ponerlo en 46 (con su «dale», o desde el panel: «Cortesías del Viernes · Cambio (M)») Javier confirmó que ella se queda en la esquina del parque: un solo grupo aguanta las cortesías y cambian justo después (así queda con M=46: el grupo del cambio 45 llega y espera; el 46 entra al terminar). **Ojo:** poner `cortM`=46 en la base solo JUNTO con esta publicación; en la versión publicada hoy la lista de las cargadoras tiene 44 cambios y con 46 se quedarían sin el letrero ni la pausa de cortesías.
 - Cantidad de grupos: está fija en el programa (`getHomCount`/`getMujCount`: 21 y 27; Santo Entierro 22 y 23) y el valor del tipo (`cType` 21/27) hace de identificador y de cantidad a la vez. Simulado en la página de prueba (`guionGrupos.js`, mujeres 30 y 24, hombres 23 y 19): el orden de los grupos, las cargadas, el mapa y las tarjetas en vivo siguen la cantidad nueva; NO la siguen los letreros «21 grupos / 27 grupos», la cuadrícula para escoger grupo al entrar (`showGroupGrid`), la saca automática del día siguiente (`getLastGroup` usa el valor del tipo) y quien tenga guardado un grupo que ya no existe se queda con la lista vacía y sin aviso. Javier dice que cada año cambia: hecho el ajuste de administrador (entrada de arriba).
@@ -60,7 +60,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-25 — Pausa de la procesión y turnos de las cargadoras («cuadra larga / cuadra corta»)
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/pausa-y-movidos`
+**Agente:** Claude (Claude Code)  **Commit:** `80d9fb5`  **Rama:** `claude/pausa-y-movidos`
 
 **Qué cambié:** Javier aprobó el botón de pausa y explicó para qué es «Movidos»: «la Virgen hace cambios raros, a veces una cuadra larga o una cuadra corta, diferente a los cambios del Nazareno». Archivos: `app.js`, `app.css` y `routes-data.js`. Ninguna función se renombró ni se borró.
 
