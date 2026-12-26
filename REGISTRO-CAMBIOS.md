@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-26 — Mapa más fluido: circulitos y puntos de referencia como imagen
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/mapa-fluido`
+**Agente:** Claude (Claude Code)  **Commit:** `c97077c`  **Rama:** `claude/mapa-fluido`
 
 **Qué cambié:** Javier dijo que el mapa se traba al acercarlo y moverlo para ver dónde están los cambios. Cada circulito era un dibujo suelto (`SymbolPath.CIRCLE`) al que Google le hacía un lienzo propio, y su número otra pieza: con el recorrido a la vista el mapa movía de 700 a más de 1,000 piezas en cada gesto. Solo `app.js`; no cambia lo que se ve.
 
@@ -24,7 +24,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 - Repasos sobre el código final: `guionCantGrupos.js` 42 y 8, `guionListaVirgen.js` 45 y 2, `guionG.js` 54, `guionF.js` 69, `guionD.js`, todos sin fallas.
 
 **Pendiente / ojo:**
-- Sin publicar. Sin commit. Regreso: `138826b`.
+- Publicado el 26-dic-2026. Regreso: `138826b`.
 - Sin probar en un teléfono de verdad: la medición es en la PC con el procesador frenado 4 veces.
 - Muy de cerca (18 y 19) mejora menos porque los nombres de las referencias siguen como texto suelto (unas 600 piezas). Meter el nombre en una imagen lo dejaría como los otros acercamientos, pero cambia un poco cómo se dibuja la letra y hay que rehacerla al pasar a modo oscuro: solo si Javier lo pide.
 - `guionListaVirgen.js` falló 2 de 4 veces en la copia de prueba porque la ruta de la Virgen no llegó de la base en esa corrida (el mismo fallo a ratos de conexión anotado antes); mirado directo, la ruta llega a los 3 segundos, y las corridas siguientes pasaron completas (también en vivo).
