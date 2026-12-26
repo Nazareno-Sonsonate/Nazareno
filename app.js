@@ -1629,25 +1629,14 @@ function _createMap(){
     styles:_mapStyles()
   });
   infoWin = new google.maps.InfoWindow();
-  // Marker visibility during gestures: while the user is actively zooming
-  // (or panning fast), keep the markers off the canvas so Google Maps only
-  // has the basemap to repaint. The 'idle' event fires once the camera
-  // settles; we render the markers in their final positions then.
+  // Los circulitos son imágenes que Google pinta todas juntas (ver _circImg), así
+  // que se quedan en el mapa mientras se acerca o se aleja; antes se quitaban todos
+  // y volvían al soltar. Cuando el mapa queda quieto ('idle') se acomodan al
+  // acercamiento nuevo.
   let zoomTimer=null;
-  let _gestureActive=false;
-  gmap.addListener('zoom_changed',function(){
-    if(_gestureActive) return;
-    _gestureActive=true;
-    if(allMarkers && allMarkers.length){
-      for(var i=0;i<allMarkers.length;i++){
-        if(allMarkers[i].getMap()) allMarkers[i].setMap(null);
-      }
-    }
-  });
   gmap.addListener('idle',function(){
     clearTimeout(zoomTimer);
     zoomTimer=setTimeout(function(){
-      _gestureActive=false;
       renderMarkers();
     },120);
   });
@@ -2531,6 +2520,21 @@ var _wpSig='';
 var REF_DOT_ZOOM = 17;
 var REF_LABEL_ZOOM = 18;
 var _wpZoomHooked = false;
+// El punto gris que ven todos: una misma imagen para todos los puntos (ver _circImg).
+function _refIcon(){ return _circImg({r:5,fill:'#374151',op:.95,stroke:'#fff',sw:2}); }
+// El nombre de la referencia va en una pieza aparte, sin dibujo: una imagen vacía con
+// el nombre 17 px debajo del lugar (donde siempre). Si el nombre fuera en la misma
+// pieza que el punto, Google sacaría ese punto de la pintura común y quedaría encima
+// de los circulitos, tapándoles el número.
+var _refVacioC=null;
+function _refSinPunto(){
+  if(window._gmapsStubbed) return {url:''};
+  if(!_refVacioC){
+    var c=document.createElement('canvas'); c.width=1; c.height=1;
+    _refVacioC={url:c.toDataURL('image/png'),scaledSize:new google.maps.Size(1,1),anchor:new google.maps.Point(0,0),labelOrigin:new google.maps.Point(0,17)};
+  }
+  return _refVacioC;
+}
 function renderWPmarkers() {
   if(window._mapsGap) return;
   var em=(dragMode&&editMode)?1:0;
@@ -2581,16 +2585,19 @@ function renderWPmarkers() {
       // cambios) y, de cerca, el nombre debajo. No se puede arrastrar.
       mkOpts={
         position:{lat:wp.lat,lng:wp.lng}, map:gmap,
-        icon:{path:google.maps.SymbolPath.CIRCLE,scale:5,
-          fillColor:'#374151',fillOpacity:.95,strokeColor:'#fff',strokeWeight:2,
-          labelOrigin:new google.maps.Point(0,3.4)},
-        title:wp.n||'Referencia', zIndex:30, draggable:false
+        icon:_refIcon(),
+        // optimized: que Google lo pinte junto con los circulitos (y debajo de ellos).
+        title:wp.n||'Referencia', zIndex:30, draggable:false, optimized:true
       };
       // El mismo lugar puede estar anotado dos veces muy cerca (una por cada
       // procesión); se rotula solo una vez para que los nombres no se encimen.
       if(pubLevel===2&&wp.n&&!labeled.some(function(o){return o.n===wp.n&&_distToRouteM(wp,[o])<60;})){
         labeled.push(wp);
-        mkOpts.label={text:String(wp.n),className:'ref-label',color:'#1d1522',fontSize:'13px',fontWeight:'700'};
+        wpMarkers.push(new google.maps.Marker({
+          position:{lat:wp.lat,lng:wp.lng}, map:gmap, icon:_refSinPunto(),
+          label:{text:String(wp.n),className:'ref-label',color:'#1d1522',fontSize:'13px',fontWeight:'700'},
+          zIndex:30, clickable:false, draggable:false
+        }));
       }
     }
     const mk=new google.maps.Marker(mkOpts);
@@ -2844,6 +2851,30 @@ function copyToClip(txt){
 }
 
 // ========== MARKERS ==========
+// Cada circulito del mapa es una imagen ya dibujada, con el número adentro. Como
+// dibujo suelto (y el número como otra pieza) Google le hacía un lienzo propio a
+// cada uno: con todo el recorrido a la vista el mapa movía más de 800 piezas en
+// cada gesto y se trababa. Las imágenes iguales se dibujan una sola vez.
+var _circCache={};
+function _circLado(o){ return Math.ceil(o.r+o.sw/2+1)*2; } // lado de la imagen, en px de pantalla
+function _circImg(o){
+  // Con el mapa de relleno (antes de bajar el de Google) no hay nada que dibujar ni que guardar.
+  if(window._gmapsStubbed) return {url:''};
+  var k=[o.r,o.fill,o.op,o.stroke,o.sw,o.txt||'',o.tc||'',o.fs||0].join('|');
+  if(_circCache[k]) return _circCache[k];
+  var t=_circLado(o);
+  var esc=Math.min(3,Math.max(2,Math.ceil(window.devicePixelRatio||1))); // nítida en pantallas densas
+  var c=document.createElement('canvas'); c.width=t*esc; c.height=t*esc;
+  var x=c.getContext('2d'); x.scale(esc,esc);
+  x.beginPath(); x.arc(t/2,t/2,o.r,0,Math.PI*2);
+  x.globalAlpha=o.op; x.fillStyle=o.fill; x.fill();
+  x.globalAlpha=1; x.lineWidth=o.sw; x.strokeStyle=o.stroke; x.stroke();
+  if(o.txt){
+    x.fillStyle=o.tc; x.font='bold '+o.fs+'px Roboto, Arial, sans-serif';
+    x.textAlign='center'; x.textBaseline='middle'; x.fillText(o.txt,t/2,t/2+0.5);
+  }
+  return _circCache[k]={url:c.toDataURL('image/png'),scaledSize:new google.maps.Size(t,t),anchor:new google.maps.Point(t/2,t/2)};
+}
 function renderMarkers() {
   if(window._mapsGap) return;
   const zoom=gmap?gmap.getZoom():15;
@@ -2881,12 +2912,14 @@ function renderMarkers() {
   window._marcRehacer=false;
 
   // Helper: build the icon descriptor for a marker given its state and zoom.
-  function _iconFor(m, fc, labeled){
-    if(labeled){
-      return {path:google.maps.SymbolPath.CIRCLE,scale:m?14:10,fillColor:fc,fillOpacity:m?1:.85,strokeColor:m?'#fff':'#1a1a2e',strokeWeight:m?2:1.5};
+  // grp: número que va adentro (solo si labeled). big: tamaño para arrastrar (edición).
+  function _iconFor(m, fc, labeled, grp, big){
+    if(labeled||big){
+      return _circImg({r:big?(m?20:14):(m?14:10),fill:fc,op:m?1:.85,stroke:m?'#fff':'#1a1a2e',sw:m?2:1.5,
+        txt:labeled?String(grp):'',tc:m?'#111':'#fff',fs:m?13:11});
     }
     // Compact dots for the unlabeled (zoom <16) view
-    return {path:google.maps.SymbolPath.CIRCLE,scale:m?9:6,fillColor:fc,fillOpacity:m?1:.7,strokeColor:m?'#fff':'#1a1a2e',strokeWeight:m?1.5:0.8};
+    return _circImg({r:m?9:6,fill:fc,op:m?1:.7,stroke:m?'#fff':'#1a1a2e',sw:m?1.5:0.8});
   }
 
   // First time: create all markers (without labels — we apply them below
@@ -2898,11 +2931,13 @@ function renderMarkers() {
       if(m){var mc2=myCarries.find(function(x){return x.num===ch.num});if(mc2&&mc2.colorHex) fc=mc2.colorHex;}
       var mk=new google.maps.Marker({
         position:{lat:ch.lat,lng:ch.lng},map:null,
-        icon:_iconFor(m, fc, showLabels),
-        zIndex:m?3000:100, draggable:false,
+        icon:_iconFor(m, fc, showLabels, ch.grp),
+        // +ci: donde el recorrido pasa dos veces por la misma esquina queda arriba,
+        // siempre, el cambio más nuevo (pintados juntos, el orden ya no sale solo).
+        zIndex:(m?3000:100)+ci, draggable:false,
         optimized:true, clickable:true
       });
-      mk._isMine=m;mk._ci=ci;mk._ch=ch;mk._fc=fc;
+      mk._isMine=m;mk._ci=ci;mk._ch=ch;mk._fc=fc;mk._labeled=showLabels;
       // Click handler
       (function(mk2,ch2,ci2,m2){
         mk2.addListener('click',function(){
@@ -2934,16 +2969,11 @@ function renderMarkers() {
     if(!showGroupsLayer) visible=false;
     if(!mk._isMine&&!showOthers) visible=false;
     if(paddedBounds&&!paddedBounds.contains(mk.getPosition())) visible=false;
-    // Toggle label/icon only when the zoom mode actually changes — avoids
-    // the per-marker repaint cost of setLabel/setIcon during pan.
+    // Change the image only when the zoom mode actually changes — avoids
+    // the per-marker repaint cost of setIcon during pan.
     if(mk._labeled !== showLabels){
       mk._labeled = showLabels;
-      if(showLabels){
-        mk.setLabel({text:String(mk._ch.grp),color:mk._isMine?'#111':'#fff',fontWeight:'bold',fontSize:mk._isMine?'13px':'11px'});
-      } else {
-        mk.setLabel(null);
-      }
-      mk.setIcon(_iconFor(mk._isMine, mk._fc, showLabels));
+      mk.setIcon(_iconFor(mk._isMine, mk._fc, showLabels, mk._ch.grp));
     }
     // Avoid redundant setMap calls — they trigger unnecessary repaints.
     var current = mk.getMap();
@@ -2952,10 +2982,10 @@ function renderMarkers() {
     // Update draggable for edit mode
     if(dragMode&&editMode&&mk.getDraggable()!==true){
       mk.setDraggable(true);
-      mk.setIcon({path:google.maps.SymbolPath.CIRCLE,scale:mk._isMine?20:14,fillColor:mk._fc,fillOpacity:mk._isMine?1:.85,strokeColor:mk._isMine?'#fff':'#1a1a2e',strokeWeight:mk._isMine?2:1.5});
+      mk.setIcon(_iconFor(mk._isMine, mk._fc, showLabels, mk._ch.grp, true));
     } else if(!dragMode&&mk.getDraggable()===true){
       mk.setDraggable(false);
-      mk.setIcon(_iconFor(mk._isMine, mk._fc, showLabels));
+      mk.setIcon(_iconFor(mk._isMine, mk._fc, showLabels, mk._ch.grp));
     }
   }
 }

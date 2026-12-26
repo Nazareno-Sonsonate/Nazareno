@@ -5,6 +5,33 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-26 — Mapa más fluido: circulitos y puntos de referencia como imagen
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/mapa-fluido`
+
+**Qué cambié:** Javier dijo que el mapa se traba al acercarlo y moverlo para ver dónde están los cambios. Cada circulito era un dibujo suelto (`SymbolPath.CIRCLE`) al que Google le hacía un lienzo propio, y su número otra pieza: con el recorrido a la vista el mapa movía de 700 a más de 1,000 piezas en cada gesto. Solo `app.js`; no cambia lo que se ve.
+
+- `_circImg(o)` (nueva, con `_circLado`): dibuja una vez cada circulito distinto (tamaño, color, borde y número adentro) y lo guarda (`_circCache`). Con el mapa de relleno (`window._gmapsStubbed`) no dibuja ni guarda nada: si guardaba, las medidas eran del mapa de relleno y el de Google las rechazaba.
+- `renderMarkers`: `_iconFor(m, fc, labeled, grp, big)` devuelve esa imagen; ya no se usa `setLabel`. Mismos tamaños y colores (mío 14 de radio, otros 10; puntos 9 y 6; para arrastrar 20 y 14). `zIndex` pasa a `(m?3000:100)+ci`: donde el recorrido pasa dos veces por la misma esquina queda arriba, siempre, el cambio más nuevo (pintados juntos, el orden ya no salía solo).
+- `_createMap`: se quitó el oyente de `zoom_changed` que sacaba todos los circulitos del mapa al acercar o alejar (volvían al soltar). Queda el de `idle`, que los acomoda al acercamiento nuevo. El recorte de los que quedan fuera de la pantalla sigue igual (medido sin él: no cambia nada).
+- `renderWPmarkers` (vista de todos): el punto gris es una sola imagen (`_refIcon`) con `optimized:true`, para que se pinte con los circulitos y debajo de ellos. De cerca (acercamiento 18+) el nombre va en una pieza aparte sin dibujo (`_refSinPunto`, 17 px debajo, sin toque): si iba en la misma pieza, Google sacaba el punto de la pintura común y quedaba encima de los circulitos tapando el número. La vista del editor (referencias de colores, arrastrables) no se tocó; tampoco `renderMarkersW`.
+
+**Verificación:** `node --check app.js`, finales de línea parejos. A 390×844:
+- Fluidez (`guionFluidez.js`): toques de dedos mandados uno por uno, procesador 4 veces más lento, cuadros por segundo y trabas de más de un cuarto de segundo. Santo Entierro (147 cambios), publicada → copia de prueba: pellizcar entre 16 y 17, 6-7 → 39-41 cuadros por segundo y 26 → 1 trabas; arrastrar a 16, 28-31 → 56 y 1-4 → 0; arrastrar a 17, 23-24 → 54-55 y 5-8 → 0; muy de cerca (18 y 19), 27-28 → 43-44 y 7-10 → 1 (dos corridas de «antes», tres de «después»). Miércoles del Nazareno (129 cambios): 15 → 46, 48 → 55, 36 → 56, 32 → 45; trabas 16, 0, 5, 6 → 1, 0, 0, 0.
+- Piezas del mapa (`guionMapaVista.js`): Santo Entierro 707 → 308 a 16 y 1,053 → 304 a 17; Viernes 461 → 287 y 813 → 279. A 18 baja poco (1,108 → 889; 808 → 652) porque los nombres de las referencias siguen siendo texto suelto.
+- `guionMapaFluido.js`: 30 comprobaciones bien en Santo Entierro, en el Viernes con cargadora (lista de la Virgen) y en el Miércoles (cada circulito lleva el número de su grupo; los míos son los de mi grupo; tamaños de siempre; al acercar se quedan; a 17 salen las referencias sin nombre y a 18 con nombre, cada nombre debajo de su punto; «Solo mis cargadas» y «Ver otros grupos»; tocar un circulito abre su ficha; de lejos solo los míos; el administrador los arrastra en grande y vuelven a su tamaño; Santo Entierro sin morado ni verde; nada se sale de la pantalla).
+- Capturas de antes y después a 16, 17 y 18 en las dos apps (`caps\mf-antes-*.png`, `mf-despues2-*.png`, `mf-despues-se-17-orden.png`): se ven iguales.
+- Repasos sobre el código final: `guionCantGrupos.js` 42 y 8, `guionListaVirgen.js` 45 y 2, `guionG.js` 54, `guionF.js` 69, `guionD.js`, todos sin fallas.
+
+**Pendiente / ojo:**
+- Sin publicar. Sin commit. Regreso: `138826b`.
+- Sin probar en un teléfono de verdad: la medición es en la PC con el procesador frenado 4 veces.
+- Muy de cerca (18 y 19) mejora menos porque los nombres de las referencias siguen como texto suelto (unas 600 piezas). Meter el nombre en una imagen lo dejaría como los otros acercamientos, pero cambia un poco cómo se dibuja la letra y hay que rehacerla al pasar a modo oscuro: solo si Javier lo pide.
+- `guionListaVirgen.js` falló 2 de 4 veces en la copia de prueba porque la ruta de la Virgen no llegó de la base en esa corrida (el mismo fallo a ratos de conexión anotado antes); mirado directo, la ruta llega a los 3 segundos, y las corridas siguientes pasaron completas (también en vivo).
+- Arnés de pruebas (`cdp-prueba.js`): opciones nuevas `LENTO=4` (procesador más lento) y `CON_VENTANA=1`; `T.send`; Edge de prueba sin extensiones; y al terminar cierra todos los procesos de su navegador (antes se quedaban abiertos y se juntaban: una medición con 135 abiertos dio 1 cuadro por segundo).
+
+---
+
 ## 2026-12-26 — Ajuste de administrador «Cantidad de grupos» (hombres y mujeres, por procesión)
 
 **Agente:** Claude (Claude Code)  **Commit:** `80d9fb5`  **Rama:** `claude/pausa-y-movidos`
