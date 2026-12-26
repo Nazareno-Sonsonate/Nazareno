@@ -616,6 +616,7 @@ select.input option{background:#fff;color:#111}
 #cfgAntesResumen .adm-note{margin-bottom:8px}
 .adm-cap{margin:14px 0 6px;color:var(--text-2);font-size:var(--fs-2);font-weight:700;text-align:center}
 .adm-row{display:flex;gap:8px;margin-bottom:6px;align-items:center;justify-content:center}
+.adm-warn.adm-pausa{font-weight:800;margin:6px 0 8px}
 .adm-row .adm-val-big{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 6px}
 .adm-row.adm-wrap{flex-wrap:wrap}
 .adm-row.adm-wrap .adm-btn{flex:1 1 40%}

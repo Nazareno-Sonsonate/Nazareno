@@ -5,6 +5,93 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-26 — Ajuste de administrador «Cantidad de grupos» (hombres y mujeres, por procesión)
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/pausa-y-movidos`
+
+**Qué cambié:** La cantidad de grupos estaba fija en el programa (21 y 27; Santo Entierro 22 y 23) y Javier dice que cada año cambia. Ahora la pone un administrador y les llega a todos.
+
+- `app.js`: `getHomCount()` / `getMujCount()` leen `gruposCfg` (lo que trae la base en `config/grupos`: `jnH`, `jnM`, `seH`, `seM`); sin dato valen las de siempre (`GRUPOS_DEF`). Solo se aceptan enteros de 2 a 60 (`_nGruposOk`). Lo último recibido se recuerda en el teléfono (`localStorage.gruposCfg`).
+- Oyente de `config/grupos` puesto una sola vez al arrancar (`window._gruposRef`, en `initMap`); `_takeGrupos(d)` toma lo que llega y, si cambió, `_alCambiarGrupos()` rehace letreros, lista, mapa, lo que está en vivo y el registro del aviso.
+- `changeGroupCount(cual,val)` (nueva, la llaman las dos cajas del panel): solo administradores; cambia la cantidad de la procesión que se está viendo (Nazareno o Santo Entierro), la escribe en `config/grupos/<clave>`, la anota en el registro de administradores y, si es la de hombres y la procesión va en camino, vuelve a sacar el grupo que va cargando (`grupoActual`). En plena procesión pregunta antes.
+- Letreros: `_pintaCantGrupos()` cambia solo el número en el selector «Cargadores de», en las tarjetas de entrada («N grupos») y en las cajas del panel. Los textos que traían el número escrito (tarjetas y opciones del Santo Entierro, opciones al cambiar de día) ahora lo toman de `_nGrupos()`.
+- `showGroupGrid`: la cuadrícula para escoger grupo tiene tantos botones como grupos hay. `getLastGroup` y la saca automática del día siguiente usan `_cantGruposTipo()` (da lo mismo que antes con las cantidades de siempre).
+- `renderLiveImpl`: a quien le quedó guardado un grupo mayor que la cantidad se le pide escogerlo («Elegí tu grupo para ver tus cargadas») con el botón «Cambiar mi grupo» (`openCfg()`), y se quita el renglón viejo de su grupo. Javier pidió que ese aviso no hable de años ni de cuántos grupos hay.
+- `jesus-nazareno/index.html` y `santo-entierro/index.html`: en «Administrador · Antes de salir», debajo de «Grupo que saca / Minutos por cambio», las cajas «Grupos de hombres» y «Grupos de mujeres» con su explicación.
+
+**Verificación:** `node --check app.js`. A 390×844, con las escrituras a un doble, `guionCantGrupos.js`: 42 comprobaciones bien en Jesús Nazareno y 8 en Santo Entierro (de fábrica 21/27 y 22/23; un visitante no puede cambiarla; el administrador sube las mujeres a 30 y se escribe `config/grupos/jnM`, queda en el registro, cambian letreros, lista de 50 en orden y cuadrícula de 30; un número que no vale no cambia nada y avisa; al llegar 19 y 24 de la base cambian todos y al del grupo que ya no existe se le pide escogerlo; sin dato vuelven las de siempre; en plena procesión pregunta, con «No» no escribe y con «Sí» vuelve a sacar el grupo que va cargando; las cajas miden 48 de alto y nada se sale; en Santo Entierro cambia `seH` sin tocar la del Nazareno y sin morado ni verde). Repasos después del cambio: `guionListaVirgen.js` 45 y 2, `guionG.js` 54, `guionF.js` 69, `guionD.js`, todos sin fallas. Capturas: `cg1-panel-cantidad-grupos.png`, `cg2-grupo-no-existe.png`.
+
+**Pendiente / ojo:**
+- Sin publicar. Va encima de la pausa, los turnos y los cambios de la Virgen (misma rama, sin commit).
+- Sin probar: que el cambio de un administrador les llegue a otros teléfonos de verdad (en la prueba la llegada de la base se imitó llamando a `_takeGrupos`), teléfono real y cuenta real de administrador.
+- Si se bajan los grupos y el «Grupo que saca» de algún día queda mayor que la cantidad, la app no avisa: hay que revisar las sacas de cada día.
+- Los avisos con la app cerrada usan la cantidad que el teléfono registró: quien no abra la app después del cambio sigue con la cantidad anterior hasta que la abra.
+- El arnés de pruebas ganó la opción `HORA=12:45` (la página cree que es esa hora de hoy).
+
+---
+
+## 2026-12-26 — Las cargadoras ven los cambios de la Virgen (lista, mapa y tarjeta) cuando ella tiene ruta propia
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/pausa-y-movidos`
+
+**Qué cambié:** El 26-dic se guardó en la base la ruta de la Virgen del Viernes por la mañana (`positions_w/day3`, 50 cambios: 32 iguales al Nazareno y 18 propios, con el «dale» de Javier). Javier vio el mapa y preguntó «¿No lleva cambios?»: la app solo dibujaba la línea azul; la lista y los circulitos salían siempre de los cambios del Nazareno. Pidió prepararlo en copia de prueba. Solo `app.js`. Ninguna función se renombró ni se borró. No se tocó el registro del aviso ni el servidor.
+
+- `_rutaLista(c)`: la lista (`changes`) de las cargadoras sale de `positionsW` cuando ese día hay ruta de mujeres (2 puntos o más); para los demás, y siempre dentro del editor del mapa, sigue saliendo de `positions`. `calc()` usa esa ruta para los cambios, el total, los kilómetros y la hora de llegada.
+- Cada cambio de esa lista lleva `w:true`. `autoCarryName`: el «Regreso» de la Virgen es su último cambio y sus «Cortesías» son las del «Cambio (M)» del panel (`VIER_CORTESIAS_CHANGE_M`, `config/day3/cortM`); en el letrero de cortesías el grupo es el de los hombres en el cambio del Nazareno (antes se calculaba con el cambio de mujeres), y en la tarjeta de Jesús el «Próximo cambio» sale de su horario cuando la lista en pantalla es la de la Virgen. `getCortesiasChange()`: si el «Cambio (M)» es mayor que los cambios del Nazareno y la ruta de la Virgen no está en pantalla, valen las cortesías del Nazareno. `_streetRef`: en el tramo propio de la Virgen, si la tabla de calles de ese día no tiene el punto, se toma de la tabla de otro día que pase por ahí (a menos de 12 m).
+- Mapa: los circulitos se hacen con esa lista y `openPointInfo` toma el punto de la misma ruta. Los circulitos se rehacen cuando cambia la lista (`window._marcRehacer`) y también cuando cambia el grupo, el tipo, la saca o los turnos corridos (`window._marcFirma`): antes se quedaban con el grupo y el «mi cargada» de cuando se crearon.
+- Tarjeta de la Virgen (`updateBanners`): «Va por» y su total salen de su ruta (`_whereNow(n,R)`).
+- Oyente de `positions_w`: al llegar, cambiar o vaciarse la ruta se rehace la lista de las cargadoras. `toggleEdit`: al entrar o salir del editor se rehace la lista.
+- `_nomCambioJ(n)`: el nombre del cambio de Jesús que escriben los administradores (`advanceGrupo`, `setGrupoManual`, reloj automático, GPS, continuar la pausa) sale siempre de `positions`, no de la lista en pantalla; el total de − / + y de «escribir el cambio» es el de Jesús.
+
+**Verificación:** `node --check app.js`. A 390×844, con la ruta leída de la base real y las escrituras a un doble, `guionListaVirgen.js`: 45 comprobaciones bien en Jesús Nazareno (hombre: 44 cambios, «Cortesías» en el 40 y «Regreso» en el 44; cargadora: 50 cambios, los 32 primeros iguales, del 33 al 50 con calle y referencia, «Regreso» en el 50; con el «Cambio (M)» en 46 puesto solo en la página de prueba: «Cortesías» en su 46, la pausa de 45 min entre el 45 y el 46, el letrero con el grupo de hombres del cambio 40 y la tarjeta de Jesús con su próximo cambio a las 12:36; mapa con 50 circulitos y resaltadas = mis cargadas, también al cambiar de grupo; ventanita de los cambios 46 y 50; tarjeta de la Virgen «Va por: 6.ª Calle Ote. y Av. Flavián Mucci (ELIM)» con Jesús en el 39 y la Virgen 5 atrás; administrador + cargadora: − / + escribe el cambio 35 del Nazareno con total 44, en el editor la lista vuelve a 44 y al salir a 50; Miércoles 129; de vuelta a hombre 44) y 2 en Santo Entierro (sin ruta de mujeres, lista de siempre). Sin errores de consola. Repasos: `guionG.js` 54, `guionF.js` 69 y `guionD.js` sin fallas. Finales de línea sin cambio (CRLF). `CACHE_NAME` sigue en `semana-santa-v119`.
+
+**Pendiente / ojo:**
+- Sin publicar. Va encima de la pausa y los turnos (misma rama, sin commit).
+- En vivo, la cuenta de la Virgen sigue amarrada a la de Jesús («va N cambios atrás») y la app da la procesión por terminada cuando Jesús asienta: los últimos cambios de la Virgen (el Viernes, del 40 al 50 con 5 de distancia) no se marcan en vivo. Falta decidir cómo llevar la cuenta de ella en ese tramo.
+- Cortesías: Javier (26-dic) dijo que son enfrente de la Alcaldía (Av. Claudia Lars, a la par del parque; es el cambio 40 del Nazareno). El cambio de la Virgen más cercano es el 46 (esquina del parque, a unos 55 m). En la base `config/day3/cortM` sigue en 40: falta ponerlo en 46 (con su «dale», o desde el panel: «Cortesías del Viernes · Cambio (M)») Javier confirmó que ella se queda en la esquina del parque: un solo grupo aguanta las cortesías y cambian justo después (así queda con M=46: el grupo del cambio 45 llega y espera; el 46 entra al terminar). **Ojo:** poner `cortM`=46 en la base solo JUNTO con esta publicación; en la versión publicada hoy la lista de las cargadoras tiene 44 cambios y con 46 se quedarían sin el letrero ni la pausa de cortesías.
+- Cantidad de grupos: está fija en el programa (`getHomCount`/`getMujCount`: 21 y 27; Santo Entierro 22 y 23) y el valor del tipo (`cType` 21/27) hace de identificador y de cantidad a la vez. Simulado en la página de prueba (`guionGrupos.js`, mujeres 30 y 24, hombres 23 y 19): el orden de los grupos, las cargadas, el mapa y las tarjetas en vivo siguen la cantidad nueva; NO la siguen los letreros «21 grupos / 27 grupos», la cuadrícula para escoger grupo al entrar (`showGroupGrid`), la saca automática del día siguiente (`getLastGroup` usa el valor del tipo) y quien tenga guardado un grupo que ya no existe se queda con la lista vacía y sin aviso. Javier dice que cada año cambia: hecho el ajuste de administrador (entrada de arriba).
+- **Antes de publicar, revisar:** el repaso `guionF.js` (reloj y panel de administradores, 69 comprobaciones) el 26-dic después del mediodía falló a ratos en esta copia (2 corridas buenas de 9; cada vez fallan comprobaciones distintas del reloj, con la pantalla en 0) y pasó 3 de 3 contra la app publicada. No es por el ajuste de las cortesías (quitándolo falla igual). Solo falló entre las 12:35 y la 1:00 p. m.: después de esa hora pasó 9 de 9. Descartado con pruebas: el ajuste de las cortesías, la hora del día (con `HORA=12:45` pasa) y que la base conteste tarde lo de la pausa (contestándola 3 s tarde pasa). Queda como sospecha la conexión con la base en ese rato (en una corrida de esa hora tampoco llegó `positions_w`). Si vuelve a fallar, anotar la hora y repetir contra la app publicada.
+- Las horas de la lista de ella usan los minutos por cambio del Nazareno: como hace 6 cambios más antes del encuentro, la lista la pone ahí unos 54 min después que él.
+- El registro del aviso (`updatePushToken`) y el servidor siguen contando los 44 cambios de Jesús: las cargadas de ella en los cambios 45 a 50 no tienen aviso con la app cerrada.
+- Para los demás (hombres, espectadores) el tramo propio de la Virgen sigue viéndose solo como línea azul.
+- Sin probar: teléfono real y cuenta real de administrador.
+
+---
+
+## 2026-12-25 — Pausa de la procesión y turnos de las cargadoras («cuadra larga / cuadra corta»)
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/pausa-y-movidos`
+
+**Qué cambié:** Javier aprobó el botón de pausa y explicó para qué es «Movidos»: «la Virgen hace cambios raros, a veces una cuadra larga o una cuadra corta, diferente a los cambios del Nazareno». Archivos: `app.js`, `app.css` y `routes-data.js`. Ninguna función se renombró ni se borró.
+
+*Pausa*
+- `pausarProcesion()` (pregunta antes) y `continuarProcesion()`, con sus botones en el panel del administrador. La pausa vive en `config/pausa/dayN` `{desde,t}` (ruta propia, para que el `syncConfig()` de otro administrador no la pise) y la oyen todos los teléfonos.
+- Cómo funciona: mientras dura, la «hora de la procesión» (`_tiempoProc()`) se queda quieta en el momento de la pausa, la misma para todos. La usan `_deriveCambioFromAnchor`, el reloj automático, − / +, escribir el cambio, el contador «Este grupo lleva» y la estimación de la próxima cargada. Nadie avanza y `autoTimeStep` no escribe.
+- Al continuar, en este orden: se escribe el avance con el mismo cambio y su hora corrida lo que duró la pausa (lleva la marca `rea`, que el oyente acepta aunque esa hora sea más vieja que la del teléfono); el ajuste del reloj se calcula de cero para que el reloj quede justo en ese cambio (la procesión queda «N min atrasada», lo que duró la pausa); y al final se quita la pausa.
+- Letreros «EN PAUSA» y «Procesión en pausa»; en el panel, aviso grande y «▶ Continuar la procesión».
+- `_pausaVigente()`: no cuenta una pausa anterior a la salida ni una de más de 12 horas (olvidada).
+- Recién abierta la app, el reloj automático espera hasta 8 s a saber si hay pausa (`_pausaSabida`): un administrador que entra en plena pausa no adelanta a todos.
+- El avance que calcula cada teléfono lleva la marca `der:1`. Si un teléfono con el reloj adelantado ya había pasado solo al cambio siguiente, la pausa lo devuelve; un cambio marcado por un administrador se respeta.
+- `isDayPast` (`routes-data.js`): la procesión de hoy no se da por terminada mientras esté en pausa o el avance marcado no llegue al final. Antes, 30 minutos después de la hora programada de llegada la app decía «asentó» aunque la procesión fuera atrasada.
+
+*Turnos de las cargadoras (antes «Movidos»)*
+- En el panel: «Turnos de las cargadoras», con «Cuadra larga» (+1: un grupo cargó dos cambios seguidos, los turnos se atrasan uno) y «Cuadra corta» (−1: entraron dos grupos en un mismo cambio), y el estado en palabras («Van 1 turno atrasadas»).
+- Ahora sí mueve todo: `_virgenMov()` y `_grupoMujEn(c,saca)` corren el orden de las mujeres en la lista (`calc()`), el letrero de la Virgen usa el mismo orden y el registro del aviso se rehace (`updatePushToken`, `_pushResync`). `getCarryRef` ya no corre la referencia por su cuenta (lo hacía con el signo al revés).
+- `changeMovidos` guarda siempre (también antes de salir), rehace la lista y anota en el registro. A las cargadoras les llega por el oyente del avance, también cuando el dato que lo trae es más viejo que el suyo (`_takeVirgenSettings`).
+- El registro del aviso guarda además `mov`, `saca`, `nGrp` y `tot`, para que el servidor pueda rehacer las cargadas con la app cerrada.
+
+**Verificación:** `node --check` en `app.js` y `routes-data.js`. A 390×844, las dos apps, modo administrador con dobles (nada se escribió en la base), `guionG.js`: 54 comprobaciones bien (pausar con «No» y con «Sí», letreros, panel, tiempo detenido con y sin cambio marcado, continuar con lo que ya llevaba el cambio, orden de las escrituras, reloj automático, administrador que abre la app en plena pausa, − / + en la pausa, contador del grupo, teléfono con el reloj adelantado, pausa vieja, procesión atrasada; cuadra larga y corta en la lista, el letrero, el aviso y a otra cargadora; hombres sin cambio). Repasos: `guionF.js` 69, `guionD.js` 22, `guionC.js` 56 de 56 y `guionVivo.js` sin errores. Finales de línea sin cambio. `CACHE_NAME` sigue en `semana-santa-v119`.
+
+**Pendientes / ojo:**
+- Servidor (`procesion-sonsonate-app/functions/avisos.js`, fuera de este repo): preparado y probado (`node herramientas/probar-avisos.js`, 39 bien), SIN desplegar. Respeta la pausa (`config/pausa/dayN`) y rehace las cargadas de las cargadoras con la distancia y los turnos que hay en la base (`cargadasDe`). Mientras no se despliegue, durante una pausa el servidor sigue contando y puede mandar avisos adelantados a quien tiene la app cerrada.
+- Los turnos corridos son un solo número para toda la procesión: en la lista también se corren las cargadas que ya pasaron (no afecta los avisos).
+- Con «Seguir el GPS del anda» en «Sí», si el GPS marca un cambio nuevo durante la pausa, ese cambio se toma.
+- Las horas de la lista siguen siendo las programadas; el atraso se ve en la estimación de la próxima cargada, no en cada renglón.
+- Sin probar: cuenta real de administrador, teléfono real y dos administradores a la vez.
+- Punto de regreso si algo sale mal: `17b9bd3`.
+
+---
+
 ## 2026-12-25 — Administradores: panel simple y un solo horario para el avance
 
 **Agente:** Claude (Claude Code)  **Commit:** `ecf3372`  **Rama:** `claude/encargados-simple`

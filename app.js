@@ -331,8 +331,8 @@ function readParams(){
           // Mismo marcado que santo-entierro/index.html (los estilos van en app.css).
           step1El.innerHTML='<div class="sm-brand">Santo Entierro</div><div class="sm-day" id="sharedDayLabel"></div><div class="sm-q">¿Qué cargás?</div>'
             +'<div class="shared-type-grid">'
-            +'<button type="button" class="shared-type-card" onclick="pickType(21)"><img src="'+_asset('se-entierro-v2.webp')+'" alt="Urna del Santo Entierro"><div class="stc-name">Cargador</div><div class="stc-sub">22 grupos</div></button>'
-            +'<button type="button" class="shared-type-card" onclick="pickType(27)"><img src="'+_asset('se-virgen-v2.webp')+'" alt="Virgen Dolorosa"><div class="stc-name">Cargadora</div><div class="stc-sub">23 grupos</div></button>'
+            +'<button type="button" class="shared-type-card" onclick="pickType(21)"><img src="'+_asset('se-entierro-v2.webp')+'" alt="Urna del Santo Entierro"><div class="stc-name">Cargador</div><div class="stc-sub">'+_nGrupos('seH')+' grupos</div></button>'
+            +'<button type="button" class="shared-type-card" onclick="pickType(27)"><img src="'+_asset('se-virgen-v2.webp')+'" alt="Virgen Dolorosa"><div class="stc-name">Cargadora</div><div class="stc-sub">'+_nGrupos('seM')+' grupos</div></button>'
             +'</div>'
             +'<div class="sm-alt" id="btnSpectatorWrap"><button id="btnSpectator" class="btn-ghost" onclick="pickSpectator()"><svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Solo quiero seguir la procesión</button><div class="hint">Modo espectador · sin grupo</div></div>';
         }
@@ -349,8 +349,8 @@ function readParams(){
     document.body.classList.add('se-mode');
     var opts=$('cType').options;
     for(var oi=0;oi<opts.length;oi++){
-      if(opts[oi].value==='21') opts[oi].textContent='Hombres (22 grupos)';
-      if(opts[oi].value==='27') opts[oi].textContent='Mujeres (23 grupos)';
+      if(opts[oi].value==='21') opts[oi].textContent='Hombres ('+_nGrupos('seH')+' grupos)';
+      if(opts[oi].value==='27') opts[oi].textContent='Mujeres ('+_nGrupos('seM')+' grupos)';
     }
     var ds2=document.getElementById('daySelector');
     if(ds2) ds2.value=4;
@@ -412,8 +412,8 @@ function pickColor(c){
 function showGroupGrid(t){
   $('step3').style.display='block';
   const colores=['🟡','🔴','🔵'];
-  var gridCount=isSEMode?(t===27?23:22):t;
-  $('step3label').textContent=isSEMode?(t===27?'23 grupos · Virgen Dolorosa':'22 grupos · Santo Entierro'):t===27?'Cargadora '+colores[sharedPickedColor]+' · '+t+' grupos':t+' grupos';
+  var gridCount=(t===27)?getMujCount():getHomCount();
+  $('step3label').textContent=isSEMode?(t===27?gridCount+' grupos · Virgen Dolorosa':gridCount+' grupos · Santo Entierro'):t===27?'Cargadora '+colores[sharedPickedColor]+' · '+gridCount+' grupos':gridCount+' grupos';
   let h='';
   for(let i=1;i<=gridCount;i++){
     // .last resalta el grupo que la persona eligió la vez anterior.
@@ -773,12 +773,81 @@ function _logErr(label, err){
   }catch(_){/* localStorage unavailable in private mode */}
 }
 function cfg() {
-  var mujGrupos=isSEMode?23:27;
+  var mujGrupos=getMujCount();
   var st=getStartTime();
   return {g:+$('cG').value||5, t:+$('cType').value||21, s:+$('cS').value||19, h:st.h, hm:st.m, mn:+$('cMn').value||6, color:+($('cColor')?$('cColor').value:0), mujG:mujGrupos};
 }
-function getMujCount(){return isSEMode?23:27;}
-function getHomCount(){return isSEMode?22:21;}
+// ===== Cantidad de grupos =====
+// Cada año puede cambiar. La pone un administrador («Grupos de hombres / de mujeres») y les llega
+// a todos por la base (config/grupos: jnH, jnM = Jesús Nazareno; seH, seM = Santo Entierro).
+// Sin dato en la base valen las de siempre.
+var GRUPOS_DEF={jnH:21,jnM:27,seH:22,seM:23};
+var gruposCfg={};
+try{ var _gLS=JSON.parse(localStorage.getItem('gruposCfg')||'null'); if(_gLS&&typeof _gLS==='object') gruposCfg=_gLS; }catch(e){ gruposCfg={}; }
+function _nGruposOk(v){ v=+v; return (v>=2&&v<=60&&v===Math.floor(v))?v:0; }
+function _nGrupos(k){ return _nGruposOk(gruposCfg[k])||GRUPOS_DEF[k]; }
+function getMujCount(){return _nGrupos(isSEMode?'seM':'jnM');}
+function getHomCount(){return _nGrupos(isSEMode?'seH':'jnH');}
+// Para encadenar la saca de un día con el anterior (días del Nazareno): la cantidad del tipo que se ve.
+function _cantGruposTipo(){ return _nGrupos((+$('cType').value===27)?'jnM':'jnH'); }
+// Pone la cantidad en los letreros: solo se cambia el número, la frase queda como está.
+function _pintaCantGrupos(){
+  try{
+    var nH=getHomCount(), nM=getMujCount();
+    var sel=$('cType');
+    if(sel) for(var i=0;i<sel.options.length;i++){ var o=sel.options[i]; o.textContent=o.textContent.replace(/\d+/,(o.value==='27')?nM:nH); }
+    document.querySelectorAll('.shared-type-card').forEach(function(b){
+      var s=b.querySelector('.stc-sub'); if(!s) return;
+      s.textContent=s.textContent.replace(/\d+/,/pickType\(27\)/.test(b.getAttribute('onclick')||'')?nM:nH);
+    });
+    if($('cNH')&&document.activeElement!==$('cNH')) $('cNH').value=nH;
+    if($('cNM')&&document.activeElement!==$('cNM')) $('cNM').value=nM;
+  }catch(e){_logErr('pintaCantGrupos',e);}
+}
+// La cantidad cambió: se rehacen la lista, el mapa y lo que está en vivo.
+function _alCambiarGrupos(){
+  _pintaCantGrupos();
+  try{ calc(); }catch(e){_logErr('grupos calc',e);}
+  try{ if(typeof updateGrupoUI==='function') updateGrupoUI(); }catch(e){_logErr('grupos ui',e);}
+  try{ if(typeof renderLive==='function') renderLive(); }catch(e){_logErr('grupos live',e);}
+  // El aviso con la app cerrada se calcula con la cantidad de grupos: se vuelve a registrar.
+  try{ if(typeof updatePushToken==='function') updatePushToken(); }catch(e){_logErr('grupos aviso',e);}
+}
+// Llega de la base la cantidad de grupos (o nada: valen las de siempre).
+function _takeGrupos(d){
+  var claves=['jnH','jnM','seH','seM'];
+  var antes=claves.map(function(k){return _nGrupos(k);}).join(',');
+  var n={}; claves.forEach(function(k){ var v=_nGruposOk(d&&d[k]); if(v) n[k]=v; });
+  gruposCfg=n;
+  try{ localStorage.setItem('gruposCfg',JSON.stringify(n)); }catch(e){_logErr("swallow",e);}
+  if(claves.map(function(k){return _nGrupos(k);}).join(',')!==antes) _alCambiarGrupos(); else _pintaCantGrupos();
+}
+// El administrador cambia cuántos grupos hay este año (cual: 'h' hombres, 'm' mujeres) en la
+// procesión que está viendo. Les cambia a todos.
+async function changeGroupCount(cual,val){
+  if(isShared){ _pintaCantGrupos(); return; }
+  var k=(isSEMode?'se':'jn')+(cual==='m'?'M':'H');
+  var n=_nGruposOk(val), antes=_nGrupos(k);
+  if(!n){ _pintaCantGrupos(); customAlert('La cantidad de grupos va de 2 a 60.'); return; }
+  if(n===antes){ _pintaCantGrupos(); return; }
+  // En plena procesión les cambia el orden a todos: se pregunta antes.
+  if(_procesionEnCurso()){
+    var okG=false;
+    try{ okG=await customConfirm('La procesión ya va en camino.\n\n¿Cambiar la cantidad de grupos? El orden de las cargadas les cambia a todos.'); }catch(eG){_logErr('confirmGrupos',eG);}
+    if(!okG){ _pintaCantGrupos(); return; }
+  }
+  gruposCfg[k]=n;
+  if(!_isolated()){ try{ localStorage.setItem('gruposCfg',JSON.stringify(gruposCfg)); }catch(e){_logErr("swallow",e);} }
+  _dbref('config/grupos/'+k).set(n);
+  // El grupo de hombres que va cargando se guarda con el avance: se vuelve a sacar con la cantidad nueva.
+  if(cual!=='m'&&liveGrupoData&&liveGrupoData.cambio>0){
+    liveGrupoData.grp=(((daySaca[currentDay]||defaultSacaH[currentDay])-1+liveGrupoData.cambio-1)%getHomCount())+1;
+    saveAll();
+    _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
+  }
+  _logAdmin('Grupos de '+(cual==='m'?'mujeres':'hombres')+': '+antes+' → '+n);
+  _alCambiarGrupos();
+}
 // Default sacas: [lun, mar, mie, vie] per type
 const defaultSacaH = [19, 17, 13, 16, 5]; // hombres 21 grupos
 const defaultSacaM = [19, 27, 13, 22, 6]; // mujeres 27 grupos
@@ -837,7 +906,7 @@ async function updateStartTime(){
         currentGrupoActual=expectedCambio;
         var sacaH=daySaca[currentDay]||16;
         var grp=((sacaH-1+expectedCambio-1)%getHomCount())+1;
-        var nombre=(expectedCambio<=changes.length&&changes[expectedCambio-1])?changes[expectedCambio-1].n||'':'';
+        var nombre=_nomCambioJ(expectedCambio);
         // Set timestamp to the calculated time for this cambio (not Date.now)
         var correctTs=departMs+_minDeCambio(expectedCambio,mn)*60000;
         liveGrupoData={cambio:expectedCambio,grp:grp,nombre:nombre,tot:positions.length,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:correctTs,autoSet:true};
@@ -1212,6 +1281,15 @@ function updateAdminLiveControls(){
   h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Cambio siguiente">+</button>';
   h+='</div>';
   h+='<div class="adm-sub">'+quien+' · tocá el número para escribirlo</div>';
+  // Pausa
+  if(_enPausa()){
+    var minP=Math.max(0,Math.floor((Date.now()-window._pausaDesde)/60000));
+    h+='<div class="adm-warn adm-pausa">⏸ PROCESIÓN EN PAUSA'+(minP>0?' · hace '+minP+' min':'')+'. Todos los teléfonos están detenidos en este cambio.</div>';
+    h+='<div class="adm-row"><button onclick="continuarProcesion()" class="adm-btn plus adm-wide">▶ Continuar la procesión</button></div>';
+  } else if(_procesionEnCurso()&&!(tot&&cam>=tot)){
+    h+='<div class="adm-row"><button onclick="pausarProcesion()" class="adm-btn adm-wide">⏸ Pausar la procesión</button></div>';
+    h+='<div class="adm-sub">Para cuando se detiene un rato (lluvia, un problema). Al continuar sigue donde quedó.</div>';
+  }
   // Reloj automático
   var run=!!window._autoTimeRunning, rem=!!window._autoRemote;
   h+='<div class="adm-row adm-par">';
@@ -1221,7 +1299,8 @@ function updateAdminLiveControls(){
   if(run){
     h+='<div class="adm-sub">'+(rem?'Lo lleva el teléfono de otro administrador. ':'Este teléfono lleva el reloj y mueve el anda en el mapa. ')+'Si la procesión se atrasa o se adelanta, corregilo aquí:</div>';
     var _off=+window._autoTimeOffset||0;
-    var est=_off===0?'a la hora':(_off<0?((-_off)+' min atrasada'):(_off+' min adelantada'));
+    var _offR=Math.round(_off);
+    var est=_offR===0?'a la hora':(_offR<0?((-_offR)+' min atrasada'):(_offR+' min adelantada'));
     h+='<div class="adm-cap">La procesión va '+est+'</div>';
     h+='<div class="adm-row adm-wrap">';
     h+='<button onclick="adjustAutoTime(-5);updateAdminLiveControls()" class="adm-btn sm">Atrasar 5 min</button>';
@@ -1251,15 +1330,16 @@ function updateAdminLiveControls(){
   h+='<span class="adm-val">'+vd+'</span><span class="adm-unit">'+(vd===1?'cambio':'cambios')+'</span>';
   h+='<button onclick="changeDesfase(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Un cambio más">+</button>';
   h+='</div>';
-  // «Movidos» ya no se ofrece (solo cambiaba un letrero). Si quedó puesto, se deja volver a cero.
-  if(virgenMovidos){
-    h+='<div class="adm-cap">Grupos de la Virgen corridos</div>';
-    h+='<div class="adm-row">';
-    h+='<button onclick="changeMovidos(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
-    h+='<span class="adm-val">'+(virgenMovidos>0?'+':'')+virgenMovidos+'</span>';
-    h+='<button onclick="changeMovidos(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
-    h+='</div>';
-  }
+  // Turnos de las cargadoras: la Virgen no siempre cambia donde cambia Jesús.
+  var mv=+virgenMovidos||0;
+  var mvTxt=mv===0?'Van según la lista':('Van '+Math.abs(mv)+(Math.abs(mv)===1?' turno ':' turnos ')+(mv>0?'atrasadas':'adelantadas'));
+  h+='<div class="adm-cap">Turnos de las cargadoras</div>';
+  h+='<div class="adm-sub"><b>'+mvTxt+'</b></div>';
+  h+='<div class="adm-row adm-wrap">';
+  h+='<button onclick="changeMovidos(1);updateAdminLiveControls()" class="adm-btn sm">Cuadra larga</button>';
+  h+='<button onclick="changeMovidos(-1);updateAdminLiveControls()" class="adm-btn sm">Cuadra corta</button>';
+  h+='</div>';
+  h+='<div class="adm-sub">Cuadra larga: un grupo cargó dos cambios seguidos. Cuadra corta: entraron dos grupos en un mismo cambio. La lista y los avisos de ellas se corren solos.</div>';
   // Ritmo propio de la Virgen: solo cuando ella lleva su propia ruta
   if(positionsW.length>=2){
     var vMnDisplay=virgenMn||+$('cMn').value||6;
@@ -1631,8 +1711,8 @@ function initMap(_stubBoot) {
     document.body.classList.add('se-mode');
     var optsInit=$('cType').options;
     for(var oii=0;oii<optsInit.length;oii++){
-      if(optsInit[oii].value==='21') optsInit[oii].textContent='Hombres (22 grupos)';
-      if(optsInit[oii].value==='27') optsInit[oii].textContent='Mujeres (23 grupos)';
+      if(optsInit[oii].value==='21') optsInit[oii].textContent='Hombres ('+_nGrupos('seH')+' grupos)';
+      if(optsInit[oii].value==='27') optsInit[oii].textContent='Mujeres ('+_nGrupos('seM')+' grupos)';
     }
   }
   $('cS').value = (+$('cType').value===27)?daySacaMuj[currentDay]:daySaca[currentDay];
@@ -1675,6 +1755,12 @@ function initMap(_stubBoot) {
       if(todayD>=0&&todayD!==currentDay) switchDay(todayD);
     });
   }
+  // Cantidad de grupos de este año: la misma para todos los días de cada procesión.
+  if(!window._gruposRef){
+    window._gruposRef=_dbref('config/grupos');
+    window._gruposRef.on('value',function(snap){ if(_isolated()) return; _takeGrupos(snap.val()); });
+  }
+  _pintaCantGrupos();
   // Ensure grupo actual displays after everything loads
   if(typeof updateGrupoUI==='function') setTimeout(updateGrupoUI,500);
   // Auto-start if today is procession day and near departure (editor only)
@@ -1685,7 +1771,7 @@ function initMap(_stubBoot) {
 function getLastGroup(day){
   // Calculate which group "enters" (last change) for a given day
   const s=daySaca[day]||19;
-  const t=+$('cType').value||21;
+  const t=_cantGruposTipo();
   const pts=day===0?LUN_PTS:day===1?MART_PTS:day===2?MIER_PTS:day===3?VIER_PTS:day===4?SE_PTS:[];
   const tot=pts.length;
   if(tot===0) return s;
@@ -1714,7 +1800,7 @@ function switchDay(d) {
   if(d>0 && !daySacaManual[d]){
     const prevDay=d-1;
     const lastGrp=getLastGroup(prevDay);
-    const t=+$('cType').value||21;
+    const t=_cantGruposTipo();
     daySaca[d]=((lastGrp)%t)+1;
   }
 
@@ -1737,17 +1823,18 @@ function switchDay(d) {
     // Update group count labels
     var opts=$('cType').options;
     for(var oi=0;oi<opts.length;oi++){
-      if(opts[oi].value==='21') opts[oi].textContent='Hombres (22 grupos)';
-      if(opts[oi].value==='27') opts[oi].textContent='Mujeres (23 grupos)';
+      if(opts[oi].value==='21') opts[oi].textContent='Hombres ('+_nGrupos('seH')+' grupos)';
+      if(opts[oi].value==='27') opts[oi].textContent='Mujeres ('+_nGrupos('seM')+' grupos)';
     }
   } else {
     document.body.classList.remove('se-mode');
     var opts2=$('cType').options;
     for(var oi2=0;oi2<opts2.length;oi2++){
-      if(opts2[oi2].value==='21') opts2[oi2].textContent='Hombres (21 grupos)';
-      if(opts2[oi2].value==='27') opts2[oi2].textContent='Mujeres (27 grupos)';
+      if(opts2[oi2].value==='21') opts2[oi2].textContent='Hombres ('+_nGrupos('jnH')+' grupos)';
+      if(opts2[oi2].value==='27') opts2[oi2].textContent='Mujeres ('+_nGrupos('jnM')+' grupos)';
     }
   }
+  _pintaCantGrupos();
 
   // Restore config for this day
   var isM=(+$('cType').value===27);
@@ -2302,6 +2389,9 @@ var VIER_CORTESIAS_MIN = 45;    // 45 min pause (11:30-12:15)
 
 function getCortesiasChange(){
   var isMuj=(+$('cType').value===27);
+  // El «Cambio (M)» puede ser de la ruta propia de la Virgen (más cambios que Jesús). Si esa ruta
+  // no está en pantalla y ese cambio no existe en la lista, valen las cortesías del Nazareno.
+  if(isMuj&&!_listaEsMuj&&positions.length>0&&VIER_CORTESIAS_CHANGE_M>positions.length) return VIER_CORTESIAS_CHANGE;
   return isMuj?VIER_CORTESIAS_CHANGE_M:VIER_CORTESIAS_CHANGE;
 }
 const VIER_LAST_EXTRA = 0.10;     // last change 10% longer
@@ -2323,23 +2413,45 @@ function calcTime(num, tot, c) {
   return departMin + elapsed;
 }
 
+// Lista de cambios que ve la persona. Es la del Nazareno, salvo para las cargadoras cuando la
+// Virgen tiene ruta propia ese día (positionsW, «Ruta mujeres»): ellas ven los cambios de la
+// Virgen. En el editor del mapa siempre es la del Nazareno (ahí se mueven esos puntos).
+var _listaEsMuj=false;
+function _rutaLista(c){
+  if(c&&c.t===27&&positionsW&&positionsW.length>=2&&!editMode&&!editingWomen) return positionsW;
+  return positions;
+}
+// Nombre del cambio n de Jesús (1, 2, …), aunque la lista en pantalla sea la de la Virgen.
+function _nomCambioJ(n){
+  var p=(n>0&&positions&&positions[n-1])?positions[n-1]:null;
+  return p?(p.n||''):'';
+}
 function calc() {
   const c=cfg();
-  const tot=positions.length;
+  const ruta=_rutaLista(c);
+  const tot=ruta.length;
+  // Al pasar de una lista a la otra, los puntos del mapa se vuelven a hacer.
+  if((ruta!==positions)!==_listaEsMuj){ _listaEsMuj=(ruta!==positions); window._marcRehacer=true; }
   // Keep shared user prefs updated
   if(isShared) localStorage.setItem(isSEMode?'sharedUserSE':'sharedUser',JSON.stringify({t:c.t,g:c.g,color:c.color}));
   // Alertas activadas: si la persona cambió de grupo, que el aviso siga a su grupo nuevo.
   if(typeof _pushRegKey==='string'&&_pushRegKey) _pushResync();
 
-  changes=positions.map((p,i)=>{
+  changes=ruta.map((p,i)=>{
     const num=i+1;
     const grupoCnt=(c.t===27)?getMujCount():getHomCount();
-    const grp=((c.s-1+i)%grupoCnt)+1;
+    const grp=(c.t===27)?_grupoMujEn(num,c.s):((c.s-1+i)%grupoCnt)+1;
     const timeMin=calcTime(num, tot, c);
+    // w = cambio de la ruta propia de la Virgen.
+    const esW=(ruta!==positions);
     const isCortesia=(currentDay===3 && num===getCortesiasChange());
-    return {num,grp,time:fmt(timeMin),lat:p.lat,lng:p.lng,n:p.n||'',lk:!!p.lk,mine:grp===c.g,cortesia:isCortesia};
+    return {num,grp,time:fmt(timeMin),lat:p.lat,lng:p.lng,n:p.n||'',lk:!!p.lk,mine:grp===c.g,cortesia:isCortesia,w:esW};
   });
   myCarries=changes.filter(ch=>ch.mine);
+  // Los puntos del mapa guardan el grupo y «es mi cargada» de cuando se crearon: si eso cambió
+  // (otro grupo, otro tipo, otra saca, turnos corridos), se vuelven a hacer.
+  var _firmaM=changes.map(function(ch){return ch.grp+(ch.mine?'*':'');}).join(',')+'|'+(c.t===27?c.color:'');
+  if(_firmaM!==window._marcFirma){ window._marcFirma=_firmaM; window._marcRehacer=true; }
   const isMujeres=c.t===27;
   const colores=['🟡','🔴','🔵'];
   const colorNames=['Amarillo','Rojo','Azul'];
@@ -2359,7 +2471,7 @@ function calc() {
   });
 
   let totalM=0;
-  for(let i=1;i<positions.length;i++) totalM+=hd(positions[i-1],positions[i]);
+  for(let i=1;i<ruta.length;i++) totalM+=hd(ruta[i-1],ruta[i]);
   const km=(totalM/1000).toFixed(2);
 
   // Estimated end time - use real average if available
@@ -2381,7 +2493,7 @@ function calc() {
   }
   // Last group that enters
   const lastGrpCnt=(c.t===27)?getMujCount():getHomCount();
-  const lastGrp=((c.s-1+tot-1)%lastGrpCnt)+1;
+  const lastGrp=(c.t===27)?_grupoMujEn(tot,c.s):((c.s-1+tot-1)%lastGrpCnt)+1;
 
   let extra=currentDay===3?' · ✝️ Cortesías ~11:30-12:00':'';
   // Fecha como se dice aquí («22 de marzo»). Las líneas largas (espectador y
@@ -2669,9 +2781,10 @@ async function editHora(ci){
 // Open a point's info window. Used by the marker click and by the ◀/▶ buttons,
 // so in edit mode you can step through points without closing/reopening each.
 function openPointInfo(ci){
-  if(ci<0||ci>=positions.length) return;
+  var rutaPI=_rutaLista(cfg());
+  if(ci<0||ci>=rutaPI.length) return;
   var ch=(changes&&changes[ci])?changes[ci]:null;
-  var p=positions[ci];
+  var p=rutaPI[ci];
   var grp=ch?ch.grp:'';
   var num=ch?ch.num:(ci+1);
   // La ventanita abre con el LUGAR (lo que se busca en la calle); debajo van
@@ -2760,10 +2873,12 @@ function renderMarkers() {
   }
 
   // Recreate if changes count changed
-  if(allMarkers.length>0&&allMarkers.length!==changes.length){
+  // También cuando la lista cambió de ruta (Nazareno ↔ Virgen): otros lugares.
+  if(allMarkers.length>0&&(allMarkers.length!==changes.length||window._marcRehacer)){
     allMarkers.forEach(function(m){m.setMap(null);});
     allMarkers=[];
   }
+  window._marcRehacer=false;
 
   // Helper: build the icon descriptor for a marker given its state and zoom.
   function _iconFor(m, fc, labeled){
@@ -2867,13 +2982,18 @@ async function deleteChange(ci) {
 function _serPt(p){ var o={lat:p.lat,lng:p.lng,n:p.n||''}; if(p.lk) o.lk=true; return o; }
 
 function autoCarryName(mc){
-  var total=positions.length;
+  // Cambio de la ruta propia de la Virgen: el «Regreso» es su último cambio y sus cortesías
+  // son las del «Cambio (M)» del panel, no las del Nazareno.
+  var esW=!!(mc&&mc.w&&positionsW.length>=2);
+  var total=esW?positionsW.length:positions.length;
   if(!total) return '';
   var idx=(mc.num||1)-1;
   // Semantic labels — first/last carry of the day + Viernes cortesías
   if(idx===0) return 'Salida';
   if(idx===total-1) return 'Regreso';
-  if(currentDay===3 && (mc.num||idx+1)===getCortesiasChange()) return 'Cortesías';
+  // Con la lista de la Virgen en pantalla, un cambio de Jesús (su tarjeta «Va por») usa el suyo.
+  var cortN=esW?VIER_CORTESIAS_CHANGE_M:(_listaEsMuj?VIER_CORTESIAS_CHANGE:getCortesiasChange());
+  if(currentDay===3 && (mc.num||idx+1)===cortN) return 'Cortesías';
   // Look at the two nearest waypoints
   var wps=getActiveRefs();
   if(!wps.length) return '';
@@ -2888,13 +3008,6 @@ function autoCarryName(mc){
 
 function getCarryRef(mc){
   var cc=cfg();
-  if(cc.t===27&&window.liveGrupoData&&window.liveGrupoData.movidos){
-    var adjIdx=mc.num-1-window.liveGrupoData.movidos;
-    if(adjIdx>=0&&adjIdx<positions.length){
-      var adjPt={lat:positions[adjIdx].lat,lng:positions[adjIdx].lng,num:adjIdx+1};
-      return _displayRef(positions[adjIdx].n||'', adjPt);
-    }
-  }
   return _displayRef(mc.n||'', mc);
 }
 
@@ -2909,6 +3022,14 @@ function _streetRef(mc){
     if(L[i]&&hd(mc,{lat:L[i][0],lng:L[i][1]})<8) return L[i][2]||'';
     var best='',bd=12;
     for(var k=0;k<L.length;k++){ if(!L[k][2]) continue; var d=hd(mc,{lat:L[k][0],lng:L[k][1]}); if(d<bd){bd=d;best=L[k][2];} }
+    // Tramo propio de la Virgen: si la tabla de ese día no tiene esa calle, se toma de la de
+    // otro día que sí pasa por ese punto.
+    if(!best&&mc.w){
+      for(var dd in CALLES_REF){
+        var L2=CALLES_REF[dd]; if(!L2||L2===L||!L2.length) continue;
+        for(var k2=0;k2<L2.length;k2++){ if(!L2[k2]||!L2[k2][2]) continue; var d2=hd(mc,{lat:L2[k2][0],lng:L2[k2][1]}); if(d2<bd){bd=d2;best=L2[k2][2];} }
+      }
+    }
     return best;
   }catch(e){ return ''; }
 }
@@ -3162,7 +3283,7 @@ function getEstimate(mc){
   // schedule. This keeps the next-cargada time realistic when the procession
   // is running ahead of or behind the original schedule.
   var liveFresh=window.liveGrupoData&&liveGrupoData.cambio>0&&liveGrupoData.t
-                &&(Date.now()-liveGrupoData.t<30*60*1000);
+                &&(_tiempoProc()-liveGrupoData.t<30*60*1000); // en pausa el dato sigue valiendo
   var recorded=myCarries.filter(x=>isDone(x.ci)).map(x=>({num:x.num,t:getEntry(x.ci).t})).sort((a,b)=>b.num-a.num);
   if(liveFresh && (!recorded.length || liveGrupoData.cambio>=recorded[0].num)){
     if(mc.num<=liveGrupoData.cambio) return fmtClock(Date.now());
@@ -3327,7 +3448,13 @@ function renderLiveImpl(){
     return;
   }
 
-  if(!myCarries.length&&!isPastDay){_renderLiveLastHTML='<<no-carries>>';$('livePanel').innerHTML='<div class="live-card"><p>No hay cargadas. Verificá la configuración.</p></div>';return;}
+  if(!myCarries.length&&!isPastDay){
+    _renderLiveLastHTML='<<no-carries>>';
+    var cNo=cfg(), nNo=(cNo.t===27)?getMujCount():getHomCount();
+    if(cNo.g>nNo){ var slNo=document.querySelector('#stickyInfo .si-line'); if(slNo) slNo.remove(); $('livePanel').innerHTML='<div class="live-card"><p>Elegí tu grupo para ver tus cargadas.</p><button type="button" class="btn-ghost" onclick="openCfg()">Cambiar mi grupo</button></div>'; }
+    else $('livePanel').innerHTML='<div class="live-card"><p>No hay cargadas. Verificá la configuración.</p></div>';
+    return;
+  }
 
   var isPastDay=isDayPast(currentDay);
   
@@ -3392,7 +3519,8 @@ function renderLiveImpl(){
     var cortChangeObj=changes.find(function(ch){return ch.num===cortChangeNum;});
     if(cortChangeObj){
       var sacaCort=daySaca[currentDay]||17;
-      var cortGrp=((sacaCort-1+cortChangeNum-1)%getHomCount())+1;
+      // El grupo es el de los hombres en el cambio de las cortesías del Nazareno.
+      var cortGrp=((sacaCort-1+VIER_CORTESIAS_CHANGE-1)%getHomCount())+1;
       var cortDone=cortChangeNum<=Math.max.apply(null,myCarries.filter(function(mc2){return isDone(mc2.ci);}).map(function(mc2){return mc2.num;}).concat([0]));
       var cortTime=cortChangeObj.time;
       var cortStatus=cortDone?(seCheck()+'Cortesías completadas'):'Cortesías · Grupo #'+cortGrp+' (~'+cortTime+')';
@@ -3607,6 +3735,9 @@ function toggleEdit(){
     if(editingWomen){renderMarkersW();}else{renderMarkers();}
   }
   // Reference markers are editor-only — refresh so they appear/disappear.
+  // Cargadoras con ruta propia de la Virgen: dentro del editor la lista vuelve a ser la del
+  // Nazareno (ahí se mueven esos puntos); al salir, otra vez la de la Virgen.
+  if(positionsW.length>=2&&cfg().t===27) calc();
   renderWPmarkers();
 }
 function toggleDrag(){
@@ -4415,7 +4546,7 @@ function _pushResync(){
     var tp=+document.getElementById('cType').value||21;
     // Cargadoras: si los encargados cambian la distancia de la Virgen, el registro se rehace.
     var base=tp+'|'+(+document.getElementById('cG').value||5);
-    var k=base+(tp===27?'|'+_virgenDesf():'');
+    var k=base+(tp===27?'|'+_virgenDesf()+'|'+_virgenMov():'');
     if(k===_pushRegKey) return;
     // Si solo cambió la distancia o el orden de las mujeres, se rehace estando en el día
     // del registro: mirar otro día no debe pasar el aviso a ese día.
@@ -4429,6 +4560,18 @@ function _pushResync(){
 function _virgenDesf(){
   var d=(window.liveGrupoData&&window.liveGrupoData.desfase!==undefined)?+window.liveGrupoData.desfase:+virgenDesfase;
   return d>0?d:0;
+}
+// Turnos corridos de las cargadoras. La Virgen no siempre cambia donde cambia Jesús: con una
+// cuadra larga (un grupo carga dos cambios) los turnos se atrasan uno (+1); con una corta
+// (dos grupos en un cambio) se adelantan uno (−1). Lo marcan los administradores.
+function _virgenMov(){
+  var m=(window.liveGrupoData&&window.liveGrupoData.movidos!==undefined)?+window.liveGrupoData.movidos:+virgenMovidos;
+  return m||0;
+}
+// Grupo de mujeres que carga en el cambio c (1, 2, …): el orden de la lista, corrido.
+function _grupoMujEn(c,saca){
+  var n=getMujCount();
+  return ((((saca-1+c-1-_virgenMov())%n)+n)%n)+1;
 }
 function showPermissionHelp(){
   var msg='Las notificaciones están bloqueadas.\n\n';
@@ -4464,7 +4607,7 @@ function updatePushToken(){
   // Find ALL cambios where this grupo carries
   var misCambios=[];
   for(var c=1;c<=tot;c++){
-    var grpAtC=((saca-1+c-1)%grpCount)+1;
+    var grpAtC=esMuj?_grupoMujEn(c,saca):((saca-1+c-1)%grpCount)+1;
     if(grpAtC===actualWatch) misCambios.push(esMuj?Math.min(c+desf,topeV):c);
   }
   
@@ -4490,12 +4633,17 @@ function updatePushToken(){
     alertBefore:alertBefore,
     allCambios:misCambios,
     desf:desf,
+    // Para que el servidor rehaga las cargadas si corren los turnos o la distancia con la app cerrada.
+    mov:esMuj?_virgenMov():0,
+    saca:saca,
+    nGrp:grpCount,
+    tot:tot,
     day:currentDay,
     t:Date.now()
   });
   try{localStorage.setItem('pushWatchGrp',watchGrp);localStorage.setItem('pushAlertBefore',alertBefore);}catch(e){_logErr("swallow",e);}
   _pushRegBase=tipo+'|'+grupo;
-  _pushRegKey=_pushRegBase+(esMuj?'|'+desf:'');
+  _pushRegKey=_pushRegBase+(esMuj?'|'+desf+'|'+_virgenMov():'');
   _pushRegDay=currentDay;
 }
 
@@ -4978,7 +5126,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
         var sacaH=daySaca[currentDay]||16;
         var tot=positions.length;
         var grp=((sacaH-1+nearCambio-1)%getHomCount())+1;
-        var nombre=nearCambio<=changes.length?changes[nearCambio-1].n||'':'';
+        var nombre=_nomCambioJ(nearCambio);
         liveGrupoData={cambio:nearCambio,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
         try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
         saveAll();
@@ -5194,7 +5342,7 @@ if(_isSE){
                     currentGrupoActual=bestJCI;
                     var sacaH=5;var tot=positions.length;
                     var grp=((sacaH-1+bestJCI-1)%getHomCount())+1;
-                    var nombre=bestJCI<=changes.length?changes[bestJCI-1].n||'':'';
+                    var nombre=_nomCambioJ(bestJCI);
                     liveGrupoData={cambio:bestJCI,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[4]||6,t:Date.now()};
                     currentDay=4;
                     _dbref('grupoActual/day4').set(liveGrupoData);
@@ -5220,7 +5368,7 @@ if(_isSE){
                         currentGrupoActual=bestJP+1;
                         var sacaH2=5;var tot2=positions.length;
                         var grp2=((sacaH2-1+jesusCambioGPS-1)%getHomCount())+1;
-                        var nombre2=jesusCambioGPS<=changes.length?changes[jesusCambioGPS-1].n||'':'';
+                        var nombre2=_nomCambioJ(jesusCambioGPS);
                         liveGrupoData={cambio:jesusCambioGPS,grp:grp2,nombre:nombre2,tot:tot2,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[4]||6,t:Date.now()};
                         currentDay=4;
                         _dbref('grupoActual/day4').set(liveGrupoData);
@@ -5444,7 +5592,8 @@ function updateCrono(){
     if(upEl) upEl.textContent='';
     return;
   }
-  var elapsed=Math.floor((Date.now()-liveGrupoData.t)/1000);
+  // En pausa el contador se queda quieto.
+  var elapsed=Math.max(0,Math.floor((_tiempoProc()-liveGrupoData.t)/1000));
   var min=Math.floor(elapsed/60);
   var sec=elapsed%60;
   el.textContent=min+':'+(sec<10?'0':'')+sec;
@@ -5465,8 +5614,8 @@ startCrono();
 
 function advanceGrupo(delta){
   if(changes.length===0&&positions.length>0) calc();
-  var tot=changes.length;
-  if(tot===0) tot=positions.length;
+  // Cambios de Jesús (la lista en pantalla puede ser la de la Virgen).
+  var tot=positions.length||changes.length;
   if(tot===0) return;
   // Se parte del cambio que se ve en pantalla, no de un número guardado que pudo quedarse atrás.
   _syncCambioShown();
@@ -5475,13 +5624,13 @@ function advanceGrupo(delta){
   currentGrupoActual=Math.max(0,Math.min(maxCambio,currentGrupoActual+delta));
   var sacaH=daySaca[currentDay]||17;
   var grp=0,nombre='';
-  if(currentGrupoActual>0&&currentGrupoActual<=changes.length){
+  if(currentGrupoActual>0&&currentGrupoActual<=tot){
     grp=((sacaH-1+currentGrupoActual-1)%getHomCount())+1;
-    nombre=(currentGrupoActual<=changes.length&&changes[currentGrupoActual-1])?changes[currentGrupoActual-1].n||'':'';
+    nombre=_nomCambioJ(currentGrupoActual);
   } else if(currentGrupoActual>0){
     grp=((sacaH-1+Math.min(currentGrupoActual,tot)-1)%getHomCount())+1;
   }
-  liveGrupoData={cambio:currentGrupoActual,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
+  liveGrupoData={cambio:currentGrupoActual,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:_tiempoProc()};
   try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
   saveAll();
   updateGrupoUI();
@@ -5496,7 +5645,7 @@ function advanceGrupo(delta){
     // Hora en que este cambio empieza según el horario. Se redondea hacia arriba para
     // que el reloj no caiga unos segundos antes y regrese al cambio anterior.
     var shouldBeTime=startTime2+_minDeCambio(Math.min(currentGrupoActual,tot),mn2)*60000;
-    window._autoTimeOffset=Math.ceil((shouldBeTime-Date.now())/60000);
+    window._autoTimeOffset=Math.ceil((shouldBeTime-_tiempoProc())/60000);
     if(typeof syncAutoState==='function') syncAutoState();
   }
   // Va después del ajuste del reloj, para que quede igual en los dos lugares de la base.
@@ -5504,8 +5653,7 @@ function advanceGrupo(delta){
   if(antesC!==currentGrupoActual) _logAdmin('Cambio '+antesC+' → '+currentGrupoActual);
 }
 async function setGrupoManual(){
-  var tot=changes.length;
-  if(tot===0) tot=positions.length;
+  var tot=positions.length||changes.length;
   var input=await customPrompt('¿En qué cambio van? (del 1 al '+tot+'; 0 = por salir)');
   if(input===null||String(input).trim()==='') return;
   var num=parseInt(input,10);
@@ -5513,8 +5661,8 @@ async function setGrupoManual(){
   currentGrupoActual=num;
   var sacaH=daySaca[currentDay]||17;
   var grp=0,nombre='';
-  if(num>0&&num<=changes.length){grp=((sacaH-1+num-1)%getHomCount())+1;nombre=changes[num-1].n||'';}
-  liveGrupoData={cambio:num,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
+  if(num>0&&num<=tot){grp=((sacaH-1+num-1)%getHomCount())+1;nombre=_nomCambioJ(num);}
+  liveGrupoData={cambio:num,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:_tiempoProc()};
   try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
   saveAll();
   updateGrupoUI();
@@ -5526,7 +5674,7 @@ async function setGrupoManual(){
     var dateStr3=dayDates[currentDay]||localDateStr(new Date());
     var startTime3=new Date(dateStr3+'T'+String(_stB.h).padStart(2,'0')+':'+String(_stB.m).padStart(2,'0')+':00').getTime();
     var shouldBeTime3=startTime3+_minDeCambio(num,mn3)*60000;
-    window._autoTimeOffset=Math.ceil((shouldBeTime3-Date.now())/60000);
+    window._autoTimeOffset=Math.ceil((shouldBeTime3-_tiempoProc())/60000);
     if(typeof syncAutoState==='function') syncAutoState();
   }
   if(typeof syncConfig==='function') syncConfig();
@@ -5550,17 +5698,20 @@ function changeDesfase(delta){
   _logAdmin('La Virgen va '+virgenDesfase+(virgenDesfase===1?' cambio':' cambios')+' atrás');
 }
 function changeMovidos(delta){
-  virgenMovidos=virgenMovidos+delta;
-  if(liveGrupoData){liveGrupoData.movidos=virgenMovidos;}
-  var el=document.getElementById('movidosNum');
-  if(el) el.textContent=(virgenMovidos>0?'+':'')+virgenMovidos;
-  if(liveGrupoData&&liveGrupoData.cambio>0){
-    try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
-    saveAll();
-    _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
+  virgenMovidos=Math.max(-10,Math.min(10,(+virgenMovidos||0)+delta));
+  if(!liveGrupoData){
+    liveGrupoData={cambio:0,grp:0,nombre:'',tot:positions.length||changes.length||0,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
   }
+  liveGrupoData.movidos=virgenMovidos;
+  try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
+  saveAll();
+  _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
+  // La lista de las cargadoras y su aviso siguen el turno corrido.
+  if(+$('cType').value===27){ try{calc();}catch(e2){_logErr('calc movidos',e2);} }
+  if(typeof _pushRegKey==='string'&&_pushRegKey) _pushResync();
   updateGrupoUI();
   setTimeout(function(){if(typeof renderLive==='function') renderLive();},100);
+  _logAdmin('Virgen: cuadra '+(delta>0?'larga':'corta')+' (turnos corridos: '+virgenMovidos+')');
 }
 
 function updateGrupoUI(){
@@ -5651,14 +5802,15 @@ function updateBanners(){
   // Pill + next-change helpers
   function _setPill(el,txt,kind){ if(!el)return; el.textContent=txt||''; el.className='gb-pill '+(kind||''); }
   // Por dónde va la imagen: calle (y referencia) del cambio n. Vacío si ese punto no tiene calle.
-  function _whereNow(n){
+  function _whereNow(n,R){
     try{
-      var p=positions[n-1]; if(!p) return '';
-      var mc={lat:p.lat,lng:p.lng,num:n,lk:p.lk};
-      if(!_streetRef(mc)) return '';
+      var p=(R||positions)[n-1]; if(!p) return '';
+      var mc={lat:p.lat,lng:p.lng,num:n,lk:p.lk,w:!!R};
+      // En el tramo propio de la Virgen puede no haber calle en la tabla: vale su referencia.
+      if(!_streetRef(mc)&&!R) return '';
       var w=_displayRef(p.n||'',mc).replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,'');
       // En la salida, el regreso y las cortesías la tarjeta solo dice eso: acá se le antepone la calle.
-      if(/^(Salida|Regreso|Cortesías)$/.test(w)) w=_streetRef(mc)+' ('+w+')';
+      if(/^(Salida|Regreso|Cortesías)$/.test(w)&&_streetRef(mc)) w=_streetRef(mc)+' ('+w+')';
       return w;
     }catch(e){ return ''; }
   }
@@ -5670,7 +5822,12 @@ function updateBanners(){
     if(el.closest&&el.closest('.gb-sec')){ el.textContent=rest||'En recorrido'; return; }
     el.innerHTML='<span class="gb-where">Va por: '+_escapeHtml(where)+'</span>'+(rest?'<span class="gb-rest">'+_escapeHtml(rest)+'</span>':'');
   }
-  function _nextChange(n){ var nx=(changes&&changes[n])?changes[n]:null; return nx?('Próximo cambio ~'+nx.time):''; }
+  // Es la hora del próximo cambio de Jesús. Con la lista de la Virgen en pantalla sale del
+  // horario de él (el de ella puede llevar la pausa de las cortesías en otro cambio).
+  function _nextChange(n){
+    if(_listaEsMuj){ var cJ=cfg(); return (n>=0&&n<positions.length)?('Próximo cambio ~'+fmt(cJ.h*60+(cJ.hm||0)+_minDeCambio(n+1,cJ.mn))):''; }
+    var nx=(changes&&changes[n])?changes[n]:null; return nx?('Próximo cambio ~'+nx.time):'';
+  }
   function _animNum(el,val){ if(!el||el.textContent===val)return; el.textContent=val; el.classList.remove('gb-num-flip'); void el.offsetWidth; el.classList.add('gb-num-flip'); }
   // "Asentó" tint: green for Jesús, muted gold for the Santo Entierro mourning theme
   var _doneBg=isSEMode?'rgba(180,153,99,.14)':'rgba(124,58,237,.2)';
@@ -5692,10 +5849,10 @@ function updateBanners(){
     } else if(cambio>0){
       _animNum(jEl,'Grupo #'+((sacaJ-1+cambio-1)%getHomCount()+1));
       var streetJ=(liveGrupoData&&liveGrupoData.nombre||'').replace(/^Grupo\s*\d+\s*/i,'');
-      var nxJ=_nextChange(cambio);
+      var nxJ=_enPausa()?'Procesión en pausa':_nextChange(cambio);
       var camJ=(tot>0)?('Cambio '+Math.min(cambio,tot)+'/'+tot):'';
       if(jProg) _setProg(jProg,_whereNow(Math.min(cambio,tot)),streetJ,[camJ,nxJ]);
-      _setPill(jState,'EN VIVO','live');
+      _setPill(jState,_enPausa()?'EN PAUSA':'EN VIVO',_enPausa()?'soon':'live');
       if(jBanner) jBanner.classList.remove('is-done');
     } else {
       _animNum(jEl,'Grupo #'+sacaJ);
@@ -5724,9 +5881,12 @@ function updateBanners(){
       var sacaM=liveGrupoData.sacaMuj||daySacaMuj[currentDay]||6;
       var mov=liveGrupoData.movidos||0;
       var vCambio=Math.max(1,cambio-desf);
-      var vCambioGrp=Math.max(1,vCambio-mov);
-      if(vCambio>=tot){
-        var lastM=(((sacaM-1+tot-1-mov)%getMujCount())+getMujCount())%getMujCount()+1;
+      var vCambioGrp=vCambio-mov;
+      // Con ruta propia, la Virgen tiene sus propios cambios (pueden ser más que los de Jesús).
+      var vRt=(positionsW.length>=2)?positionsW:null;
+      var vTot=vRt?vRt.length:tot;
+      if(vCambio>=vTot){
+        var lastM=(((sacaM-1+vTot-1-mov)%getMujCount())+getMujCount())%getMujCount()+1;
         _animNum(vEl,'Grupo #'+lastM);
         if(vProg2) vProg2.textContent=(currentDay>=3)?'Hasta el próximo año':'Procesión completada';
         _setPill(vState,'ASENTÓ','done');
@@ -5734,8 +5894,8 @@ function updateBanners(){
       } else {
         var grpM=(((sacaM-1+vCambioGrp-1)%getMujCount())+getMujCount())%getMujCount()+1;
         _animNum(vEl,'Grupo #'+grpM);
-        if(vProg2) _setProg(vProg2,_whereNow(Math.min(vCambio,tot)),'',['Posición estimada']);
-        _setPill(vState,'EST.','est');
+        if(vProg2) _setProg(vProg2,_whereNow(Math.min(vCambio,vTot),vRt),'',['Posición estimada']);
+        _setPill(vState,_enPausa()?'EN PAUSA':'EST.',_enPausa()?'soon':'est');
         if(vBanner) vBanner.classList.remove('is-done');
       }
     } else {
@@ -5844,10 +6004,10 @@ function stopDayListeners(){
 // se toman aunque el avance del mismo dato se descarte por viejo. Devuelve si cambió algo.
 function _takeVirgenSettings(d){
   if(!d||!liveGrupoData) return false;
-  var cambio=false, ordenMuj=false;
+  var cambio=false, ordenMuj=false, movC=false;
   try{
     if(d.desfase!==undefined&&d.desfase!==liveGrupoData.desfase){ liveGrupoData.desfase=d.desfase; virgenDesfase=d.desfase; cambio=true; }
-    if(d.movidos!==undefined&&d.movidos!==liveGrupoData.movidos){ liveGrupoData.movidos=d.movidos; virgenMovidos=d.movidos; cambio=true; }
+    if(d.movidos!==undefined&&d.movidos!==liveGrupoData.movidos){ liveGrupoData.movidos=d.movidos; virgenMovidos=d.movidos; cambio=true; movC=true; }
     if(d.virgenMn&&d.virgenMn!==liveGrupoData.virgenMn){ liveGrupoData.virgenMn=d.virgenMn; virgenMn=d.virgenMn; cambio=true; }
     if(d.sacaMuj&&d.sacaMuj!==liveGrupoData.sacaMuj){ liveGrupoData.sacaMuj=d.sacaMuj; daySacaMuj[currentDay]=d.sacaMuj; cambio=true; ordenMuj=true; }
     if(d.sacaMuj&&+$('cType').value===27&&+$('cS').value!==d.sacaMuj&&document.activeElement!==$('cS')){
@@ -5855,6 +6015,7 @@ function _takeVirgenSettings(d){
       try{calc();}catch(e1){_logErr('calc sacaMuj',e1);}
     }
     if(!cambio) return false;
+    if(movC&&+$('cType').value===27){ try{calc();}catch(e5){_logErr('calc movidos',e5);} }
     if(typeof _pushRegKey==='string'&&_pushRegKey){ if(ordenMuj) _pushRegKey='-'; _pushResync(); }
     try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e2){_logErr("swallow",e2);}
     try{updateGrupoUI();}catch(e3){_logErr('updateGrupoUI',e3);}
@@ -5877,7 +6038,7 @@ function startDayListeners(){
     var d=snap.val();
     if(!d) return;
     // Reject snapshots older than what we already have (race-condition guard)
-    if(liveGrupoData && d.t && liveGrupoData.t && d.t < liveGrupoData.t){
+    if(liveGrupoData && d.t && liveGrupoData.t && d.t < liveGrupoData.t && !(d.rea&&d.rea>(window._reaVisto||0))){
       // El avance que trae es más viejo que el del teléfono y no se usa, pero los
       // ajustes de la Virgen sí: los encargados los escriben sin renovar esa hora.
       _takeVirgenSettings(d);
@@ -5901,10 +6062,14 @@ function startDayListeners(){
     }
     currentGrupoActual=d.cambio||0;
     liveGrupoData=d;
+    if(d.rea) window._reaVisto=d.rea;
     // Dato viejo (otro año o ensayo): no pintarlo como si fuera en vivo.
     _dropStaleAnchor();
     if(d.desfase!==undefined) virgenDesfase=d.desfase;
+    var movAntes=virgenMovidos;
     if(d.movidos!==undefined) virgenMovidos=d.movidos;
+    // Cargadoras: si se corrieron los turnos de la Virgen, su lista se rehace.
+    if(virgenMovidos!==movAntes&&+$('cType').value===27){ try{calc();}catch(e6){_logErr('calc movidos',e6);} }
     if(d.virgenMn) virgenMn=d.virgenMn;
     var sacaMujAntes=daySacaMuj[currentDay];
     if(d.sacaMuj) daySacaMuj[currentDay]=d.sacaMuj;
@@ -5972,6 +6137,20 @@ function startDayListeners(){
     if(d.cortMin) VIER_CORTESIAS_MIN=d.cortMin;
     if(changed) calc();
   });
+  // Pausa de la procesión: les llega a todos.
+  window._pausaDesde=0; window._pausaSabida=false; window._pausaIniT=Date.now();
+  var pauRef=_dbref('config/pausa/day'+currentDay);
+  activeDayRefs.push(pauRef);
+  pauRef.on('value',function(snap){
+    window._pausaSabida=true;
+    if(_isolated()) return;
+    var dp=snap.val();
+    var p=_pausaVigente(dp&&dp.desde);
+    if(p===window._pausaDesde) return;
+    window._pausaDesde=p;
+    if(p) _deriveLiveTick();
+    _trasPausa();
+  });
   // Listen for dates sync
   var datesRef=_dbref('config/dates');
   activeDayRefs.push(datesRef);
@@ -6016,11 +6195,18 @@ function startDayListeners(){
   posRefW.on('value',function(snap){
     if(_isolated()) return;
     var d=snap.val();
-    if(!d||!d.length){positionsW=[];return;}
+    if(!d||!d.length){
+      positionsW=[];
+      // Sin ruta propia, la lista de las cargadoras vuelve a ser la del Nazareno.
+      if(_listaEsMuj) calc();
+      return;
+    }
     var newPosW=d.filter(function(p){return p&&p.lat&&p.lng;}).map(function(p){return{lat:p.lat,lng:p.lng,n:p.n||''};});
     if(JSON.stringify(newPosW)!==JSON.stringify(positionsW)){
       positionsW=newPosW;
       drawRouteLine();
+      // La lista y los puntos del mapa de las cargadoras siguen la ruta de la Virgen.
+      if(cfg().t===27){ window._marcRehacer=true; calc(); }
     }
   });
 }
@@ -6060,6 +6246,74 @@ function _cambioEnMin(e,mn){
     else if(e>=iniC) return Math.max(1,VIER_CORTESIAS_CHANGE-1); // en la pausa
   }
   return Math.floor(e/mn)+1;
+}
+// Pausa de la procesión. Mientras dura, la hora de la procesión se queda quieta en el
+// momento en que se pausó (la misma para todos los teléfonos): nadie avanza. Al continuar,
+// sigue donde quedó y el tiempo detenido queda contado como atraso.
+window._pausaDesde=0;
+function _pausaVigente(p){
+  p=+p||0;
+  if(!p) return 0;
+  try{
+    if(p<_deriveDepartMs()) return 0;            // de un ensayo o de otro año
+    if(Date.now()-p>12*3600000) return 0;        // se quedó olvidada
+    if(p>Date.now()+120000) return 0;
+  }catch(e){_logErr('pausaVigente',e);}
+  return p;
+}
+function _enPausa(){ return !!window._pausaDesde; }
+// Hora de la procesión: la real, o la de la pausa si está detenida.
+function _tiempoProc(){ return window._pausaDesde||Date.now(); }
+function _trasPausa(){
+  try{updateGrupoUI();}catch(e){_logErr('updateGrupoUI',e);}
+  try{if(typeof renderLive==='function') renderLive();}catch(e2){_logErr('renderLive',e2);}
+  try{if(typeof updateAdminLiveControls==='function') updateAdminLiveControls();}catch(e3){_logErr('adminLive',e3);}
+}
+async function pausarProcesion(){
+  if(isShared||_enPausa()) return;
+  if(!_procesionEnCurso()){ customAlert('La pausa es para cuando la procesión ya va caminando.'); return; }
+  var ok=await _customDialog({message:'¿Pausar la procesión?\n\nTodos los teléfonos se quedan en el cambio '+liveGrupoData.cambio+' hasta que toqués «Continuar».',okLabel:'Pausar',cancelLabel:'No'});
+  if(!ok) return;
+  _syncCambioShown();
+  window._pausaDesde=Date.now();
+  _dbref('config/pausa/day'+currentDay).set({desde:window._pausaDesde,t:window._pausaDesde});
+  _logAdmin('Procesión en pausa (cambio '+currentGrupoActual+')');
+  _trasPausa();
+}
+function continuarProcesion(){
+  if(isShared||!_enPausa()) return;
+  var desde=window._pausaDesde, ahora=Date.now();
+  var dur=Math.max(0,ahora-desde);
+  // Con el tiempo todavía detenido: en qué cambio quedó y a qué hora había empezado.
+  var cam=_deriveCambioFromAnchor();
+  var ini=window._derivT;
+  if(cam===null||cam===undefined){ cam=(liveGrupoData&&liveGrupoData.cambio)||currentGrupoActual||0; ini=(liveGrupoData&&liveGrupoData.t)||desde; }
+  if(!ini) ini=desde;
+  var tot=positions.length||changes.length;
+  var sacaH=daySaca[currentDay]||17;
+  var grp=cam>0?((sacaH-1+Math.min(cam,tot)-1)%getHomCount())+1:0;
+  var nombre=_nomCambioJ(cam);
+  // 1.º el avance: el mismo cambio, con su hora corrida lo que duró la pausa.
+  currentGrupoActual=cam;
+  liveGrupoData=Object.assign({},liveGrupoData||{},{cambio:cam,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Math.min(ini+dur,ahora),rea:ahora,der:null});
+  window._reaVisto=ahora;
+  try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
+  saveAll();
+  _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
+  // 2.º el reloj: la procesión queda atrasada lo que duró la pausa.
+  // Se calcula de cero: el reloj queda justo en ese cambio, con lo que ya llevaba al pausar.
+  var mnC=+($('cMn')&&$('cMn').value)||6;
+  var durC=Math.max(0.1,_minDeCambio(cam+1,mnC)-_minDeCambio(cam,mnC));
+  var llevaC=Math.max(0,Math.min(durC-0.05,(desde-ini)/60000));
+  window._autoTimeOffset=Math.round((_minDeCambio(cam,mnC)+llevaC-(ahora-_deriveDepartMs())/60000)*100)/100;
+  if(typeof syncAutoState==='function') syncAutoState();
+  if(typeof syncConfig==='function') syncConfig();
+  // 3.º se quita la pausa.
+  window._pausaDesde=0;
+  _dbref('config/pausa/day'+currentDay).set({desde:0,t:ahora});
+  _logAdmin('Procesión continúa (pausa de '+Math.max(1,Math.round(dur/60000))+' min, cambio '+cam+')');
+  _trasPausa();
+  if(window._autoTimeRunning) autoTimeStep();
 }
 // Los botones del administrador trabajan con el cambio que se ve en pantalla.
 function _syncCambioShown(){
@@ -6162,7 +6416,7 @@ function _deriveCambioFromAnchor(){
   var dateStr=dayDates[currentDay]||localDateStr(new Date());
   var departMs=new Date(dateStr+'T'+String(st.h).padStart(2,'0')+':'+String(st.m).padStart(2,'0')+':00').getTime();
   // Admin's personal time-shift (offset) applies only on the admin device.
-  var now=Date.now()+(window._autoTimeOffset||0)*60000;
+  var now=_tiempoProc()+(window._autoTimeOffset||0)*60000;
   // Ancla vieja: el último cambio guardado es de otro año o de un ensayo
   // (más de 18 h antes de la salida). No se arrastra a la procesión de hoy.
   var stale=_anchorStale(departMs);
@@ -6177,8 +6431,12 @@ function _deriveCambioFromAnchor(){
     // Hay un cambio marcado (por un administrador, por el reloj automático o por este
     // mismo teléfono): desde su hora corre el horario. El ajuste del reloj no se suma otra vez.
     var cA=liveGrupoData.cambio, tA=liveGrupoData.t;
-    derived=_cambioEnMin(_minDeCambio(cA,mn)+(Date.now()-tA)/60000,mn);
-    if(derived<cA) derived=cA;
+    derived=_cambioEnMin(_minDeCambio(cA,mn)+(_tiempoProc()-tA)/60000,mn);
+    // En pausa: si este teléfono ya había pasado solo a un cambio que empezó después de la hora
+    // de la pausa (reloj unos segundos adelantado), vuelve al cambio en que se pausó.
+    var _vuelve=_enPausa()&&liveGrupoData.der&&tA>window._pausaDesde;
+    if(derived<cA&&!_vuelve) derived=cA;
+    if(_vuelve&&derived<1) derived=1;
     if(derived>total) derived=total;
     iniT=tA+(_minDeCambio(derived,mn)-_minDeCambio(cA,mn))*60000;
   } else {
@@ -6199,21 +6457,23 @@ function _deriveLiveTick(){
     // Don't fight the admin who is actively pushing (autoTimeStep writes
     // every 3s); if the anchor was updated in the last 6 seconds it's fresher
     // than anything we'd compute. Otherwise advance if we're ahead.
-    if(liveGrupoData && Date.now()-(liveGrupoData.t||0) < 6000) return;
+    var _atrasP=!!(liveGrupoData&&liveGrupoData.der&&_enPausa()&&liveGrupoData.t>window._pausaDesde);
+    if(!_atrasP && liveGrupoData && Date.now()-(liveGrupoData.t||0) < 6000) return;
     var cur=liveGrupoData?liveGrupoData.cambio:-1;
     // Con ancla vieja se reemplaza aunque el número baje (p. ej. de 34 a 0).
     if(_anchorStale(_deriveDepartMs())){ if(derived===cur) return; }
-    else if(derived<=cur) return;
+    else if(derived<=cur && !(_atrasP&&derived<cur)) return;
     var sacaH=daySaca[currentDay]||16;
     var newGrp=derived>0?((sacaH-1+derived-1)%getHomCount())+1:0;
-    var nombre=(derived<=changes.length && changes[derived-1]) ? (changes[derived-1].n||'') : '';
+    var nombre=_nomCambioJ(derived);
     liveGrupoData={
       cambio:derived, grp:newGrp, nombre:nombre,
       tot:positions.length,
       desfase:(liveGrupoData?liveGrupoData.desfase:virgenDesfase)||virgenDesfase||0,
       movidos:(liveGrupoData?liveGrupoData.movidos:virgenMovidos)||virgenMovidos||0,
       sacaMuj:(liveGrupoData?liveGrupoData.sacaMuj:daySacaMuj[currentDay])||daySacaMuj[currentDay]||6,
-      t:Math.min(Date.now(), window._derivT||Date.now())
+      t:Math.min(Date.now(), window._derivT||Date.now()),
+      der:1 // calculado por este teléfono (no lo marcó nadie)
     };
     if(typeof updateBanners==='function') updateBanners();
     if(typeof renderLive==='function') renderLive();
@@ -6262,14 +6522,14 @@ function toggleAutoTime(){
       _syncCambioShown();
       if(currentGrupoActual>0){
         var offI=+window._autoTimeOffset||0;
-        var relojI=_cambioEnMin((Date.now()+offI*60000-startTimeI)/60000,mnI);
+        var relojI=_cambioEnMin((_tiempoProc()+offI*60000-startTimeI)/60000,mnI);
         if(relojI!==currentGrupoActual){
           // El reloj no coincide con el cambio en que van: se ajusta para seguir desde ahí,
           // contando lo que ese cambio ya lleva.
           var durI=Math.max(1,_minDeCambio(currentGrupoActual+1,mnI)-_minDeCambio(currentGrupoActual,mnI));
-          var llevaI=(liveGrupoData&&liveGrupoData.t)?(Date.now()-liveGrupoData.t)/60000:0;
+          var llevaI=(liveGrupoData&&liveGrupoData.t)?(_tiempoProc()-liveGrupoData.t)/60000:0;
           llevaI=Math.max(0,Math.min(durI-0.5,llevaI));
-          window._autoTimeOffset=Math.ceil((startTimeI+(_minDeCambio(currentGrupoActual,mnI)+llevaI)*60000-Date.now())/60000);
+          window._autoTimeOffset=Math.ceil((startTimeI+(_minDeCambio(currentGrupoActual,mnI)+llevaI)*60000-_tiempoProc())/60000);
         }
       } else {
         window._autoTimeOffset=0;
@@ -6362,6 +6622,10 @@ function loadAutoState(){
 
 function autoTimeStep(){
   if(!positions.length) return;
+  // En pausa el reloj no camina ni escribe: todos se quedan donde están. Recién abierta la app,
+  // espera (hasta 8 s) a saber si hay pausa, para no adelantar a todos.
+  if(_enPausa()) return;
+  if(!window._pausaSabida&&Date.now()-(window._pausaIniT||0)<8000) return;
   var tot=positions.length;
   var gpsActive=(Date.now()-window._lastRealGPS<GPS_TIMEOUT);
 
@@ -6401,7 +6665,7 @@ function autoTimeStep(){
       currentGrupoActual=tot;
       var sacaF=daySaca[currentDay]||16;
       var grpF=((sacaF-1+tot-1)%getHomCount())+1;
-      var nombreF=(tot<=changes.length&&changes[tot-1])?changes[tot-1].n||'':'';
+      var nombreF=_nomCambioJ(tot);
       liveGrupoData={cambio:tot,grp:grpF,nombre:nombreF,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
       try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
       saveAll();
@@ -6425,7 +6689,7 @@ function autoTimeStep(){
     currentGrupoActual=currentCambio;
     var sacaH=daySaca[currentDay]||16;
     var grp=((sacaH-1+currentCambio-1)%getHomCount())+1;
-    var nombre=(currentCambio<=changes.length&&changes[currentCambio-1])?changes[currentCambio-1].n||'':'';
+    var nombre=_nomCambioJ(currentCambio);
     liveGrupoData={cambio:currentCambio,grp:grp,nombre:nombre,tot:tot,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
     try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
     saveAll();

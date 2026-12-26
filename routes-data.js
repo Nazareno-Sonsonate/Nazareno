@@ -330,16 +330,27 @@ function isDayPast(dayIdx){
   // El Viernes la pausa de cortesías alarga la procesión: sin contarla, el día se daba por terminado antes.
   if(dayIdx===3&&typeof VIER_CORTESIAS_MIN==='number') endMin+=VIER_CORTESIAS_MIN;
   
+  // Hoy puede ir atrasada o en pausa: mientras el avance marcado no llegue al final, no se da
+  // por terminada (se cuenta lo que le falta más media hora).
+  var finAv=0;
+  if(dayIdx===currentDay){
+    try{
+      if(window._pausaDesde) return false;
+      var gaP=(typeof liveGrupoData!=='undefined')?liveGrupoData:null;
+      var salP=new Date(dayDates[dayIdx]+'T'+String(depH).padStart(2,'0')+':'+String(depM).padStart(2,'0')+':00').getTime();
+      if(gaP&&gaP.cambio>0&&gaP.cambio<totalPts&&gaP.t>=salP) finAv=gaP.t+((totalPts-gaP.cambio)*mn+30)*60000;
+    }catch(e){}
+  }
   if(endMin<1440){ // ends before midnight (same day)
     var endH=Math.floor(endMin/60);
     var endM=Math.round(endMin%60);
     var endDate=new Date(dayDates[dayIdx]+'T'+String(endH).padStart(2,'0')+':'+String(endM).padStart(2,'0')+':00');
-    return now>endDate;
+    return now>endDate&&now.getTime()>finAv;
   } else {
     // Goes past midnight — past after 3:30 AM next day
     var nextDay=new Date(dayDates[dayIdx]+'T03:30:00');
     nextDay.setDate(nextDay.getDate()+1);
-    return now>nextDay;
+    return now>nextDay&&now.getTime()>finAv;
   }
 }
 
