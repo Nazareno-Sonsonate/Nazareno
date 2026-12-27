@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Mapa: seguir al anda y «Cómo llegar»
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `30682bf`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** dos de las mejoras del mapa que Javier dio por válidas el 27-dic. Regreso: `18b9db2`. Solo `app.js` (compartido por las dos apps).
 
