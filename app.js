@@ -1247,6 +1247,39 @@ function closeCfg(){
   $('cfgP').style.display='none';
   $('cfgOverlay').style.display='none';
 }
+// ---- Lo manual, guardado cuando manda el GPS ----
+// Con «Seguir el GPS del anda» en Sí, lo que se mueve a mano (− y +, escribir el cambio y
+// el reloj) va en un apartado cerrado al final del panel: es el último recurso por si
+// falla la señal. Con el ajuste en No queda todo a la vista, como siempre.
+// _gpsSenal(): 'no' = no se sigue el GPS · 'viva' = llega · 'sin' = se sigue pero no llega.
+function _gpsSenal(){
+  if(!autoAdvanceGPS) return 'no';
+  return (window._lastRealGPS>0&&Date.now()-window._lastRealGPS<GPS_TIMEOUT)?'viva':'sin';
+}
+function _gpsSenalTxt(){
+  if(window._lastRealGPS>0){
+    var min=Math.max(2,Math.floor((Date.now()-window._lastRealGPS)/60000));
+    return '⚠️ Sin señal del GPS del anda hace '+min+' min. Mientras vuelve, la app sigue por la hora.';
+  }
+  return _procesionEnCurso()?'⚠️ No llega la señal del GPS del anda. La app sigue por la hora.':'📡 Esperando la señal del GPS del anda.';
+}
+function toggleManual(abrir){
+  window._manualAbierto=(typeof abrir==='boolean')?abrir:!window._manualAbierto;
+  updateAdminLiveControls();
+  if(window._manualAbierto){ var m=$('admManual'); try{ if(m&&m.scrollIntoView) m.scrollIntoView({block:'nearest'}); }catch(e){} }
+}
+// Que la señal se pierda no lo avisa nadie: cada 10 s se mira. Si llegó o se fue, se arma
+// el panel otra vez; si sigue sin llegar, solo se ponen al día los minutos del aviso.
+var _gpsSenalVista='';
+setInterval(function(){
+  try{
+    if(isShared||!autoAdvanceGPS||!$('adminLiveControls')) return;
+    var s=_gpsSenal();
+    if(s!==_gpsSenalVista){ updateAdminLiveControls(); return; }
+    var e=$('admGpsEstado');
+    if(s==='sin'&&e){ var t=_gpsSenalTxt(); e.textContent=t; e.className=(t.indexOf('⚠')===0)?'adm-warn':'adm-note'; }
+  }catch(e2){ _logErr('swallow',e2); }
+},10000);
 function updateAdminLiveControls(){
   var el=$('adminLiveControls');
   if(!el||isShared) return;
@@ -1275,13 +1308,31 @@ function updateAdminLiveControls(){
   if(!cam){ camTxt='Por salir'; quien='Saca el grupo '+sacaDef; }
   else if(tot&&cam>=tot){ camTxt=tot+' de '+tot; quien='Último cambio · grupo '+(((sacaDef-1+tot-1)%getHomCount())+1); }
   else { camTxt=cam+' de '+tot; quien='Carga el grupo '+(((sacaDef-1+cam-1)%getHomCount())+1); }
-  h+='<div class="adm-cap">Cambio en que van</div>';
-  h+='<div class="adm-row">';
-  h+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn" aria-label="Cambio anterior">−</button>';
-  h+='<span onclick="setGrupoManual()" class="adm-val adm-val-big" role="button" tabindex="0">'+camTxt+'</span>';
-  h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Cambio siguiente">+</button>';
-  h+='</div>';
-  h+='<div class="adm-sub">'+quien+' · tocá el número para escribirlo</div>';
+  // hMan: lo manual. Con el GPS mandando se guarda para el apartado del final.
+  var senal=_gpsSenal(), aparte=(senal!=='no'), hMan='';
+  _gpsSenalVista=senal;
+  hMan+='<div class="adm-cap">'+(aparte?'Mover el cambio a mano':'Cambio en que van')+'</div>';
+  hMan+='<div class="adm-row">';
+  hMan+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn" aria-label="Cambio anterior">−</button>';
+  hMan+='<span onclick="setGrupoManual()" class="adm-val adm-val-big" role="button" tabindex="0">'+camTxt+'</span>';
+  hMan+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Cambio siguiente">+</button>';
+  hMan+='</div>';
+  hMan+='<div class="adm-sub">'+(aparte?'Tocá el número para escribirlo':(quien+' · tocá el número para escribirlo'))+'</div>';
+  if(aparte){
+    // Solo se mira: en qué cambio van, quién carga y si llega la señal.
+    h+='<div class="adm-cap">Cambio en que van</div>';
+    h+='<div class="adm-row"><span class="adm-val adm-val-big adm-val-fijo">'+camTxt+'</span></div>';
+    h+='<div class="adm-sub">'+quien+'</div>';
+    if(senal==='viva'){
+      h+='<div class="adm-note" id="admGpsEstado">📡 Llega la señal del GPS del anda. El cambio avanza solo.</div>';
+    } else {
+      var stTxt=_gpsSenalTxt();
+      h+='<div class="'+(stTxt.indexOf('⚠')===0?'adm-warn':'adm-note')+'" id="admGpsEstado">'+stTxt+'</div>';
+      if(!window._manualAbierto) h+='<div class="adm-row"><button onclick="toggleManual(true)" class="adm-btn adm-wide">Abrir el control manual</button></div>';
+    }
+  } else {
+    h+=hMan; hMan='';
+  }
   // Pausa
   if(_enPausa()){
     var minP=Math.max(0,Math.floor((Date.now()-window._pausaDesde)/60000));
@@ -1291,7 +1342,8 @@ function updateAdminLiveControls(){
     h+='<div class="adm-row"><button onclick="pausarProcesion()" class="adm-btn adm-wide">⏸ Pausar la procesión</button></div>';
     h+='<div class="adm-sub">Para cuando se detiene un rato (lluvia, un problema). Al continuar sigue donde quedó.</div>';
   }
-  // Reloj automático
+  // Reloj automático (con el GPS mandando va con lo manual: se arma aparte y se reparte abajo)
+  var hAntes=h; h='';
   var run=!!window._autoTimeRunning, rem=!!window._autoRemote;
   h+='<div class="adm-row adm-par">';
   h+='<span class="adm-lbl">Reloj automático</span>';
@@ -1314,6 +1366,8 @@ function updateAdminLiveControls(){
   } else {
     h+='<div class="adm-sub">Apagado, el avance igual camina solo en cada teléfono; lo corregís con − y +.</div>';
   }
+  var hRel=h; h=hAntes;
+  if(aparte) hMan+=hRel; else h+=hRel;
   // GPS del anda
   h+='<div class="adm-row adm-par">';
   h+='<span class="adm-lbl">Seguir el GPS del anda</span>';
@@ -1349,6 +1403,17 @@ function updateAdminLiveControls(){
     h+='<button onclick="changeVirgenMn(-1);updateAdminLiveControls()" class="adm-btn">−</button>';
     h+='<span class="adm-val">'+vMnDisplay+'</span><span class="adm-unit">min</span>';
     h+='<button onclick="changeVirgenMn(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
+    h+='</div>';
+  }
+  // Lo manual, guardado: solo cuando manda el GPS
+  if(aparte){
+    var abierto=!!window._manualAbierto;
+    h+='<div class="adm-sep" id="admManual">';
+    h+='<button onclick="toggleManual()" class="btn-ghost" aria-expanded="'+(abierto?'true':'false')+'">'+(abierto?'Ocultar el control manual':'Control manual · solo si falla el GPS')+'</button>';
+    if(abierto){
+      h+='<div class="hint">Último recurso, por si falla el GPS. Lo que toqués aquí les llega a todos.</div>';
+      h+=hMan;
+    }
     h+='</div>';
   }
   // Ensayo y registro
@@ -5049,6 +5114,7 @@ function buscarAnda(tipo){
 var autoAdvanceGPS=(function(){ try{ return localStorage.getItem('autoAdvanceGPS')==='1'; }catch(e){ return false; } })();
 function toggleAutoGPS(){
   autoAdvanceGPS=!autoAdvanceGPS;
+  window._manualAbierto=false; // al cambiar el ajuste, lo manual arranca guardado
   try{ localStorage.setItem('autoAdvanceGPS', autoAdvanceGPS?'1':'0'); }catch(e){}
   updateAdminLiveControls();
   if(typeof renderLive==='function') renderLive();

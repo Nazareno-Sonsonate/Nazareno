@@ -5,6 +5,33 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-26 — Administrador: con «Seguir el GPS del anda» en Sí, lo manual queda guardado al final
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/manual-escondido`
+
+**Qué cambié:** Javier quiere lo manual escondido, solo como última opción, porque este año lo primordial es el GPS del anda. Solo el panel «Durante la procesión» del administrador (`updateAdminLiveControls` en `app.js`); no se tocó el GPS, la base, las rutas ni los avisos.
+
+- **Con «Seguir el GPS del anda» en No:** el panel queda idéntico al de antes, letra por letra.
+- **Con el ajuste en Sí:** arriba se ve solo en qué cambio van (sin poder tocarlo), qué grupo carga y si llega la señal (`#admGpsEstado`). El − y +, escribir el cambio y el «Reloj automático» con sus botones pasan a un apartado cerrado al final (`#admManual`, botón «Control manual · solo si falla el GPS»), antes del ensayo. Abierto, el control se llama «Mover el cambio a mano» para no repetir el rótulo de arriba.
+- **Si la señal no llega** (más de 2 minutos, el mismo `GPS_TIMEOUT` de siempre): aviso «Sin señal del GPS del anda hace N min. Mientras vuelve, la app sigue por la hora.» y botón «Abrir el control manual». Antes de salir dice solo «Esperando la señal del GPS del anda», sin alarma.
+- **Se quedan a la vista:** la pausa (la decide una persona, no el GPS), el propio ajuste «Seguir el GPS del anda» y los ajustes de la Virgen (atrás de Jesús, turnos de las cargadoras, minutos por cambio), porque el GPS que avanza el cambio es el del anda de Jesús.
+- Funciones nuevas: `_gpsSenal()`, `_gpsSenalTxt()`, `toggleManual(abrir)`, y un reloj de 10 s que vuelve a armar el panel cuando la señal llega o se pierde (nadie más lo avisa). `toggleAutoGPS` deja lo manual cerrado cada vez que se cambia el ajuste. `app.css`: `.adm-val-fijo` (el número sin raya de «se puede tocar»).
+
+**Verificación:** `node --check app.js`, finales de línea parejos. A 390×844, las dos apps, con dobles (nada se escribió en la base):
+- `guionManualEscondido.js` (nuevo): 50 comprobaciones en Jesús Nazareno y 50 en Santo Entierro. Con el ajuste en No todo a la vista; en Sí desaparecen de la vista el − y +, el número deja de ser tocable y el reloj se guarda; el apartado va al final, cerrado, con botón de 44 de alto; con señal lo dice sin alarma y no ofrece lo manual; al abrir el apartado están dentro el − y +, el número y el reloj, y el + sí mueve el cambio y lo manda a la base; al perder la señal avisa hace cuánto y ofrece abrirlo; con letra grande nada se sale; sin tocar nada el panel se entera de que la señal se perdió, pone al día los minutos y avisa cuando vuelve; al apagar el ajuste el panel queda idéntico al del principio; encenderlo o apagarlo no escribe en la base.
+- Panel con el ajuste en No comparado con la app publicada (`SIN_LOCAL=1 SOLO_HUELLA=1`), por salir y en plena procesión, las dos apps: mismo largo y misma huella en los cuatro casos.
+- Capturas vistas: `caps\me-jn-con-senal.png` y `caps\me-jn-manual-abierto.png`.
+- Repasos: `guionG.js` 54, `guionF.js` 69, `guionCantGrupos.js` 42 y 8, `guionListaVirgen.js` 45 y 2, `guionD.js`.
+
+**Pendiente / ojo:**
+- Sin publicar. Sin commit. Regreso: `33425f5`.
+- Sin probar: con un GPS de verdad mandando señal (se simuló poniendo la hora de la última señal), teléfono real y cuenta real de administrador.
+- El ajuste «Seguir el GPS del anda» se guarda en cada teléfono: lo manual se guarda solo en los teléfonos de administrador que lo tengan en Sí.
+- «Llega la señal» quiere decir que a este teléfono le llegó una posición fresca del anda de Jesús en los últimos 2 minutos; el panel tarda hasta 10 s en enterarse de un cambio.
+- Por decidir con Javier: si los ajustes de la Virgen también se guardan, y si la pausa se queda a la vista.
+
+---
+
 ## 2026-12-26 — Mapa: herramientas del editor plegadas, flechitas en el recorrido y nombres de referencia como imagen
 
 **Agente:** Claude (Claude Code)  **Commit:** `9f51129`  **Rama:** `claude/mapa-tres-mejoras`

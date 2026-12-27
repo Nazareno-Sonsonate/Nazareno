@@ -603,6 +603,8 @@ select.input option{background:#fff;color:#111}
 .adm-unit{color:var(--text-3);font-size:var(--fs-1)}
 .adm-val{min-width:44px;color:var(--text);font-size:var(--fs-4);font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 .adm-val-big{min-width:60px;color:var(--accent);font-size:var(--fs-5);text-decoration:underline;cursor:pointer}
+/* Solo para mirar (cuando manda el GPS): sin raya de «se puede tocar». */
+.adm-val-fijo{text-decoration:none;cursor:default}
 .adm-btn{min-width:var(--tap);min-height:var(--tap);padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-family:inherit;font-size:var(--fs-3);font-weight:700;line-height:1.1;cursor:pointer}
 .adm-btn.plus,.adm-btn.on{border-color:var(--accent-strong);background:var(--accent-soft);color:var(--accent)}
 .adm-btn.sm{padding:0 10px;font-size:var(--fs-2)}
