@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Ensayo con otros teléfonos
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `3a16454`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Javier: «el ensayo entre varios teléfonos sería lo ideal», y que el ensayo pruebe «el mismo código original del que va a funcionar dentro de la Semana Santa», con GPS o con los botones manuales. Regreso: `761a4a2`. En `app.js` y `app.css`.
 
@@ -26,7 +26,8 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 **Pendiente / ojo:**
 - **El permiso ya está en la base** (27-dic, con el «dale» de Javier): regla `ensayo` (`.read: true`; `.write` con la misma condición de administrador que `grupoActual`) en `database.rules.json` del proyecto `procesion-sonsonate-app`, subida con `firebase deploy --only database`. Copia de las reglas de antes en `respaldos\reglas-en-vivo-2026-12-27-antes-ensayo.json`. Regreso: quitar ese bloque y volver a subir. Comprobado: `ensayo/estado` se lee sin sesión y la raíz sigue negada.
-- No se probó con la base de verdad ni entre dos teléfonos reales.
+- **Prueba de verdad** (27-dic, con el «dale» de Javier; `guionEnsayoCompVivo.js`, sobre la app publicada y la base real, escribiendo solo en `ensayo/` desde la consola de Firebase como administrador): 17 comprobaciones, 0 fallas. Un navegador sin sesión abre el enlace, entra, ve el avance y el anda que pone el administrador, la base le niega escribir (`PERMISSION_DENIED`), sale solo al terminarlo; lo de verdad (`grupoActual`, `jesus`, pausa) quedó igual y el rincón vacío. Respaldo completo de la base antes: `respaldos\base-completa-2026-12-27-antes-ensayo-compartido.json`. En vivo, además: `guionEnsayo.js` 111 y `guionBuscar.js` 25.
+- Falta probarlo con una sesión real de administrador en un teléfono (empezar el ensayo desde el panel) y entre dos teléfonos de verdad.
 - Ningún ensayo prueba los avisos con la app cerrada (el servidor mira solo lo de verdad) ni un rastreador GPS que no sea un teléfono (escribiría en `jesus` de verdad).
 - El ensayo rápido (acelerar el reloj) no se hizo: va en contra de probar el mismo código de producción.
 
