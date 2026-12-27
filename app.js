@@ -3172,7 +3172,7 @@ function openPointInfo(ci){
   var hora=editMode?'<button class="iw-btn warn" onclick="editHora('+ci+')">🕐 Hora oficial</button>':'';
   var del=editMode?'<button class="iw-btn danger" onclick="deleteChange('+ci+')">🗑️ Eliminar</button>':'';
   var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle (Street View)</button>';
-  var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar (Waze)</button>';
+  var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar a pie</button>';
   infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+ren+hora+del+ir+sv+'</div>');
   if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
   infoWin.setPosition({lat:p.lat,lng:p.lng});
@@ -7460,9 +7460,9 @@ function _sigueAndaMueve(tipo,ll){
   if(_sigueAnda!==tipo||window._mapsGap||window._gmapsStubbed) return;
   try{ if(gmap&&ll) gmap.panTo(ll); }catch(e){ _logErr('sigueAndaMueve',e); }
 }
-// Abre Waze (la app si está instalada; si no, su página) con la ruta hasta ese punto.
+// Abre Google Maps con la ruta A PIE hasta ese punto (la mayoría llega caminando; Waze solo sirve para manejar).
 function comoLlegar(lat,lng){
-  try{ window.open('https://waze.com/ul?ll='+lat+'%2C'+lng+'&navigate=yes','_blank','noopener'); }catch(e){ _logErr('comoLlegar',e); }
+  try{ window.open('https://www.google.com/maps/dir/?api=1&destination='+lat+'%2C'+lng+'&travelmode=walking','_blank','noopener'); }catch(e){ _logErr('comoLlegar',e); }
 }
 function _irLlenar(){
   try{

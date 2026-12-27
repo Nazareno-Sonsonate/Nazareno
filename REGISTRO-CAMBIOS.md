@@ -5,6 +5,21 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — «Cómo llegar a pie» con Google Maps
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Javier: «¿no era mejor con Maps, porque la mayoría anda a pie?». Waze solo sirve para manejar. Regreso: `81d3957`. Solo `app.js`.
+
+- El botón de la ventanita de un cambio ahora dice «Cómo llegar a pie» (antes «Cómo llegar (Waze)») y abre Google Maps con la ruta caminando hasta ese punto (`…/maps/dir/?api=1&destination=lat,lng&travelmode=walking`). La función sigue llamándose `comoLlegar(lat,lng)`.
+
+**Verificación:** `node --check app.js` bien. A 390×844, las dos apps, `HORA=14:15`: `guionMapaSigue.js` (puesta al día) 36 comprobaciones, 0 fallas; `guionBuscar.js` 25.
+
+**Pendientes / notas:**
+- No probado en un teléfono de verdad (que abra la app de Google Maps ya en modo a pie).
+
+---
+
 ## 2026-12-27 — El guardián ya no se queda esperando con señal mala
 
 **Agente:** Claude (Claude Code)  **Commit:** `65b1bf2`  **Rama:** `claude/ensayo-cualquier-dia`
