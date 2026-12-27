@@ -404,12 +404,12 @@ function readParams(){
         var step1El=document.getElementById('step1');
         if(step1El){
           // Mismo marcado que santo-entierro/index.html (los estilos van en app.css).
-          step1El.innerHTML='<div class="sm-brand">Santo Entierro</div><div class="sm-day" id="sharedDayLabel"></div><div class="sm-q">¿Qué cargás?</div>'
+          step1El.innerHTML='<div class="sm-brand">Santo Entierro</div><div class="sm-day" id="sharedDayLabel"></div><div class="sm-q">¿Qué carga?</div>'
             +'<div class="shared-type-grid">'
             +'<button type="button" class="shared-type-card" onclick="pickType(21)"><img src="'+_asset('se-entierro-v2.webp')+'" alt="Urna del Santo Entierro"><div class="stc-name">Cargador</div><div class="stc-sub">'+_nGrupos('seH')+' grupos</div></button>'
             +'<button type="button" class="shared-type-card" onclick="pickType(27)"><img src="'+_asset('se-virgen-v2.webp')+'" alt="Virgen Dolorosa"><div class="stc-name">Cargadora</div><div class="stc-sub">'+_nGrupos('seM')+' grupos</div></button>'
             +'</div>'
-            +'<div class="sm-alt" id="btnSpectatorWrap"><button id="btnSpectator" class="btn-ghost" onclick="pickSpectator()"><svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Solo quiero seguir la procesión</button><div class="hint">Modo espectador · sin grupo</div></div>';
+            +'<div class="sm-alt" id="btnSpectatorWrap"><button id="btnSpectator" class="btn-ghost" onclick="pickSpectator()"><svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Espectador</button><div class="hint">Modo espectador · sin grupo</div></div>';
         }
       }
       $('sharedModal').style.display='flex';
@@ -459,7 +459,7 @@ function ensureSpectatorButton(){
   b.id='btnSpectator';
   b.onclick=pickSpectator;
   b.className='btn-ghost';
-  b.innerHTML='<svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Solo quiero seguir la procesión';
+  b.innerHTML='<svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Espectador';
   wrap.appendChild(b);
   var hint=document.createElement('div');
   hint.className='hint';
@@ -534,7 +534,7 @@ function shareWhatsApp(){
   const link = root + (isSE ? 'santo-entierro/' : 'jesus-nazareno/');
   const msg=(isSE?'✝️ *Santo Entierro de Cristo · Sonsonate*\n\n':'✝️ *Jesús Nazareno · Sonsonate*\n\n')
     +'Rastreo en vivo de la procesión\n'
-    +'Abrí el link, elegí tu grupo y mirá tus cargadas:\n'+link;
+    +'Abra el link, elija su grupo y mire sus cargadas:\n'+link;
   if(navigator.share){
     navigator.share({title:isSE?'Santo Entierro · Sonsonate':'Jesús Nazareno · Sonsonate',text:msg,url:link}).catch(function(){});
   } else {
@@ -591,7 +591,7 @@ function showOffSeasonBanner(){
   var b=document.createElement('div');
   b.id='offSeasonBanner';
   b.className='off-season';
-  b.innerHTML='Semana Santa terminó. Estás viendo el resultado del último día. Volvé el próximo año.';
+  b.innerHTML='Semana Santa terminó. Está viendo el resultado del último día. Vuelva el próximo año.';
   var hdr=document.querySelector('.hdr');
   if(hdr&&hdr.nextSibling) hdr.parentNode.insertBefore(b,hdr.nextSibling);
   else document.body.insertBefore(b,document.body.firstChild);
@@ -642,7 +642,7 @@ function showOffSeasonBanner(){
     indicator=document.createElement('div');
     indicator.id='ptrIndicator';
     indicator.style.cssText='position:fixed;top:52px;left:0;right:0;height:0;background:rgba(26,10,31,.96);color:#aaa;text-align:center;z-index:3000;font-size:13px;font-weight:600;overflow:hidden;display:flex;align-items:center;justify-content:center;pointer-events:none;border-bottom:1px solid rgba(255,255,255,.08);transition:height .12s ease-out';
-    indicator.innerHTML='↓ Tirá para refrescar';
+    indicator.innerHTML='↓ Tire para refrescar';
     document.body.appendChild(indicator);
     return indicator;
   }
@@ -651,10 +651,10 @@ function showOffSeasonBanner(){
     var h=Math.min(distance,90);
     ind.style.height=h+'px';
     if(distance>THRESHOLD){
-      ind.innerHTML='↑ Soltá para refrescar';
+      ind.innerHTML='↑ Suelte para refrescar';
       ind.style.color=seAccent();
     } else {
-      ind.innerHTML='↓ Tirá para refrescar';
+      ind.innerHTML='↓ Tire para refrescar';
       ind.style.color='#aaa';
     }
   }
@@ -1152,7 +1152,7 @@ function openCfg(){
       msec.id='cfgModeSection';
       msec.className='modal-sec';
       msec.innerHTML='<div class="field-label">Modo de uso</div><div id="cfgModeBtns" class="seg"></div>'
-        +'<div class="hint">Espectador: seguís la procesión sin grupo. Cargador: registrás tus cargadas.</div>';
+        +'<div class="hint">Espectador: sigue la procesión sin grupo. Cargador: registra sus cargadas.</div>';
       panelM.appendChild(msec);
     }
   }
@@ -1165,7 +1165,7 @@ function openCfg(){
       thsec.id='cfgThemeSection';
       thsec.className='modal-sec';
       thsec.innerHTML='<div class="field-label">Apariencia</div><div id="cfgThemeBtns" class="seg"></div>'
-        +'<div class="hint">Automático: fondo claro, y oscuro cuando tu teléfono está en modo oscuro.</div>';
+        +'<div class="hint">Automático: fondo claro, y oscuro cuando el teléfono está en modo oscuro.</div>';
       panelTh.appendChild(thsec);
     }
   }
@@ -1266,7 +1266,7 @@ function ensayoEmpezarComp(){
   var est={id:String(ahora),dia:currentDay,desde:ahora,adel:adE>0?adE:0};
   _dbref('ensayo').set({estado:est}).then(function(){ _ensayoEntrar(est); }).catch(function(e){
     _logErr('ensayoComp',e);
-    _ensAviso('No se pudo empezar el ensayo con otros teléfonos. Revisá tu internet, o escogé «Solo este teléfono».');
+    _ensAviso('No se pudo empezar el ensayo con otros teléfonos. Revise su internet, o escoja «Solo este teléfono».');
   });
 }
 function _ensayoEntrar(est){
@@ -1299,12 +1299,12 @@ async function ensayoTerminar(){
   if(!ok) return;
   _dbref('ensayo').remove().then(function(){ ensayoSalir(true); }).catch(function(e){
     _logErr('ensayoTerminar',e);
-    _ensAviso('No se pudo terminar el ensayo. Revisá tu internet.');
+    _ensAviso('No se pudo terminar el ensayo. Revise su internet.');
   });
 }
 function ensayoEnlace(){
   var link=location.origin+location.pathname.replace(/index\.html$/,'')+'?ensayo=1';
-  var msg='🧪 Ensayo de la app de la procesión\nAbrí este enlace para entrar al ensayo:\n'+link;
+  var msg='🧪 Ensayo de la app de la procesión\nAbra este enlace para entrar al ensayo:\n'+link;
   if(navigator.share){ navigator.share({title:'Ensayo de la app',text:msg,url:link}).catch(function(){}); }
   else { window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank'); }
 }
@@ -1326,7 +1326,7 @@ function _ensayoVigilar(){
       if(window._ensQuiere){
         window._ensQuiere=false;
         if(window._ensHay&&!_isolated()){ _ensayoEntrar(window._ensHay); return; }
-        _ensAviso(window._ensHay?'Apagá primero el ensayo de este teléfono.':'No hay ningún ensayo en marcha.');
+        _ensAviso(window._ensHay?'Apague primero el ensayo de este teléfono.':'No hay ningún ensayo en marcha.');
         try{ history.replaceState(null,'',location.pathname); }catch(e){}
       }
       if(!isShared&&typeof updateAdminLiveControls==='function') updateAdminLiveControls();
@@ -1346,7 +1346,7 @@ function _renderAppModeChip(){
       document.body.appendChild(chip);
     }
     chip.textContent='🧪 Ensayo';
-    chip.title=window._ensComp?'Ensayo con otros teléfonos — lo ven solo los que entraron al ensayo':'Modo ensayo activo — lo que toques se queda en este dispositivo, no llega a otros usuarios';
+    chip.title=window._ensComp?'Ensayo con otros teléfonos — lo ven solo los que entraron al ensayo':'Modo ensayo activo — lo que toque se queda en este dispositivo, no llega a otros usuarios';
     chip.style.background='rgba(245,158,11,.95)';
     chip.style.color='#1a0a1f';
   } else if(chip){
@@ -1501,7 +1501,7 @@ function updateAdminLiveControls(){
     }
   }
   if(_isolated()){
-    h+='<div class="adm-warn">'+(window._ensComp?'🧪 Ensayo con otros teléfonos: lo que toqués lo ven solo los que entraron al ensayo.':'🧪 Modo ensayo: lo que toqués NO le llega a nadie.')+'</div>';
+    h+='<div class="adm-warn">'+(window._ensComp?'🧪 Ensayo con otros teléfonos: lo que toque lo ven solo los que entraron al ensayo.':'🧪 Modo ensayo: lo que toque NO le llega a nadie.')+'</div>';
   }
   h+='<div class="sec-title adm-title">Durante la procesión</div>';
   // Cambio en que van: el número es el cambio; abajo, el grupo que carga.
@@ -1518,7 +1518,7 @@ function updateAdminLiveControls(){
   hMan+='<span onclick="setGrupoManual()" class="adm-val adm-val-big" role="button" tabindex="0">'+camTxt+'</span>';
   hMan+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Cambio siguiente">+</button>';
   hMan+='</div>';
-  hMan+='<div class="adm-sub">'+(aparte?'Tocá el número para escribirlo':(quien+' · tocá el número para escribirlo'))+'</div>';
+  hMan+='<div class="adm-sub">'+(aparte?'Toque el número para escribirlo':(quien+' · toque el número para escribirlo'))+'</div>';
   if(aparte){
     // Solo se mira: en qué cambio van, quién carga y si llega la señal.
     h+='<div class="adm-cap">Cambio en que van</div>';
@@ -1529,7 +1529,7 @@ function updateAdminLiveControls(){
     } else {
       var stTxt=_gpsSenalTxt();
       h+='<div class="'+(stTxt.indexOf('⚠')===0?'adm-warn':'adm-note')+'" id="admGpsEstado">'+stTxt+'</div>';
-      if(!window._manualAbierto) h+='<div class="adm-row"><button onclick="toggleManual(true)" class="adm-btn adm-wide">Abrir el control manual</button></div>';
+      if(!window._manualAbierto) h+='<div class="adm-row"><button onclick="toggleManual(true)" class="adm-btn adm-wide">Control manual</button></div>';
     }
   } else {
     h+=hMan; hMan='';
@@ -1538,9 +1538,9 @@ function updateAdminLiveControls(){
   if(_enPausa()){
     var minP=Math.max(0,Math.floor((Date.now()-window._pausaDesde)/60000));
     h+='<div class="adm-warn adm-pausa">⏸ PROCESIÓN EN PAUSA'+(minP>0?' · hace '+minP+' min':'')+'. Todos los teléfonos están detenidos en este cambio.</div>';
-    h+='<div class="adm-row"><button onclick="continuarProcesion()" class="adm-btn plus adm-wide">▶ Continuar la procesión</button></div>';
+    h+='<div class="adm-row"><button onclick="continuarProcesion()" class="adm-btn plus adm-wide">▶ Continuar</button></div>';
   } else if(_procesionEnCurso()&&!(tot&&cam>=tot)){
-    h+='<div class="adm-row"><button onclick="pausarProcesion()" class="adm-btn adm-wide">⏸ Pausar la procesión</button></div>';
+    h+='<div class="adm-row"><button onclick="pausarProcesion()" class="adm-btn adm-wide">⏸ Pausar</button></div>';
     h+='<div class="adm-sub">Para cuando se detiene un rato (lluvia, un problema). Al continuar sigue donde quedó.</div>';
   }
   // Reloj automático (con el GPS mandando va con lo manual: se arma aparte y se reparte abajo)
@@ -1562,10 +1562,10 @@ function updateAdminLiveControls(){
     h+='<button onclick="adjustAutoTime(1);updateAdminLiveControls()" class="adm-btn sm plus">Adelantar 1 min</button>';
     h+='<button onclick="adjustAutoTime(5);updateAdminLiveControls()" class="adm-btn sm plus">Adelantar 5 min</button>';
     h+='</div>';
-    if(_off!==0) h+='<div class="adm-row"><button onclick="syncAutoToRealTime()" class="adm-btn sm adm-wide">Volver a la hora exacta</button></div>';
-    if(Math.abs(_off)>30) h+='<div class="adm-warn">⚠️ El reloj está a más de media hora de la hora real. Si no es a propósito, tocá «Volver a la hora exacta».</div>';
+    if(_off!==0) h+='<div class="adm-row"><button onclick="syncAutoToRealTime()" class="adm-btn sm adm-wide">Hora exacta</button></div>';
+    if(Math.abs(_off)>30) h+='<div class="adm-warn">⚠️ El reloj está a más de media hora de la hora real. Si no es a propósito, toque «Hora exacta».</div>';
   } else {
-    h+='<div class="adm-sub">Apagado, el avance igual camina solo en cada teléfono; lo corregís con − y +.</div>';
+    h+='<div class="adm-sub">Apagado, el avance igual camina solo en cada teléfono; se corrige con − y +.</div>';
   }
   var hRel=h; h=hAntes;
   if(aparte) hMan+=hRel; else h+=hRel;
@@ -1622,7 +1622,7 @@ function updateAdminLiveControls(){
     h+='<div class="adm-sep" id="admManual">';
     h+='<button onclick="toggleManual()" class="btn-ghost" aria-expanded="'+(abierto?'true':'false')+'">'+(abierto?'Ocultar el control manual':'Control manual · solo si falla el GPS')+'</button>';
     if(abierto){
-      h+='<div class="hint">Último recurso, por si falla el GPS. Lo que toqués aquí les llega a todos.</div>';
+      h+='<div class="hint">Último recurso, por si falla el GPS. Lo que toque aquí les llega a todos.</div>';
       h+=hMan;
     }
     h+='</div>';
@@ -1645,17 +1645,17 @@ function updateAdminLiveControls(){
     h+='<div class="adm-sub">Hora simulada con que arranca</div>';
     h+='<select id="ensHora" class="input" aria-label="Hora simulada del ensayo" onchange="window._ensAdel=+this.value">'+oE+'</select>';
     h+='<div class="adm-sub adm-mt">¿Quién lo ve?</div>';
-    h+='<select id="ensQuien" class="input" aria-label="Quién ve el ensayo" onchange="window._ensQuienSel=this.value;updateAdminLiveControls()"><option value="0"'+(qE==='0'?' selected':'')+'>Solo este teléfono</option><option value="1"'+(qE==='1'?' selected':'')+'>Otros teléfonos también</option></select>';
+    h+='<select id="ensQuien" class="input" aria-label="Quién ve el ensayo" onchange="window._ensQuienSel=this.value;updateAdminLiveControls()"><option value="0"'+(qE==='0'?' selected':'')+'>Solo este teléfono</option><option value="1"'+(qE==='1'?' selected':'')+'>Varios teléfonos</option></select>';
   }
-  h+='<button onclick="toggleEnsayoMode()" class="'+(ens?'btn-tonal warn':'btn-ghost adm-mt')+'">'+(comp?'Salir del ensayo · solo este teléfono':(ens?'Ensayo encendido · tocá para apagarlo':'Empezar el ensayo'))+'</button>';
+  h+='<button onclick="toggleEnsayoMode()" class="'+(ens?'btn-tonal warn':'btn-ghost adm-mt')+'">'+(comp?'Salir del ensayo · solo este teléfono':(ens?'Ensayo encendido · toque para apagarlo':'Empezar el ensayo'))+'</button>';
   if(comp){
-    h+='<button onclick="ensayoEnlace()" class="btn-ghost adm-mt">Compartir el enlace del ensayo</button>';
-    h+='<button onclick="ensayoTerminar()" class="btn-ghost adm-mt">Terminar el ensayo para todos</button>';
+    h+='<button onclick="ensayoEnlace()" class="btn-ghost adm-mt">Compartir enlace</button>';
+    h+='<button onclick="ensayoTerminar()" class="btn-ghost adm-mt">Terminar ensayo</button>';
   }
-  h+='<div class="hint">'+(comp?'Ensayo con otros teléfonos: lo que toqués lo ven los administradores que entraron y quien abrió el enlace. A la procesión de verdad no le llega nada. Se apaga solo a las 12 horas.'
-    :(ens?'En ensayo, lo que toqués se queda en este teléfono. Se apaga solo a las 12 horas.'
-    :(qE==='1'?'Para probar la app entre varios: la procesión de este día arranca en ese momento, como si fuera la hora que escojás, para los administradores que entren y para quien abra el enlace. Los demás no ven nada. Se apaga solo a las 12 horas.'
-    :'Para probar la app: la procesión de este día arranca en ese momento, como si fuera la hora que escojás, solo en este teléfono. Se apaga solo a las 12 horas.')))+'</div>';
+  h+='<div class="hint">'+(comp?'Ensayo con otros teléfonos: lo que toque lo ven los administradores que entraron y quien abrió el enlace. A la procesión de verdad no le llega nada. Se apaga solo a las 12 horas.'
+    :(ens?'En ensayo, lo que toque se queda en este teléfono. Se apaga solo a las 12 horas.'
+    :(qE==='1'?'Para probar la app entre varios: la procesión de este día arranca en ese momento, como si fuera la hora que escoja, para los administradores que entren y para quien abra el enlace. Los demás no ven nada. Se apaga solo a las 12 horas.'
+    :'Para probar la app: la procesión de este día arranca en ese momento, como si fuera la hora que escoja, solo en este teléfono. Se apaga solo a las 12 horas.')))+'</div>';
   h+='<button onclick="verRegistroAdmin()" class="btn-ghost adm-mt">Ver los últimos cambios</button>';
   h+='<div id="admRegistro"></div>';
   h+='</div>';
@@ -2490,7 +2490,7 @@ function undoMapEdit(){
     if(snap.day !== currentDay){
       // Restore the day first so the snapshot makes sense
       mapHistory.push(snap);
-      customAlert('Ese cambio era de '+(dayNames[snap.day]||'otro día')+'. Cambiá a ese día y volvé a presionar deshacer.');
+      customAlert('Ese cambio era de '+(dayNames[snap.day]||'otro día')+'. Cambie a ese día y vuelva a presionar deshacer.');
       _updateUndoButton();
       return;
     }
@@ -2964,8 +2964,8 @@ function renderWPmarkers() {
       const ren=editMode?'<button class="iw-btn alt" onclick="renameRef('+i+')">✏️ Renombrar</button>':'';
       const del=editMode?'<button class="iw-btn danger" onclick="deleteRef('+i+')">🗑️ Eliminar</button>':'';
       const scope=editMode?'<button class="iw-btn dark" onclick="toggleRefScope('+i+')">'+(isG?'📍 Hacer solo este mapa':'🌐 Hacer general')+'</button>':'';
-      const drag=(dragMode&&editMode)?'<div class="iw-note">Arrastrá para mover</div>':'';
-      const svBtn='<button class="iw-btn" onclick="openStreetView('+wp.lat+','+wp.lng+')">Ver la calle (Street View)</button>';
+      const drag=(dragMode&&editMode)?'<div class="iw-note">Arrastre para mover</div>':'';
+      const svBtn='<button class="iw-btn" onclick="openStreetView('+wp.lat+','+wp.lng+')">Ver la calle</button>';
       const kind=editMode?(isG?'Referencia general':'Referencia de este mapa'):'Punto de referencia';
       infoWin.setContent('<div class="iw"><div class="iw-title">'+_escapeHtml(wp.n||'Referencia')+'</div><div class="iw-kind">'+kind+'</div>'+drag+ren+scope+del+svBtn+'</div>');
       infoWin.open(gmap,mk);
@@ -3114,7 +3114,7 @@ function toggleRefScope(i){
 
 async function renameChange(ci){
   if(ci<0||ci>=positions.length) return;
-  const name=await customPrompt('Nombre fijo para este punto (se deja de usar el automático). Dejalo vacío para volver al nombre automático:',positions[ci].n||'');
+  const name=await customPrompt('Nombre fijo para este punto (se deja de usar el automático). Déjelo vacío para volver al nombre automático:',positions[ci].n||'');
   if(name===null) return;
   pushMapHistory();
   var v=String(name).trim();
@@ -3133,7 +3133,7 @@ async function editHora(ci){
   var cur=positions[ci].n||'';
   var m=cur.match(/\(\s*(\d{1,2}:\d{2}[^)]*)\)/);
   var curTime=m?m[1].trim():'';
-  var val=await customPrompt('Hora oficial de este punto (ej. 5:00 p.m.). Dejala vacía para quitarla:',curTime);
+  var val=await customPrompt('Hora oficial de este punto (ej. 5:00 p.m.). Déjela vacía para quitarla:',curTime);
   if(val===null) return;
   pushMapHistory();
   var base=cur.replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*/g,' ').trim();
@@ -3157,7 +3157,7 @@ function openPointInfo(ci){
   // el grupo, el cambio y la hora. Los estilos están en app.css (.iw-*).
   var timeTxt=ch?('<div class="iw-time">~'+ch.time+'</div>'):'';
   var mc3=(ch&&ch.mine)?myCarries.find(function(x){return x.num===ch.num;}):null;
-  var tag=(ch&&ch.mine)?'<div class="iw-tag">Tu cargada'+(mc3?(' #'+mc3.ci):'')+'</div>':'';
+  var tag=(ch&&ch.mine)?'<div class="iw-tag">Su cargada'+(mc3?(' #'+mc3.ci):'')+'</div>':'';
   var colorTag=(mc3&&mc3.carryLabel)?'<div class="iw-note">'+_escapeHtml(mc3.carryLabel)+'</div>':'';
   var refName=ch?_displayRef(ch.n||'',ch):(p.n||'');
   var who='Grupo #'+grp+' · Cambio #'+num;
@@ -3171,8 +3171,8 @@ function openPointInfo(ci){
   var ren=editMode?'<button class="iw-btn alt" onclick="renameChange('+ci+')">'+((p&&p.lk)?'📌 Nombre fijo (editar)':'✏️ Fijar nombre')+'</button>':'';
   var hora=editMode?'<button class="iw-btn warn" onclick="editHora('+ci+')">🕐 Hora oficial</button>':'';
   var del=editMode?'<button class="iw-btn danger" onclick="deleteChange('+ci+')">🗑️ Eliminar</button>':'';
-  var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle (Street View)</button>';
-  var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar a pie</button>';
+  var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle</button>';
+  var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar</button>';
   infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+ren+hora+del+ir+sv+'</div>');
   if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
   infoWin.setPosition({lat:p.lat,lng:p.lng});
@@ -3203,10 +3203,10 @@ function exportPoints(){
 
 function copyToClip(txt){
   navigator.clipboard.writeText(txt).then(()=>{
-    alert('✅ Copiado al portapapeles. Pegalo en WhatsApp y mandámelo.');
+    alert('✅ Copiado al portapapeles. Péguelo en WhatsApp y envíelo.');
   }).catch(()=>{
     // Fallback: show in modal so user can copy manually
-    customPrompt('Copiá este texto y mandámelo por WhatsApp:',txt);
+    customPrompt('Copie este texto y envíelo por WhatsApp:',txt);
   });
 }
 
@@ -3596,7 +3596,7 @@ function markDoneWithTime(ci){
   div.id='timePicker';
   div.className='dlg-overlay';
   div.onclick=function(e){ if(e.target===div) div.remove(); };
-  div.innerHTML='<div class="dlg"><div class="tp-title">¿A qué hora cargaste la #'+ci+'?</div>'
+  div.innerHTML='<div class="dlg"><div class="tp-title">¿A qué hora cargó la #'+ci+'?</div>'
     +'<div class="tp-row">'
     +'<select id="tpH" class="input" aria-label="Hora">'+hOpts+'</select>'
     +'<span>:</span>'
@@ -3657,7 +3657,7 @@ function undoLast(){
 }
 
 async function resetLive(){
-  if(!await customConfirm('¿Borrar las horas que anotaste de '+dayNames[currentDay]+'?')) return;
+  if(!await customConfirm('¿Borrar las horas anotadas de '+dayNames[currentDay]+'?')) return;
   carryTimes[currentDay]={};
   saveCompleted();
   renderLive();
@@ -3853,8 +3853,8 @@ function renderLiveImpl(){
     var cfgNow=cfg();
     var tipoNow=cfgNow.t===27?'Mujeres (27)':'Hombres (21)';
     ph+='<div class="live-note left">';
-    ph+='<b>Tu grupo no aparece en esta procesión</b>';
-    ph+='Estás viendo la lista completa de cargadas. Tu configuración actual: Grupo #'+cfgNow.g+' · '+tipoNow+'. Para ver tus cargadas, abrí Configuración y corregí el grupo o el tipo de cargador.';
+    ph+='<b>Su grupo no aparece en esta procesión</b>';
+    ph+='Está viendo la lista completa de cargadas. Su configuración actual: Grupo #'+cfgNow.g+' · '+tipoNow+'. Para ver sus cargadas, abra Configuración y corrija el grupo o el tipo de cargador.';
     ph+='<div class="hint">Resultado histórico · '+totPD2+' '+(totPD2===1?'cargada':'cargadas')+'</div>';
     ph+='</div>';
     ph+='<div class="live-list">';
@@ -3871,8 +3871,8 @@ function renderLiveImpl(){
   if(!myCarries.length&&!isPastDay){
     _renderLiveLastHTML='<<no-carries>>';
     var cNo=cfg(), nNo=(cNo.t===27)?getMujCount():getHomCount();
-    if(cNo.g>nNo){ var slNo=document.querySelector('#stickyInfo .si-line'); if(slNo) slNo.remove(); $('livePanel').innerHTML='<div class="live-card"><p>Elegí tu grupo para ver tus cargadas.</p><button type="button" class="btn-ghost" onclick="openCfg()">Cambiar mi grupo</button></div>'; }
-    else $('livePanel').innerHTML='<div class="live-card"><p>No hay cargadas. Verificá la configuración.</p></div>';
+    if(cNo.g>nNo){ var slNo=document.querySelector('#stickyInfo .si-line'); if(slNo) slNo.remove(); $('livePanel').innerHTML='<div class="live-card"><p>Elija su grupo para ver sus cargadas.</p><button type="button" class="btn-ghost" onclick="openCfg()">Cambiar grupo</button></div>'; }
+    else $('livePanel').innerHTML='<div class="live-card"><p>No hay cargadas. Verifique la configuración.</p></div>';
     return;
   }
 
@@ -3931,7 +3931,7 @@ function renderLiveImpl(){
   }
 
   // Progress
-  h+='<div class="live-progress-wrap"><div class="live-progress-meta"><span>Mis cargadas</span><strong>'+done+' de '+total+' · '+pct+'%</strong></div><div class="live-progress"><div class="live-progress-bar" style="width:'+pct+'%">'+done+'/'+total+'</div></div><div class="live-route-labels"><span>Primera</span><span>Última</span></div></div>';
+  h+='<div class="live-progress-wrap"><div class="live-progress-meta"><span>Cargadas</span><strong>'+done+' de '+total+' · '+pct+'%</strong></div><div class="live-progress"><div class="live-progress-bar" style="width:'+pct+'%">'+done+'/'+total+'</div></div><div class="live-route-labels"><span>Primera</span><span>Última</span></div></div>';
 
   // Cortesías banner for Viernes (only when NOT complete)
   if(currentDay===3&&!procComplete){
@@ -3953,7 +3953,7 @@ function renderLiveImpl(){
   if(procComplete&&!isPastDay){
     // Your carries are done
     if(!(liveGrupoData&&liveGrupoData.cambio>0&&liveGrupoData.cambio>=(positions.length||changes.length))){
-      h+='<div class="live-note ok"><b>'+seCheck()+'¡Completaste todas tus cargadas!</b></div>';
+      h+='<div class="live-note ok"><b>'+seCheck()+'¡Completó todas sus cargadas!</b></div>';
     }
     const times=[];
     myCarries.forEach(mc=>{const e=getEntry(mc.ci);if(e)times.push({ci:mc.ci,num:mc.num,t:e.t,colorIcon:mc.colorIcon||''});});
@@ -3988,7 +3988,7 @@ function renderLiveImpl(){
     // cuentan cambios: eso solo tiene sentido el propio día.
     const daysLeft=_daysToProcession();
     const turnStatus=daysLeft>0?'PRÓXIMA':(changesAway<=1?'MUY PRONTO':(changesAway<=3?'PREPARATE':'PRÓXIMA'));
-    const turnDetail=daysLeft>0?'':(changesAway===0?'Es tu turno':(changesAway===1?'Falta 1 cambio':'Faltan '+changesAway+' cambios'));
+    const turnDetail=daysLeft>0?'':(changesAway===0?'Es su turno':(changesAway===1?'Falta 1 cambio':'Faltan '+changesAway+' cambios'));
 
     // Tarjeta principal: dónde y a qué hora le toca, con el botón de registrar
     // adentro. El color en línea es solo para las cargadoras, que se guían por
@@ -3996,7 +3996,7 @@ function renderLiveImpl(){
     const nextColor=/^#[0-9a-fA-F]{3,8}$/.test(nextCarry.colorHex||'')?nextCarry.colorHex:'';
     h+='<div class="live-next-card'+(nextColor?' has-color" style="border-color:'+nextColor:'')+'">';
     h+='<div class="live-next" onclick="zoomTo('+(nextCarry.ci-1)+')">';
-    h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Tu próxima cargada · '+nextCarry.ci+' de '+total+'</div><div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div></div>';
+    h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Próxima cargada · '+nextCarry.ci+' de '+total+'</div><div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div></div>';
     h+='<div class="ln-ref">'+_refHtml(ref)+'</div>';
     if(nextCarry.carryLabel) h+='<div class="ln-carry-label">'+nextCarry.carryLabel+'</div>';
     h+='<div class="ln-time">~'+estTime+'</div>';
@@ -4177,7 +4177,7 @@ function toggleDrag(){
   if(editingWomen){renderMarkersW();}else{renderMarkers();}
   renderWPmarkers();
 }
-function toggleAll(){showAll=!showAll;$('bAll').textContent=showAll?'Ver otros grupos':'Solo mis cargadas';$('bAll').classList.toggle('on',!showAll);renderMarkers();}
+function toggleAll(){showAll=!showAll;$('bAll').textContent=showAll?'Ver otros grupos':'Solo cargadas del grupo';$('bAll').classList.toggle('on',!showAll);renderMarkers();}
 function showView(n){document.querySelectorAll('.vtab').forEach((t,i)=>t.classList.toggle('a',i===n));document.querySelectorAll('.pnl').forEach((p,i)=>p.classList.toggle('a',i===n));if(n===0){try{localStorage.setItem('mapUsed','1');}catch(e){}_needMap();_fitLater();}}
 
 // ========== GPS TRACKING ==========
@@ -4195,7 +4195,7 @@ function toggleGps(){
     return;
   }
   if(!navigator.geolocation){
-    $('noti').textContent='Tu navegador no soporta GPS';
+    $('noti').textContent='Este navegador no soporta GPS';
     $('noti').classList.add('show');
     return;
   }
@@ -4242,11 +4242,11 @@ function toggleGps(){
       gpsOn=false;
       $('bGps').style.background='rgba(0,0,0,.75)';
       if(err.code===1){
-        $('noti').innerHTML='Permiso denegado.<br>Si abriste el archivo descargado, el GPS no funciona por seguridad del navegador.<br><b>Solución:</b> Abrí la app desde Claude (sin descargar) o subila a un hosting HTTPS.';
+        $('noti').innerHTML='Permiso denegado.<br>Si abrió el archivo descargado, el GPS no funciona por seguridad del navegador.<br><b>Solución:</b> Abra la app desde Claude (sin descargar) o súbala a un hosting HTTPS.';
       } else if(err.code===2){
-        $('noti').textContent='GPS no disponible. Activá la ubicación en Ajustes del cel.';
+        $('noti').textContent='GPS no disponible. Active la ubicación en Ajustes del cel.';
       } else {
-        $('noti').textContent='Tiempo agotado. Asegurate de tener GPS activado.';
+        $('noti').textContent='Tiempo agotado. Asegúrese de tener GPS activado.';
       }
       $('noti').classList.add('show');
     },
@@ -4301,10 +4301,10 @@ function updateCountdown(){
     el.innerHTML='<span class="cd-now">Cargada en curso</span>';
     if(navigator.vibrate&&lastAlertCi!==next.ci){navigator.vibrate([300,100,300,100,500]);lastAlertCi=next.ci;}
   } else if(diffMin<=5){
-    el.innerHTML='<span class="cd-soon">¡Faltan ~'+diffMin+' min! Preparate</span>';
+    el.innerHTML='<span class="cd-soon">¡Faltan ~'+diffMin+' min! Prepárese</span>';
     if(navigator.vibrate&&lastAlertCi!==next.ci){navigator.vibrate([200,100,200]);lastAlertCi=next.ci;}
   } else if(diffMin<=60){
-    el.innerHTML='<span>Faltan <b>~'+diffMin+' min</b> para tu cargada</span>';
+    el.innerHTML='<span>Faltan <b>~'+diffMin+' min</b> para su cargada</span>';
 
   } else {
     const hrs=Math.floor(diffMin/60),mins=diffMin%60;
@@ -4370,7 +4370,7 @@ function installApp(){
     });
   } else {
     // Fallback: show manual instructions
-    alert('Tocá los 3 puntos (⋮) arriba a la derecha → "Agregar a pantalla de inicio"');
+    alert('Toque los 3 puntos (⋮) arriba a la derecha → "Agregar a pantalla de inicio"');
   }
 }
 function dismissInstall(){
@@ -4608,7 +4608,7 @@ function _recheckCurrentUser(){
   if(!nowAdmin && isAdmin){
     // Was admin, now revoked
     isAdmin = false; isShared = true;
-    try{ alert('Tu acceso de editor fue revocado.'); }catch(e){_logErr("swallow",e);}
+    try{ alert('Su acceso de editor fue revocado.'); }catch(e){_logErr("swallow",e);}
     auth.signOut().then(function(){ window.location.href = window.location.pathname; });
     return;
   }
@@ -4702,7 +4702,7 @@ function loginAsAdmin(){
     _showGoogleLoginModal();
   }).catch(function(err){
     console.error('GIS not loaded:', err);
-    try{ alert('La librería de Google no se cargó. Refrescá la página y probá de nuevo.'); }catch(e){_logErr("swallow",e);}
+    try{ alert('La librería de Google no se cargó. Refresque la página y pruebe de nuevo.'); }catch(e){_logErr("swallow",e);}
   });
 }
 
@@ -4712,7 +4712,7 @@ function _showGoogleLoginModal(){
     modal = document.createElement('div');
     modal.id = 'googleLoginModal';
     modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
-    modal.innerHTML='<div class="login-box"><h3>Acceso administrador</h3><p>Iniciá sesión con la cuenta autorizada</p><div id="googleSignInButton" style="display:flex;justify-content:center;margin-bottom:16px"></div><button class="adm-btn" onclick="document.getElementById(\'googleLoginModal\').remove()">Cancelar</button></div>';
+    modal.innerHTML='<div class="login-box"><h3>Acceso administrador</h3><p>Inicie sesión con la cuenta autorizada</p><div id="googleSignInButton" style="display:flex;justify-content:center;margin-bottom:16px"></div><button class="adm-btn" onclick="document.getElementById(\'googleLoginModal\').remove()">Cancelar</button></div>';
     document.body.appendChild(modal);
   } else {
     modal.style.display='flex';
@@ -4857,7 +4857,7 @@ function initPush(){
 }
 
 function subscribePush(){
-  if(!('Notification' in window)){alert('Tu navegador no soporta notificaciones');return;}
+  if(!('Notification' in window)){alert('Este navegador no soporta notificaciones');return;}
   // Already denied by browser - show instructions
   if(Notification.permission==='denied'){
     showPermissionHelp();
@@ -4878,8 +4878,8 @@ function showPushPreDialog(){
   d.className='dlg-overlay';
   d.innerHTML='<div class="dlg dlg-center">'
     +'<div class="dlg-icon"><svg class="ui-icon"><use href="#ui-bell"/></svg></div>'
-    +'<div class="dlg-title">¿Querés recibir alertas?</div>'
-    +'<div class="dlg-msg">Te avisamos cuando tu grupo esté por cargar, aunque la app esté cerrada.</div>'
+    +'<div class="dlg-title">¿Quiere recibir alertas?</div>'
+    +'<div class="dlg-msg">La app le avisa cuando su grupo esté por cargar, aunque esté cerrada.</div>'
     +'<button class="btn-primary" onclick="closePushPreDialog();requestBrowserPush()">Sí, activar alertas</button>'
     +'<button class="btn-ghost" onclick="closePushPreDialog()">Ahora no</button>'
     +'</div>';
@@ -4904,11 +4904,11 @@ function requestBrowserPush(){
 function getPushToken(modo){
   var fallo=function(err){
     console.log('Push token error',err);
-    if(!modo) alert('No se pudieron activar las alertas. Revisá tu señal y probá de nuevo.');
+    if(!modo) alert('No se pudieron activar las alertas. Revise su señal y pruebe de nuevo.');
   };
   if(!fcmMessaging) initPush();
   if(!fcmMessaging||!('serviceWorker' in navigator)){
-    if(!modo) alert('Este navegador no permite alertas con la app cerrada. Abrí la app en Chrome o instalala en tu pantalla de inicio.');
+    if(!modo) alert('Este navegador no permite alertas con la app cerrada. Abra la app en Chrome o instálela en su pantalla de inicio.');
     return;
   }
   navigator.serviceWorker.ready.then(function(reg){
@@ -4919,8 +4919,8 @@ function getPushToken(modo){
     try{localStorage.setItem('pushToken',token);localStorage.removeItem('pushOff');}catch(e){_logErr("swallow",e);}
     updatePushToken();
     updatePushUI();
-    if(!modo) alert('¡Notificaciones activadas! Te avisaremos cuando tu grupo esté por cargar.');
-    else if(modo==='aviso'){ closePushPreDialog(); _pushNote('Alertas activadas','Te avisaremos cuando tu grupo esté por cargar.'); }
+    if(!modo) alert('¡Notificaciones activadas! La app le avisará cuando su grupo esté por cargar.');
+    else if(modo==='aviso'){ closePushPreDialog(); _pushNote('Alertas activadas','La app le avisará cuando su grupo esté por cargar.'); }
   }).catch(fallo);
 }
 // Aviso corto arriba de la pantalla (el mismo recuadro de los avisos que llegan
@@ -5008,10 +5008,10 @@ function _grupoMujEn(c,saca){
 function showPermissionHelp(){
   var msg='Las notificaciones están bloqueadas.\n\n';
   msg+='Para activarlas:\n';
-  msg+='1. Tocá el candado 🔒 junto a la URL\n';
-  msg+='2. Tocá "Permisos" o "Configuración del sitio"\n';
-  msg+='3. Cambiá Notificaciones a "Permitir"\n';
-  msg+='4. Recargá la página y volvé a intentar';
+  msg+='1. Toque el candado 🔒 junto a la URL\n';
+  msg+='2. Toque "Permisos" o "Configuración del sitio"\n';
+  msg+='3. Cambie Notificaciones a "Permitir"\n';
+  msg+='4. Recargue la página y vuelva a intentar';
   alert(msg);
 }
 
@@ -5309,7 +5309,7 @@ function toggleBlackScreen(){
   ov=document.createElement('div');
   ov.id='blackScreenOverlay';
   ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:99999;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
-  ov.innerHTML='<div style="text-align:center;color:#222;font-size:11px"><div style="font-size:20px;margin-bottom:6px">📡</div>GPS activo<br><span style="font-size:9px">Tocá para volver</span></div>';
+  ov.innerHTML='<div style="text-align:center;color:#222;font-size:11px"><div style="font-size:20px;margin-bottom:6px">📡</div>GPS activo<br><span style="font-size:9px">Toque para volver</span></div>';
   ov.onclick=function(){ov.remove();};
   document.body.appendChild(ov);
 }
@@ -5679,7 +5679,7 @@ function checkVibrate(cambio){
           if(navigator.vibrate) navigator.vibrate([300,100,300,100,500]);
           if('Notification' in window){
             if(Notification.permission==='granted'){
-              try{new Notification('¡Prepárate!',{body:'Tu cargada #'+myCarries[i].ci+' está a '+diff+' cambio'+(diff>1?'s':'')+' · Grupo #'+myCarries[i].grp,icon:_asset(isSEMode?'se-icon-192.png':'icon-192.png'),tag:'cargada-'+myCarries[i].ci,renotify:true});}catch(e){_logErr("swallow",e);}
+              try{new Notification('¡Prepárese!',{body:'Su cargada #'+myCarries[i].ci+' está a '+diff+' cambio'+(diff>1?'s':'')+' · Grupo #'+myCarries[i].grp,icon:_asset(isSEMode?'se-icon-192.png':'icon-192.png'),tag:'cargada-'+myCarries[i].ci,renotify:true});}catch(e){_logErr("swallow",e);}
             } else if(Notification.permission!=='denied'){
               Notification.requestPermission();
             }
@@ -5704,7 +5704,7 @@ function checkVibrate(cambio){
         if(wDiff<=10&&wDiff>=0){
           if(navigator.vibrate) navigator.vibrate([200,100,200,100,200,100,400]);
           if('Notification' in window&&Notification.permission==='granted'){
-            try{new Notification('Grupo #'+watchGrp+(wDiff===0?' ¡AHORA!':' en '+wDiff+' cambio'+(wDiff>1?'s':'')),{body:wDiff===0?'El grupo que vigilás está cargando ahora':'Faltan '+wDiff+' cambio'+(wDiff>1?'s':'')+' para el Grupo #'+watchGrp,icon:_asset(isSEMode?'se-icon-192.png':'icon-192.png'),tag:'watch-'+watchGrp,renotify:true});}catch(e){_logErr("swallow",e);}
+            try{new Notification('Grupo #'+watchGrp+(wDiff===0?' ¡AHORA!':' en '+wDiff+' cambio'+(wDiff>1?'s':'')),{body:wDiff===0?'El grupo que vigila está cargando ahora':'Faltan '+wDiff+' cambio'+(wDiff>1?'s':'')+' para el Grupo #'+watchGrp,icon:_asset(isSEMode?'se-icon-192.png':'icon-192.png'),tag:'watch-'+watchGrp,renotify:true});}catch(e){_logErr("swallow",e);}
           }
           found=true;
           break;
@@ -6414,7 +6414,7 @@ function openStreetView(lat,lng){
   var btn=document.getElementById('bStreet');
   if(!sv||!mapEl) return;
   if(window._gmapsStubbed||!(window.google&&google.maps&&google.maps.StreetViewService)){
-    alert('El mapa todavía se está cargando. Probá de nuevo en un momento.');
+    alert('El mapa todavía se está cargando. Pruebe de nuevo en un momento.');
     return;
   }
   if(typeof infoWin!=='undefined'&&infoWin) infoWin.close();
@@ -6767,7 +6767,7 @@ function _trasPausa(){
 async function pausarProcesion(){
   if(isShared||_enPausa()) return;
   if(!_procesionEnCurso()){ customAlert('La pausa es para cuando la procesión ya va caminando.'); return; }
-  var ok=await _customDialog({message:'¿Pausar la procesión?\n\nTodos los teléfonos se quedan en el cambio '+liveGrupoData.cambio+' hasta que toqués «Continuar».',okLabel:'Pausar',cancelLabel:'No'});
+  var ok=await _customDialog({message:'¿Pausar la procesión?\n\nTodos los teléfonos se quedan en el cambio '+liveGrupoData.cambio+' hasta que toque «Continuar».',okLabel:'Pausar',cancelLabel:'No'});
   if(!ok) return;
   _syncCambioShown();
   window._pausaDesde=Date.now();
@@ -7428,8 +7428,8 @@ function openMainMenu(){
     +'<div class="mm-handle"></div>'
     +'<div class="mm-title">MENÚ</div>'
     +row('ui-book','Vía Crucis y oraciones','Estaciones, significado del día, 7 Palabras','openSpiritual()')
-    +row('ui-settings','Configuración','Tu grupo, apariencia, tamaño de letra','openCfg()')
-    +row('ui-bell','Alertas y avisos',alOn?'Activadas para tu grupo':'Notificaciones cuando se acerca tu grupo','openAlerts()',alOn)
+    +row('ui-settings','Configuración','Grupo, apariencia, tamaño de letra','openCfg()')
+    +row('ui-bell','Alertas y avisos',alOn?'Activadas para su grupo':'Notificaciones cuando se acerca su grupo','openAlerts()',alOn)
     +row('ui-share','Compartir','Enviar la app por WhatsApp','shareWhatsApp()')
     +adminRow
     +'</div>';
@@ -7440,15 +7440,15 @@ function closeMainMenu(){ var ov=document.getElementById('mainMenuOverlay'); if(
 // ===== Buscador del mapa: las andas y «mis cargadas» =====
 // Un solo botón sobre el mapa. Al tocarlo sale la lista del teléfono: dónde va cada anda (si ya
 // va en camino) y cada cargada de mi grupo con su hora y su lugar. Al escoger, el mapa se va ahí.
-// Seguir al anda: al escoger un anda en «Buscar en el mapa», el mapa camina con ella hasta que
-// se mueve el mapa con el dedo, se escoge otra cosa o se toca «Dejar de seguir el anda».
+// Seguir al anda: al escoger un anda en «Buscar», el mapa camina con ella hasta que
+// se mueve el mapa con el dedo, se escoge otra cosa o se toca «Dejar de seguir».
 var _sigueAnda=null; // 'jesus' | 'virgen' | null
 function _sigueAndaPon(tipo){
   _sigueAnda=tipo||null;
   try{
     var lab=document.querySelector('.map-ir'), sp=lab&&lab.querySelector('span');
     if(lab) lab.classList.toggle('on',!!_sigueAnda);
-    if(sp) sp.textContent=_sigueAnda?'Siguiendo el anda':'Buscar en el mapa';
+    if(sp) sp.textContent=_sigueAnda?'Siguiendo el anda':'Buscar';
     // Mover el mapa con el dedo deja de seguirla (se engancha una sola vez).
     if(_sigueAnda&&!window._sigueDrag&&typeof gmap!=='undefined'&&gmap&&gmap.addListener){
       window._sigueDrag=true;
@@ -7467,8 +7467,8 @@ function comoLlegar(lat,lng){
 function _irLlenar(){
   try{
     var s=document.getElementById('mapIr'); if(!s) return;
-    var c=cfg(), o='<option value="">Buscar en el mapa</option>';
-    if(_sigueAnda) o+='<option value="x">Dejar de seguir el anda</option>';
+    var c=cfg(), o='<option value="">Buscar</option>';
+    if(_sigueAnda) o+='<option value="x">Dejar de seguir</option>';
     var andas=[['jesus',isSEMode?'Santo Entierro':'Jesús Nazareno'],['virgen',isSEMode?'Virgen Dolorosa':'María Santísima']];
     o+='<optgroup label="¿Dónde va el anda?">';
     andas.forEach(function(a){
@@ -7477,7 +7477,7 @@ function _irLlenar(){
     });
     o+='</optgroup>';
     if(myCarries&&myCarries.length){
-      o+='<optgroup label="Mis cargadas · grupo '+(+c.g||0)+'">';
+      o+='<optgroup label="Cargadas · grupo '+(+c.g||0)+'">';
       myCarries.forEach(function(mc,i){
         var lugar=''; try{ lugar=String(mc.n?_displayRef(mc.n,mc):'').replace(/<[^>]*>/g,''); }catch(e){}
         o+='<option value="c:'+(+mc.num||0)+'">'+(i+1)+'.ª · ~'+_escapeHtml(mc.time||'')+(lugar?' · '+_escapeHtml(lugar):'')+'</option>';

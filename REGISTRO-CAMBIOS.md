@@ -5,6 +5,64 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — Nombres cortos, trato de usted y botones sin primera persona
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Dos pedidos de Javier sobre los textos. Solo textos visibles; ninguna función ni `id` cambia. Regreso: `0b1afbe`. En `app.js` y en los dos `index.html`.
+
+**1. Nombres cortos.** Javier: «esos nombres tan obvios como “cómo llegar a pie” son demasiados». Regla: nombres cortos, como uno los dice, sin paréntesis ni aclaraciones.
+
+| Antes | Ahora |
+|---|---|
+| Cómo llegar a pie | Cómo llegar |
+| Ver la calle (Street View) | Ver la calle |
+| ✕ Cerrar Street View | ✕ Cerrar |
+| Buscar en el mapa | Buscar |
+| Dejar de seguir el anda | Dejar de seguir |
+| Solo quiero seguir la procesión | Espectador |
+| Alerta para mi cargada (app abierta) | Alerta de cargada |
+| Avisar con anticipación | Avisar antes |
+| ⏸ Pausar la procesión | ⏸ Pausar |
+| ▶ Continuar la procesión | ▶ Continuar |
+| Abrir el control manual | Control manual |
+| Volver a la hora exacta | Hora exacta |
+| Compartir el enlace del ensayo | Compartir enlace |
+| Terminar el ensayo para todos | Terminar ensayo |
+| Otros teléfonos también | Varios teléfonos |
+
+Las preguntas de confirmación («¿Pausar la procesión?», «¿Terminar el ensayo para todos?») se quedan largas a propósito: ahí sí hace falta la explicación.
+
+**2. De usted y sin primera persona.** Javier: «no me gusta que te hable de vos, como que fuera una primera persona». La app le habla de usted a la gente y los botones van neutros, sin «soy / mi / mis». **Las oraciones y meditaciones (vía crucis, siete palabras, jaculatorias) no se tocan:** Javier confirmó que así están bien.
+
+| Antes | Ahora |
+|---|---|
+| Soy espectador | Espectador |
+| Mi grupo (opción de «Vigilar grupo») | Grupo elegido |
+| Cambiar mi grupo | Cambiar grupo |
+| Mis cargadas | Cargadas |
+| Solo mis cargadas | Solo cargadas del grupo |
+| Mi ubicación | Ubicación |
+| Tu grupo / Tu color (Configuración) | Grupo / Color |
+| ¿Qué cargás? · ¿Tu color? · ¿Tu grupo? | ¿Qué carga? · ¿Qué color? · ¿Qué grupo? |
+| Tu próxima cargada | Próxima cargada |
+| Tu cargada · Es tu turno | Su cargada · Es su turno |
+
+- Mensajes (unos 60 textos): los verbos pasan de vos a usted. «Elegí tu grupo para ver tus cargadas» → «Elija su grupo para ver sus cargadas»; «Revisá tu internet» → «Revise su internet»; «Tocá…» → «Toque…»; «lo que toqués» → «lo que toque»; «¡Prepárate!» → «¡Prepárese!».
+- Donde se pudo quedó impersonal: «Tu navegador no soporta…» → «Este navegador no soporta…»; «Te avisamos cuando tu grupo…» → «La app le avisa cuando su grupo…»; «mandámelo por WhatsApp» → «envíelo por WhatsApp»; «lo corregís con − y +» → «se corrige con − y +».
+- El `aria-label` del buscador pasó a «Buscar en el mapa: las andas y las cargadas del grupo».
+- La lista completa, texto por texto, está en el respaldo `referencias\usted-sin-primera-persona.patch` (carpeta `procesion-sonsonate-app`).
+
+**Verificación:** `node --check app.js` bien. Repaso del código: fuera de las oraciones no queda ningún verbo de vos ni «tu / mi / mis» en los textos. A 390×844, las dos apps, `HORA=14:15`: `guionNombres.js` (ampliada) 40 comprobaciones, 0 fallas; `guionMapaSigue.js` 36; `guionBuscar.js` 25; `guionEnsayo.js` 111; `guionEnsayoComp.js` 62; `guionG.js` 54; `guionGpsVirgen.js` 65 y 65; `guionManualEscondido.js` 50 y 50; `guionF.js` 69; `guionCantGrupos.js` 42 y 8; `guionListaVirgen.js` 45 y 2; `guionTresMejoras.js` 24 y 23; `guionC.js` y `guionD.js` «todo como se esperaba»; `guionB.js` y `guionSeSale2.js` leen bien «Próxima cargada» y «Cargadas». Las pruebas que buscaban los textos viejos se pusieron al día. Capturas vistas: entrada, «En vivo», mapa y alertas de Nazareno.
+
+**Pendientes / notas:**
+- Los avisos que manda el servidor con la app cerrada siguen diciendo «¡Preparate!» y «¡Tu grupo carga AHORA!» (`functions/avisos.js`, en la carpeta `procesion-sonsonate-app`). Cambiarlos pide subir ese programa al servidor, con el «dale» de Javier.
+- Bajo el botón «Espectador» queda el texto «Modo espectador · sin grupo» (algo repetido).
+- Quedan largos y sin tocar: «Salir del ensayo · solo este teléfono», «Ver los últimos cambios», «Quitar la última hora anotada», «Borrar las horas anotadas», «Control manual · solo si falla el GPS».
+- Nombres que pueden sonar raros y Javier no ha decidido: «Mapa libre», «Ver: todo», «Vigilar grupo», «Cambio (H)», «Cambio (M)».
+
+---
+
 ## 2026-12-27 — «Cómo llegar a pie» con Google Maps
 
 **Agente:** Claude (Claude Code)  **Commit:** `fea14e6`  **Rama:** `claude/ensayo-cualquier-dia`
