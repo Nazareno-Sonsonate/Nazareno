@@ -5,6 +5,36 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — El guardián ya no se queda esperando con señal mala
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Javier preguntó si la app funciona sin señal. Probado sobre la app publicada (`pruebaSinSenal.js`): sin internet abre en 1 s con las cargadas y sus horas (el mapa no carga); pero con señal a medias (el teléfono conecta y nada contesta) tardó 28 s en abrir, porque el guardián iba «primero internet» sin límite de espera. Regreso: `d0ea703`. Solo `firebase-messaging-sw.js`.
+
+- `redConLimite(event)`: la página, `app.js`, `app.css` y `routes-data.js` siguen yendo «primero internet», pero si en 3 s (`ESPERA_RED_MS`) no hay respuesta y existe copia guardada, se entrega la copia. Lo de internet sigue por detrás (`event.waitUntil`) y deja guardada la versión nueva para la próxima vez.
+- Tras un tropiezo, durante 20 s (`RED_LENTA_MS`) las demás piezas salen de la copia sin esperar: así no se suman 3 s por archivo ni se mezclan versiones. En cuanto internet contesta, se vuelve a lo normal.
+- Sin copia guardada (primera visita) se espera a internet, como antes. Imágenes y manifiestos, sin cambios. `CACHE_NAME` no se tocó (no se reemplazó ninguna imagen).
+
+**Verificación:** `node --check firebase-messaging-sw.js` bien. `pruebaGuardian.js` (nueva): sirve la copia de prueba desde la computadora con el guardián de verdad encendido y cuelga, atrasa o corta la conexión. Tiempo hasta que la app sirve:
+
+| Situación | Guardián publicado | Guardián nuevo |
+|---|---|---|
+| Señal colgada (nada contesta) | no abrió en 40 s | 3.4 s |
+| Señal lenta (contesta a los 6 s) y hay versión nueva | 12.2 s | 3.4 s con la guardada; la nueva queda para la próxima |
+| Buena señal y hay versión nueva | 0.36 s, se ve la nueva | igual |
+| Sin internet | 0.36 s | igual |
+
+El guardián nuevo se midió en las dos apps (mismos tiempos); el publicado, solo en Nazareno. Las pruebas generales (`cdp-prueba.js`) apagan el guardián, así que este cambio no las toca.
+
+Un primer intento tenía un error: a los 3 s de cualquier carga marcaba «señal lenta» aunque internet ya hubiera contestado. Se notó en la prueba (abría en 0.36 s con la señal colgada, sin esperar los 3 s) y se corrigió con la marca `contesto`.
+
+**Pendientes / notas:**
+- No probado en un teléfono de verdad ni con la red de una multitud.
+- Con señal lenta justo después de publicar algo, en esa carga puede llegar la página nueva con el programa guardado (o al revés); la siguiente ya queda pareja. Antes también pasaba si internet se caía a media carga.
+- Al publicarlo, cada teléfono recibe el guardián nuevo solo la próxima vez que abra la app, sin recargar (`skipWaiting` + `clients.claim`).
+
+---
+
 ## 2026-12-27 — Mapa: seguir al anda y «Cómo llegar»
 
 **Agente:** Claude (Claude Code)  **Commit:** `30682bf`  **Rama:** `claude/ensayo-cualquier-dia`
