@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Nombres cortos, trato de usted y botones sin primera persona
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `c9a39a8`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Dos pedidos de Javier sobre los textos. Solo textos visibles; ninguna función ni `id` cambia. Regreso: `0b1afbe`. En `app.js` y en los dos `index.html`.
 
