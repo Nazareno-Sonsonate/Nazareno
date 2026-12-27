@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — El letrero «Ensayo» ya no tapa el título y Santo Entierro ya no enseña «GPS oficial — inactivo»
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `c44d9b1`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Dos arreglos que Javier pidió al ver su teléfono («Dale»). Regreso: `8df4b15`. No se borró ni se renombró ninguna función.
 
