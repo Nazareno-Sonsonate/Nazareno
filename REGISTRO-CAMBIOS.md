@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — El guardián ya no se queda esperando con señal mala
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `65b1bf2`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Javier preguntó si la app funciona sin señal. Probado sobre la app publicada (`pruebaSinSenal.js`): sin internet abre en 1 s con las cargadas y sus horas (el mapa no carga); pero con señal a medias (el teléfono conecta y nada contesta) tardó 28 s en abrir, porque el guardián iba «primero internet» sin límite de espera. Regreso: `d0ea703`. Solo `firebase-messaging-sw.js`.
 
