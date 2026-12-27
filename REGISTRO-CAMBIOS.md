@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — «Mensaje para todos» pasa a «Administrador» y «En vivo» ya no repite el − y +
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `ecdc226`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Dos cosas de la auditoría del menú que Javier aprobó preparar («Sí»). Regreso: `b3d4b7b`. En `app.js`, `app.css` y los dos `index.html`. No se borró ni se renombró ninguna función.
 
