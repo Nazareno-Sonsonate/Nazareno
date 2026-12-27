@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Menú sencillo: ventana «Administrador» aparte, solo «Va con GPS» o «Sin señal de GPS», y botón «Procesión» en el mapa
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `73033a9`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Javier: «yo lo siento muy complicado»; «para mí sería va con GPS o sin señal de GPS, esas son las dos opciones nada más»; lo que se mueva a mano se refleja a todos. Y para el mapa: «un botón de centrar la procesión en lugar de todo eso». Regreso: `e53857e`. En `app.js`, `app.css` y los dos `index.html`. No se borró ni se renombró ninguna función.
 
