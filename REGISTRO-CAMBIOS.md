@@ -5,6 +5,28 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-26 — Modo editor: los números vuelven a verse; marco de «Tu próxima cargada» cerrado a la derecha
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/mapa-editor-y-marco`
+
+**Qué cambié:** Dos cosas que vio Javier en su teléfono.
+
+- `app.js`, `renderWPmarkers` (vista del editor): el punto de referencia de colores pasa a ser imagen (`_circImg`, mismos tamaños 9 y 16, mismos colores). Con el cambio del mapa más fluido (`c97077c`) los circulitos quedaron como imagen y estos puntos seguían como dibujo suelto, y Google pinta los dibujos sueltos encima de las imágenes sin mirar el `zIndex`: en modo editor los puntos de referencia tapaban el número de cada cambio. Fue un error de ese cambio, que no revisó la vista del editor. «Mover puntos» queda igual que siempre (ahí las referencias van encima a propósito).
+- `app.css`: `.live-next-card.has-color` pasa de `border-width:2px 0 2px 6px` a `2px 2px 2px 6px`. El marco del color del grupo no tenía raya a la derecha y parecía que la tarjeta se salía de la pantalla.
+
+**Verificación:** `node --check app.js`. A 390×844 y también a 360 y 393 de ancho:
+- `guionEditor.js` en las dos apps: en modo editor las 47 y 77 referencias son imagen, `zIndex` 40, 22 px; en «Mover puntos» 36 px, `zIndex` 6000, arrastrables ellas y los circulitos; al dejar de mover y al salir del editor vuelven a su tamaño. Capturas comparadas con la versión anterior al mapa fluido (`138826b`): modo editor igual (números a la vista) y «Mover puntos» igual. En modo editor el mapa baja de 95 a 14 lienzos.
+- `guionMarco.js`: cargadora del grupo 5 en modo oscuro, y con letra grande: bordes `2px 2px 2px 6px`, los cuatro del mismo color, nada se sale. Las tarjetas sin color (cargador sin color de grupo, Santo Entierro) quedan como estaban.
+- Repasos: `guionMapaFluido.js` 30, 30 y 30; `guionCantGrupos.js` 42 y 8; `guionListaVirgen.js` 45 y 2; `guionG.js` 54; `guionF.js` 69; `guionD.js`; todos sin fallas.
+
+**Pendiente / ojo:**
+- Sin publicar. Sin commit. Regreso: `af8e7b0`.
+- Sin probar: teléfono real y cuenta real de administrador (en la prueba el administrador es de mentira).
+- Los puntos de la ruta de mujeres en edición (`renderMarkersW`) y el punto azul de «Mi ubicación» siguen como dibujo suelto; ya iban encima de los circulitos antes, no cambian.
+- Regla para el que siga: todo lo que deba quedar DEBAJO de los circulitos tiene que ser imagen con `optimized:true`; un dibujo (`SymbolPath`) o una pieza con `label` queda siempre encima.
+
+---
+
 ## 2026-12-26 — Mapa más fluido: circulitos y puntos de referencia como imagen
 
 **Agente:** Claude (Claude Code)  **Commit:** `c97077c`  **Rama:** `claude/mapa-fluido`

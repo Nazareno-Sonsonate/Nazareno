@@ -2573,9 +2573,10 @@ function renderWPmarkers() {
     if(editGate){
       mkOpts={
         position:{lat:wp.lat,lng:wp.lng}, map:gmap,
-        icon:{path:google.maps.SymbolPath.CIRCLE,scale:(dragMode&&editMode)?16:9,
-          fillColor:isG?'#0ea5e9':(isSEMode?'#57534e':'#7c3aed'),fillOpacity:.85,
-          strokeColor:'#fff',strokeWeight:1.5},
+        // Imagen, como los circulitos (ver _circImg): pintada junto con ellos queda debajo
+        // y no les tapa el número. Como dibujo suelto, Google la ponía encima de todos.
+        icon:_circImg({r:(dragMode&&editMode)?16:9,fill:isG?'#0ea5e9':(isSEMode?'#57534e':'#7c3aed'),
+          op:.85,stroke:'#fff',sw:1.5}),
         title:(wp.n||'Referencia')+(isG?' · general':''),
         zIndex:(dragMode&&editMode)?6000:40, draggable:dragMode&&editMode,
         optimized:!(dragMode&&editMode)
