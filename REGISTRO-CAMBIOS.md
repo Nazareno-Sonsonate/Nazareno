@@ -5,6 +5,52 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — Menú sencillo: ventana «Administrador» aparte, solo «Va con GPS» o «Sin señal de GPS», y botón «Procesión» en el mapa
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Javier: «yo lo siento muy complicado»; «para mí sería va con GPS o sin señal de GPS, esas son las dos opciones nada más»; lo que se mueva a mano se refleja a todos. Y para el mapa: «un botón de centrar la procesión en lugar de todo eso». Regreso: `e53857e`. En `app.js`, `app.css` y los dos `index.html`. No se borró ni se renombró ninguna función.
+
+**1. «Configuración» queda solo con lo de cada quien.** Grupo (y color, solo cargadoras), apariencia, tamaño de letra y un renglón «Actualizar la app» (antes guardado en «Avanzado»). Cabe en una pantalla.
+
+**2. Ventana nueva «Administrador»** (primer renglón del menú, solo para administradores; `openAdmin()`, `closeAdmin()`, `admVista()`). Arriba va lo único que se usa en plena procesión y lo demás son renglones que abren cada uno su pantalla, con flecha para volver:
+
+| Pantalla | Qué trae |
+|---|---|
+| Principal | Cambio en que van, «Va con GPS» o «Sin señal de GPS», − y +, Pausar / Continuar |
+| Antes de salir | Grupo que saca, minutos por cambio, cantidad de grupos, fecha, hora y cortesías (lo mismo de antes) |
+| La Virgen | Si va con GPS o sin señal, cambios atrás de Jesús, cuadra larga / corta, sus minutos |
+| Ensayo | Tipo de ensayo (Privado / Compartido), «Empieza en» y «Empezar ensayo»; encendido, solo cómo salir |
+| Últimos cambios | Registro de ajustes de los administradores |
+| Editores | Solo el administrador principal |
+
+**3. Solo dos estados de GPS, sin interruptores.**
+- Con señal: dice «📡 Va con GPS», el cambio avanza solo y − y + quedan guardados en «Mover a mano» (abierto, el botón dice «Ocultar»).
+- Sin señal: dice «Sin señal de GPS · avanza por la hora» y − y + van a la vista. Lo que se mueve a mano se manda a la base y les llega a todos (igual que antes).
+- Ya no hay botón «Seguir el GPS del anda»: viene encendido (`autoAdvanceGPS` ahora sale de `localStorage.gpsNoSeguir!=='1'`; la llave vieja ya no se lee). `toggleAutoGPS()` sigue existiendo, sin botón.
+- Ya no hay botón «Reloj automático» ni atrasar / adelantar / hora exacta: el reloj se enciende solo (`startAutoIfNeeded()` cada 60 s en el teléfono de un administrador). `toggleAutoTime()`, `adjustAutoTime()` y `syncAutoToRealTime()` siguen existiendo, sin botón.
+- Dos seguros nuevos, porque el GPS ya no se puede apagar a mano: el GPS solo mueve el cambio el día de la procesión o en ensayo (`_esHoyLaProcesion()`), y en el Santo Entierro el GPS oficial de la hermandad solo cuenta si se movió hace menos de 2 minutos (antes un punto viejo guardado a menos de 80 m de la ruta podía fijar el cambio).
+
+**4. El menú ya no se cierra ni se desarma solo.**
+- El aviso de versión nueva no se aplica mientras hay un menú abierto (`_menuAbierto()`).
+- Jalar hacia abajo dentro de un menú ya no arma «Suelte para refrescar».
+- Con una lista abierta el panel no se rearma (se pinta al soltarla) y «Últimos cambios» ya no se borra con cada dato en vivo.
+
+**5. Ensayo más claro.** Javier corrigió las palabras tres veces el mismo día: sin primera persona («Solo yo»), sin frases armadas («Quien reciba el enlace», «Entrar a ese ensayo») y sin preguntas («¿Quién lo ve?»). Quedó el rótulo «Tipo de ensayo» con «Privado» (solo se ve en este teléfono) y «Compartido» (lo ven los demás administradores y quien abra el enlace), «Empieza en» y «Empezar ensayo». Si otro administrador tiene uno compartido: «Entrar al ensayo». Encendido: «Apagar el ensayo», o «Compartir enlace», «Salir del ensayo» y «Terminar para todos». Al empezar o entrar, un aviso corto dice que es un ensayo y dónde se mueve.
+
+**6. Mapa: botón «Procesión»** en lugar de la lista «Buscar» (`centrarProcesion()`): lleva a donde va el anda y la sigue; dice «Siguiendo» mientras la sigue. `irEnMapa()` y `buscarAnda()` siguen existiendo.
+
+**Verificación:** `node --check app.js` bien; `app.js` y los `index.html` siguen en CRLF. A 390×844, las dos apps, `HORA=14:15`, con dobles (nada se escribió en la base): `guionMenuSencillo.js` (nueva) 78 comprobaciones en cada app, 0 fallas; `guionGpsVirgen.js` (puesta al día) 60 en cada app; `guionEnsayo.js` 117; `guionEnsayoComp.js` 62 (con base de mentira); `guionF.js` 71; `guionG.js` 54; `guionCantGrupos.js` 42 y 8; `guionNombres.js` 40. Antes del último cambio de palabras del Ensayo (no las tocan): `guionBuscar.js` 28, `guionMapaSigue.js` 36, `guionTresMejoras.js` 24 y 23, `guionListaVirgen.js` 45 y 2, `guionB.js` sin errores, `guionC.js` y `guionD.js` «todo como se esperaba». Las pruebas viejas que leían el panel dentro de «Configuración» se pusieron al día; `guionManualEscondido.js` y `guionAuditCfg.js` quedan retiradas (las reemplaza `guionMenuSencillo.js`).
+
+**Pendientes / notas:**
+- Sin probar: teléfono de verdad, GPS de verdad, cuenta real de administrador, y el aviso de versión nueva funcionando (solo se probó que detecta un menú abierto).
+- Si algún día un GPS manda mal, hoy no hay botón para apagarlo: se corrige con «Mover a mano». Cuando exista el aparato conviene un apagado compartido en la base (hay que diseñarlo con el «puente»).
+- En «En vivo» el administrador sigue viendo «Carga: − #N +», que repite el − y + de «Administrador», y la caja «Mensaje para todos…» ocupa la parte de arriba todo el tiempo. Propuesto a Javier, sin tocar.
+- Funciones que quedaron sin botón (no se borran): `toggleAutoTime`, `adjustAutoTime`, `syncAutoToRealTime`, `toggleAutoGPS`, `toggleAjustesVirgen`, `toggleAdvanced`, `renderAdvancedBody`, `_gpsSenalTxt`, `_gpsSenalVTxt`.
+- Respaldos en la carpeta `procesion-sonsonate-app\referencias`: `boton-procesion.patch` (solo el botón), `menu-sencillo-y-procesion.patch` (todo junto) y la copia `base-antes-menu-sencillo\` (con el botón y antes del menú).
+
+---
+
 ## 2026-12-27 — Nombres cortos, trato de usted y botones sin primera persona
 
 **Agente:** Claude (Claude Code)  **Commit:** `c9a39a8`  **Rama:** `claude/ensayo-cualquier-dia`
