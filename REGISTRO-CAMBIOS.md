@@ -5,6 +5,25 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — «Mensaje para todos» pasa a «Administrador» y «En vivo» ya no repite el − y +
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Dos cosas de la auditoría del menú que Javier aprobó preparar («Sí»). Regreso: `b3d4b7b`. En `app.js`, `app.css` y los dos `index.html`. No se borró ni se renombró ninguna función.
+
+- **«En vivo» ya no trae «Carga: − #N +»** para el administrador: repetía el − y + de «Administrador» y salía aunque hubiera GPS. `advanceGrupo()` y `setGrupoManual()` siguen igual; el cambio se mueve desde «Administrador». Se quitaron las reglas `.si-admin` de `app.css`.
+- **«Mensaje para todos» ya no ocupa la parte de arriba de la pantalla.** Ahora es un renglón de «Administrador» (después de «La Virgen») que dice «Sin mensaje puesto» o «Puesto: «…»» y abre su pantalla: dónde sale, el mensaje puesto, la caja, «Enviar» y «Quitar mensaje» (este solo si hay uno puesto). Los `id` `broadcastInput` y `broadcastMsg` se conservan, ahora dentro de `#admVMensaje`; `sendBroadcast()` y `clearBroadcast()` no cambian. El oyente de `broadcast` anota el texto en `window._msgTodos` para que el panel lo enseñe (`_admMsgPon()`), escapado con `_escapeHtml()`. Se quitaron las reglas `.admin-broadcast`.
+
+**Verificación:** `node --check app.js` bien; `app.js` y los `index.html` siguen en CRLF. A 390×844, las dos apps, `HORA=14:15`, con dobles (nada se escribió en la base): `guionMensaje.js` (nueva) 29 comprobaciones en cada app, 0 fallas; `guionMenuSencillo.js` (puesta al día: 5 renglones) 78 en cada app; `guionF.js` 71 (incluye que el mensaje pregunta antes de mandarse); `guionG.js` 54; `guionGpsVirgen.js` 60 en cada app; `guionEnsayo.js` 117; `guionNombres.js` 40; `guionB.js` sin errores; `guionC.js` y `guionD.js` «todo como se esperaba».
+
+**Pendientes / notas:**
+- Sin señal de GPS, corregir el cambio pide ahora abrir el menú y «Administrador» (antes el − y + estaba a la mano en «En vivo»). Dicho a Javier.
+- Sin probar: teléfono de verdad y cuenta real de administrador.
+- `guionE.js` (auditoría vieja de los encargados) todavía busca la caja del mensaje en la pantalla; no se puso al día.
+- Respaldos en `procesion-sonsonate-app\referencias`: `mensaje-en-administrador.patch` y la copia `base-antes-mensaje\`.
+
+---
+
 ## 2026-12-27 — Menú sencillo: ventana «Administrador» aparte, solo «Va con GPS» o «Sin señal de GPS», y botón «Procesión» en el mapa
 
 **Agente:** Claude (Claude Code)  **Commit:** `73033a9`  **Rama:** `claude/ensayo-cualquier-dia`

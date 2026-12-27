@@ -72,15 +72,6 @@ window._forceSE = true;
   <div class="tb-time" id="broadcastTime"></div>
 </div>
 
-<!-- Caja para escribir el aviso (solo editor) -->
-<div id="broadcastInput" class="admin-broadcast" style="display:none">
-  <div>
-    <input type="text" id="broadcastMsg" class="input" placeholder="Mensaje para todos…">
-    <button class="send" onclick="sendBroadcast()" aria-label="Enviar aviso">Enviar</button>
-    <button onclick="clearBroadcast()" aria-label="Quitar aviso">✕</button>
-  </div>
-</div>
-
 <div id="installBanner" style="display:none" onclick="installApp()">
   <span class="ib-title"><svg class="ui-icon ui-icon-inline"><use href="#ui-install"/></svg>Toque aquí para instalar la app</span>
   <span class="ib-sub">Se agrega a la pantalla de inicio · Funciona sin internet</span>
@@ -137,6 +128,16 @@ window._forceSE = true;
     </div>
     </div>
     <div id="adminLiveControls"></div>
+    <!-- Mensaje para todos (antes iba arriba de la pantalla, siempre a la vista) -->
+    <div id="admVMensaje" style="display:none">
+    <div id="broadcastInput" class="adm-msg">
+      <div class="hint">Sale arriba en todos los teléfonos con la app abierta, hasta que se quite.</div>
+      <div id="admMsgPuesto" class="adm-note" style="display:none"></div>
+      <input type="text" id="broadcastMsg" class="input" placeholder="Escriba el mensaje" aria-label="Mensaje para todos">
+      <button class="btn-primary adm-mt" onclick="sendBroadcast()">Enviar</button>
+      <button id="admMsgQuitar" class="btn-ghost adm-mt" onclick="clearBroadcast()" style="display:none">Quitar mensaje</button>
+    </div>
+    </div>
     <!-- Solo super-administrador: lista de editores -->
     <div id="admVEditores" style="display:none">
     <div id="cfgAdminListSection" class="superAdminOnly" style="display:none">

@@ -1504,7 +1504,7 @@ setInterval(function(){
 // señal, − y + y la pausa. Lo demás son renglones que abren cada uno su pantalla: Antes de
 // salir, La Virgen, Ensayo, Últimos cambios y Editores. window._admVista dice cuál se ve
 // ('' = la principal).
-var _ADM_TIT={antes:'Antes de salir',virgen:'La Virgen',ensayo:'Ensayo',registro:'Últimos cambios',editores:'Editores'};
+var _ADM_TIT={antes:'Antes de salir',virgen:'La Virgen',mensaje:'Mensaje para todos',ensayo:'Ensayo',registro:'Últimos cambios',editores:'Editores'};
 function openAdmin(v){
   if(isShared) return;
   var p=$('admP'), o=$('admOverlay');
@@ -1532,10 +1532,18 @@ function admVista(v){
   if(a) a.style.display=v?'':'none';
   if(va) va.style.display=(v==='antes')?'':'none';
   if(ve) ve.style.display=(v==='editores')?'':'none';
+  var vm=$('admVMensaje'); if(vm) vm.style.display=(v==='mensaje')?'':'none';
+  if(v==='mensaje') _admMsgPon();
   if(v==='antes') _cortesiasPrep();
   _admPinta();
   if(v==='registro') verRegistroAdmin();
   if(p) p.scrollTop=0;
+}
+// Mensaje para todos: dice si hay uno puesto y solo entonces ofrece quitarlo.
+function _admMsgPon(){
+  var p=$('admMsgPuesto'), q=$('admMsgQuitar'), m=window._msgTodos||'';
+  if(p){ p.textContent=m?('Mensaje puesto: «'+m+'»'):''; p.style.display=m?'':'none'; }
+  if(q) q.style.display=m?'':'none';
 }
 // Pinta aunque haya una lista abierta (lo pide quien acaba de tocar algo).
 function _admPinta(){ window._admForzar=true; try{ updateAdminLiveControls(); }finally{ window._admForzar=false; } }
@@ -1619,6 +1627,8 @@ function _admInicioHtml(tot,cam,sacaDef,t0){
   h+='<div class="adm-filas">';
   h+=fila('antes','Antes de salir','Sale '+t0+' · saca el grupo '+sacaDef);
   h+=fila('virgen','La Virgen',(_gpsVViva()?'Va con GPS · ':'')+vd+(vd===1?' cambio':' cambios')+' atrás de Jesús');
+  var mT=window._msgTodos||'';
+  h+=fila('mensaje','Mensaje para todos',mT?('Puesto: «'+_escapeHtml(mT.length>34?mT.slice(0,33)+'…':mT)+'»'):'Sin mensaje puesto');
   h+=fila('ensayo','Ensayo',_ensayoOn()?'Encendido':(window._ensHay?'Hay uno en marcha':'Apagado'));
   h+=fila('registro','Últimos cambios','Registro de ajustes');
   if(isSuperAdmin) h+=fila('editores','Editores','Cuentas autorizadas');
@@ -4098,22 +4108,7 @@ function renderLiveImpl(){
   // queda lo que no está en otro lado: quién asienta (y, para las cargadoras,
   // su color y cuántos cambios lleva cada cargada).
   si+='<div class="si-line">'+(isMuj?'Grupo <b>'+grupoInfo+'</b> · <b>'+cargaInfo+'</b> cambios · ':'')+'Asienta el grupo <b>#'+lastGrpLive+'</b></div>';
-  // Grupo +/- for editor
-  if(!isShared&&!isPastDay){
-    var sacaDef2=daySaca[currentDay]||16;
-    var adminG2='#'+sacaDef2;
-    if(liveGrupoData&&liveGrupoData.cambio>0){
-      var at2=positions.length||changes.length;
-      if(liveGrupoData.cambio>=at2){adminG2='✓';}
-      else{adminG2='#'+(((sacaDef2-1+liveGrupoData.cambio-1)%getHomCount())+1);}
-    }
-    si+='<div class="si-admin">';
-    si+='<span>Carga:</span>';
-    si+='<button onclick="advanceGrupo(-1)" aria-label="Grupo anterior">−</button>';
-    si+='<span class="si-cur" onclick="setGrupoManual()">'+adminG2+'</span>';
-    si+='<button class="si-plus" onclick="advanceGrupo(1)" aria-label="Grupo siguiente">+</button>';
-    si+='</div>';
-  }
+  // El − y + del administrador ya no va aquí (repetía el de «Administrador»): está en openAdmin().
   // Compact próxima cargada
   if(nextCarry&&!procComplete){
     var ref2=getCarryRef(nextCarry)||('Grupo '+nextCarry.grp);
@@ -5189,6 +5184,9 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 // ========== LIVE BROADCAST (runs first for everyone) ==========
 _dbref('broadcast').on('value',function(snap){
   var d=snap.val();
+  // El panel del administrador enseña si hay un mensaje puesto.
+  window._msgTodos=(d&&d.text)?String(d.text):'';
+  try{ _admMsgPon(); if($('admP')&&$('admP').style.display==='block'&&!window._admVista) updateAdminLiveControls(); }catch(eM){ _logErr('swallow',eM); }
   var banner=document.getElementById('broadcastBanner');
   if(!banner) return;
   if(!d||!d.text){

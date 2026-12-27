@@ -230,11 +230,6 @@ button:active{opacity:.85}
 .top-banner{padding:12px var(--pad);border-bottom:1px solid var(--warn-line);background:var(--warn-soft);text-align:center}
 .top-banner .tb-text{color:var(--warn);font-size:var(--fs-3);font-weight:700}
 .top-banner .tb-time{margin-top:2px;color:var(--text-3);font-size:var(--fs-1)}
-.admin-broadcast{padding:10px var(--pad);border-bottom:1px solid var(--line);background:var(--bg-2)}
-.admin-broadcast>div{display:flex;gap:8px}
-.admin-broadcast .input{flex:1;min-width:0}
-.admin-broadcast button{min-width:var(--tap);min-height:var(--tap);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:none;color:var(--text-2);font-size:var(--fs-3);cursor:pointer}
-.admin-broadcast button.send{border:0;padding:0 14px;background:var(--accent-strong);color:var(--on-accent);font-size:var(--fs-2);font-weight:800}
 .notice{display:none;padding:10px var(--pad);background:var(--accent-soft);color:var(--text);font-size:var(--fs-2);text-align:center}
 .notice.show{display:block}
 
@@ -350,11 +345,6 @@ body.procession-complete #bannersContainer>.gb+.gb,body.procession-complete #sti
 #stickyInfo:empty{display:none}
 .si-line{color:var(--text-3);font-size:var(--fs-2);line-height:1.4;text-align:center}
 .si-line b{color:var(--text);font-weight:800}
-.si-admin{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
-.si-admin>span:first-child{color:var(--text-3);font-size:var(--fs-2)}
-.si-admin button{min-width:60px;min-height:var(--tap);border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:var(--fs-5);font-weight:700;line-height:1;cursor:pointer}
-.si-admin button.si-plus{border:0;background:var(--accent-strong);color:var(--on-accent)}
-.si-admin .si-cur{min-width:72px;color:var(--accent);font-size:var(--fs-5);font-weight:800;text-align:center;cursor:pointer}
 .si-next{display:none}
 .si-done{margin-top:10px;color:var(--accent);font-size:var(--fs-3);font-weight:800;text-align:center}
 
@@ -638,6 +628,7 @@ select.input option{background:#fff;color:#111}
 .adm-filas{margin:16px -18px -18px}
 .adm-filas .mm-row{padding-left:18px;padding-right:18px}
 #admTitulo{flex:1;min-width:0}
+.adm-msg .input,.adm-msg .adm-note{margin-top:10px}
 #admAtras{font-size:26px}
 /* Aviso corto del ensayo (sale abajo y se va solo) */
 .ens-aviso{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:10001;padding:12px 14px;border-radius:12px;background:rgba(20,20,20,.96);color:#fff;font-size:var(--fs-2);font-weight:600;line-height:1.35;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.45)}
