@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-26 — Mapa: herramientas del editor plegadas, flechitas en el recorrido y nombres de referencia como imagen
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/mapa-tres-mejoras`
+**Agente:** Claude (Claude Code)  **Commit:** `9f51129`  **Rama:** `claude/mapa-tres-mejoras`
 
 **Qué cambié:** Las tres mejoras del mapa que pidió Javier («Sí, hacerlas»).
 
@@ -24,7 +24,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 - Repasos: `guionMapaFluido.js` 30, 30 y 30 (puesto al día: los nombres ya no son letreros); `guionEditor.js` en las dos apps; `guionCantGrupos.js` 42 y 8; `guionListaVirgen.js` 45 y 2; `guionF.js` 69 (puesta al día la comprobación de los botones del editor: ahora son nueve y se miden desplegados); `guionG.js` 54; `guionD.js`.
 
 **Pendiente / ojo:**
-- Sin publicar. Sin commit. Regreso: `e390cb0`.
+- Publicado el 26-dic-2026. Regreso: `e390cb0`.
 - Sin probar: teléfono real y cuenta real de administrador.
 - `guionG.js` falló una vez de tres (Santo Entierro, reloj automático en pausa: «reloj 0» donde esperaba 11) y las dos siguientes pasó completa. Es la falla a ratos del reloj ya anotada, causa sin hallar; no se ve relación con este cambio.
 - La regla de «plegadas se ven las encendidas» depende de que `toggleDrag`, `toggleMapLock`, `toggleEditWomen` y `_applyLayer` le pongan fondo en línea al botón encendido y se lo quiten al apagarlo. Si alguien cambia cómo se marca un botón encendido, hay que cambiar también esa regla de `app.css`.
