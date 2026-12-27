@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-26 — GPS primero: la Virgen avanza con su GPS y la posición del reloj va marcada como simulada
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/gps-virgen-contingencia`
+**Agente:** Claude (Claude Code)  **Commit:** `adc0cba`  **Rama:** `claude/gps-virgen-contingencia`
 
 **Qué cambié:** Javier: lo primordial este año es el GPS; «la Virgen iría por GPS y lo manual de la Virgen iría aparte». Todo en `app.js`.
 
