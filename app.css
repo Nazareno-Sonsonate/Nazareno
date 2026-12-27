@@ -435,6 +435,9 @@ body.se-mode .mapbtn{background:rgba(10,10,10,.94)}
 .map-primary,body.se-mode .map-primary{border-color:transparent;background:var(--accent-strong);color:var(--on-accent)}
 /* .on = encendido: "Mi ubicación" siguiendo al teléfono, o el filtro "Solo mis cargadas". */
 .mapbtn.on,body.se-mode .mapbtn.on{border-color:transparent;background:#1a73e8;color:#fff}
+/* Buscador del mapa: el botón se ve como los demás y encima lleva, invisible, la lista del teléfono. */
+.map-ir{position:relative}
+.map-ir select{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;opacity:0;font-size:16px;cursor:pointer}
 .map-options{position:relative}
 .map-options>summary{list-style:none}
 .map-options>summary::-webkit-details-marker{display:none}

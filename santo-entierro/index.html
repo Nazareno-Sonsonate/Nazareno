@@ -190,6 +190,7 @@ window._forceSE = true;
     <!-- Izquierda: lo que usa todo el mundo -->
     <div class="map-public-tools">
       <button id="bGps" onclick="toggleGps()" class="mapbtn map-primary"><svg class="ui-icon"><use href="#ui-gps"/></svg><span>Mi ubicación</span></button>
+      <label class="mapbtn map-ir" for="mapIr"><svg class="ui-icon"><use href="#ui-location"/></svg><span>Buscar en el mapa</span><select id="mapIr" aria-label="Buscar en el mapa: las andas y mis cargadas" onpointerdown="_irLlenar()" onfocus="_irLlenar()" onchange="irEnMapa(this)"><option value="">Buscar en el mapa</option></select></label>
       <details class="map-options">
         <summary class="mapbtn"><svg class="ui-icon"><use href="#ui-settings"/></svg><span>Opciones del mapa</span></summary>
         <div class="map-options-sheet">

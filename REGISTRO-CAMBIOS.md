@@ -5,6 +5,40 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — Ensayo que sirve cualquier día y buscador en el mapa
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** dos pedidos de Javier. Regreso: `b04b46a`.
+
+**1. El modo de ensayo sirve cualquier día** («para probar la aplicación un día con el GPS incluido, o si no de la forma manual»; «que se active en una hora específica simulada o que va a empezar la procesión el lunes en ese momento»; «le podemos poner un selector para elegir también»). En `app.js`.
+- Antes no servía fuera de Semana Santa: la app daba por viejo todo cambio marcado más de 18 h antes de la salida (fecha del año que viene) y lo volvía a «por salir»; el reloj antes de la hora ponía 0; y las andas no se veían porque en ensayo no se escribe en la base.
+- Ahora, al encender el ensayo se guarda el día que se está viendo (`ensayoDia_v1`) y la hora simulada escogida (`ensayoAdel_v1`, minutos de camino). Mientras dura, ese día lleva en memoria la fecha de hoy y una hora de salida corrida para que «ahora» sea esa hora simulada (`_ensayoPoner`, `_ensayoSalida`, `_ensayoAqui`, `window._ensayoReal`). La app se porta como el día de la procesión: «Procesión en vivo», reloj automático que arranca solo, + y − a mano, y avance por GPS con «Seguir el GPS» en Sí.
+- **Selector «Hora simulada con que arranca»** junto al botón del ensayo (`#ensHora`): «La salida» o cada media hora del recorrido.
+- **Las andas se ven en el teléfono** (`_ponerAnda`, `_andaBaseT`): en ensayo la posición del reloj o del GPS del propio teléfono se le da directo al mapa; si está llegando una de verdad desde la base, se respeta esa.
+- **Nada del ensayo se guarda como real:** lo que se guarda en el teléfono lleva la fecha y la hora de verdad (`_ensayoGuardar` en `saveAll`); la base no le cambia al ensayo la hora, la fecha ni el reloj (`config/dayN`, `config/dates`, `config/auto`); al apagarlo se borran las claves del ensayo y el avance local. La página que se abrió en ensayo sigue aislada hasta recargar aunque venza (`_isolated`), y se recarga sola al vencer.
+- `parseTimeStr`: la hora «00:xx» se leía como las 3 p. m. (`||15`); ahora las 12 a. m. valen. Solo se notaba al ensayar pasada la medianoche.
+- `toggleEnsayoMode`, `_esHoyLaProcesion`, `startAutoIfNeeded`, `_anchorStale`, `_daysToProcession`, `forceAndaPosition`: en ensayo cuentan el día ensayado como hoy. Fuera de ensayo no cambia nada.
+
+**2. Buscador en el mapa** («un selector de cambios de mi grupo o uno que encuentre a la anda, todo en el mapa»). `app.js`, `app.css` y los dos `index.html`.
+- Botón nuevo «Buscar en el mapa» bajo «Mi ubicación» (`#mapIr`: un `select` invisible sobre el botón, para que salga la lista del teléfono). Trae «¿Dónde va el anda?» (Jesús Nazareno y María Santísima; en Santo Entierro, Santo Entierro y Virgen Dolorosa; apagadas y con «aún no va en camino» si no están en el mapa) y «Mis cargadas · grupo N» (número, hora y lugar de cada una).
+- `_irLlenar()` arma la lista (al tocar y al recalcular); `irEnMapa(sel)` lleva el mapa al anda o abre la ventanita de esa cargada, acerca a 17 y baja el mapa lo necesario para que los botones no tapen la ventanita.
+
+**No va en este cambio:** los listados 2026 de la Hermandad como «registro anterior» (Menú → «Listados 2026», 36 hojas) se armaron en la copia de prueba y se dejaron fuera antes de publicar. Javier: «era una idea solo para ver cómo quedaba». El trabajo queda guardado fuera del repositorio.
+
+**Verificación:** `node --check app.js`, finales de línea parejos. A 390×844, las dos apps; nada se escribió en la base.
+- `guionEnsayo.js` (nuevo): 111 comprobaciones, 0 fallas, encendiéndolo a medianoche y a las 2 p. m.; Lunes desde la salida, Viernes como si llevara una hora, y Santo Entierro.
+- `guionBuscar.js` (nuevo): 25 comprobaciones, 0 fallas (el buscador en las dos apps, y que no quede nada de los listados).
+- Capturas vistas: `caps\ens-jn-selector.png`, `caps\bl-jn-buscador.png`.
+- Repasos (con `HORA=14:15`): `guionGpsVirgen.js` 65 y 65, `guionManualEscondido.js` 50 y 50, `guionG.js` 54, `guionF.js` 69, `guionCantGrupos.js` 42 y 8, `guionListaVirgen.js` 45 y 2, `guionD.js`, `guionTresMejoras.js` 23 y 24. Todo bien.
+
+**Pendiente / ojo:**
+- El panel del administrador cambia en el pie (rótulo «Ensayo» y el selector de hora): su huella ya no es la publicada, a propósito.
+- Las pruebas generales fallan si se corren entre las 12 y las 5 a. m. (la app cuenta ese rato como el día anterior y los guiones ponen la fecha de hoy): correrlas con `HORA=14:00`.
+- Sin probar en teléfono real ni con un GPS de verdad.
+
+---
+
 ## 2026-12-26 — GPS primero: la Virgen avanza con su GPS y la posición del reloj va marcada como simulada
 
 **Agente:** Claude (Claude Code)  **Commit:** `adc0cba`  **Rama:** `claude/gps-virgen-contingencia`

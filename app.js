@@ -61,7 +61,7 @@ function saveAll() {
     const data = {
       sp: savedPositions, sr: savedRefs, spw: savedPositionsW,
       gr: (typeof GLOBAL_WP_REF!=='undefined'?GLOBAL_WP_REF.map(function(w){return{lat:w.lat,lng:w.lng,n:w.n||''};}):[]),
-      sc: daySaca, sh: dayHours, sm: daySacaManual, sd: dayDates, smj: daySacaMuj,
+      sc: daySaca, sh: _ensayoGuardar(dayHours,'hora'), sm: daySacaManual, sd: _ensayoGuardar(dayDates,'fecha'), smj: daySacaMuj,
       cfg: {g:+$('cG').value,t:+$('cType').value,mn:+$('cMn').value,color:+($('cColor')?$('cColor').value:0),cortH:VIER_CORTESIAS_CHANGE,cortM:VIER_CORTESIAS_CHANGE_M,cortMin:VIER_CORTESIAS_MIN},
       cd: currentDay,
       ga: liveGrupoData ? {d:currentDay, data:liveGrupoData} : null
@@ -201,8 +201,56 @@ function _ensayoOn(){
 function _setEnsayo(on){
   try{ if(on) localStorage.setItem(ENSAYO_KEY,String(Date.now())); else localStorage.removeItem(ENSAYO_KEY); }catch(e){}
 }
-function _isolated(){ return _ensayoOn(); }
+// Una página que se abrió en ensayo sigue aislada hasta recargar aunque el ensayo venza:
+// lleva en memoria la fecha y la hora simuladas, y esas no deben llegar a la base.
+function _isolated(){ return _ensayoOn()||!!window._ensayoReal; }
 function _canWrite(){ return !_isolated(); }
+
+// ---- Ensayo: la procesión del día escogido arranca al encenderlo ----
+// Al encender el ensayo se guarda qué día se estaba viendo y la hora simulada que se escogió
+// («la salida», o cuánto llevaría ya caminando). Mientras dura, ese día lleva en memoria la
+// fecha de hoy y una hora de salida corrida para que ahora mismo sea esa hora simulada (bajada
+// a los 5 minutos, que es como va el selector de la hora): la app se porta como el día de la
+// procesión, cualquier día del año, con reloj, a mano o con GPS. Lo que se guarda en el
+// teléfono lleva siempre la fecha y la hora de verdad, y nada se escribe en la base.
+var ENSAYO_DIA_KEY='ensayoDia_v1', ENSAYO_ADEL_KEY='ensayoAdel_v1';
+function _ensayoDesde(){ try{ var t=+localStorage.getItem(ENSAYO_KEY); return t>1?t:0; }catch(e){ return 0; } }
+function _ensayoDia(){ try{ var v=localStorage.getItem(ENSAYO_DIA_KEY); return (v===null||v==='')?-1:+v; }catch(e){ return -1; } }
+// Minutos que la procesión llevaría ya caminando al encender el ensayo (0 = arranca en la salida).
+function _ensayoAdel(){ try{ var v=+localStorage.getItem(ENSAYO_ADEL_KEY); return v>0?v:0; }catch(e){ return 0; } }
+function _ensayoSalida(){ var d=new Date(_ensayoDesde()-_ensayoAdel()*60000); d.setMinutes(Math.floor(d.getMinutes()/5)*5,0,0); return d; }
+// ¿Se está viendo el día que se ensaya?
+function _ensayoAqui(){ var r=window._ensayoReal; return !!r&&r.dia===currentDay; }
+// Al abrir la app, ya con las fechas del año puestas: le pone al día ensayado la fecha y la hora simuladas.
+function _ensayoPoner(){
+  try{
+    if(window._ensayoReal||!_ensayoOn()) return;
+    var dia=_ensayoDia(), desde=_ensayoDesde();
+    if(!(desde>0)||!(dia>=0&&dia<=4)) return;
+    var s=_ensayoSalida();
+    window._ensayoReal={dia:dia,fecha:dayDates[dia],hora:dayHours[dia]};
+    dayDates[dia]=localDateStr(s);
+    dayHours[dia]=String(s.getHours()).padStart(2,'0')+':'+String(s.getMinutes()).padStart(2,'0');
+  }catch(e){ _logErr('ensayoPoner',e); }
+}
+// Para guardar en el teléfono: la lista con la fecha (o la hora) de verdad del día ensayado.
+function _ensayoGuardar(lista,campo){
+  var r=window._ensayoReal;
+  if(!r||!lista||r[campo]===undefined) return lista;
+  var c=Array.isArray(lista)?lista.slice():Object.assign({},lista);
+  c[r.dia]=r[campo];
+  return c;
+}
+// Vigía del ensayo. Si vence (12 horas) con la app abierta, se recarga: vuelven la fecha y la
+// hora de verdad. Y una sola vez, ya como administrador, enciende el reloj automático igual que
+// el día de la procesión, para que las andas se vean caminar.
+setInterval(function(){
+  try{
+    if(!window._ensayoReal) return;
+    if(!_ensayoOn()){ location.reload(); return; }
+    if(!window._ensayoRelojIni&&!isShared&&_ensayoAqui()&&positions.length>1){ window._ensayoRelojIni=true; startAutoIfNeeded(); }
+  }catch(e){ _logErr('vigiaEnsayo',e); }
+},5000);
 
 // Firebase ref wrapper. Reads pass through unchanged so the UI still sees the
 // real procession state; writes (set/update/push/remove/onDisconnect/
@@ -860,7 +908,7 @@ function getStartTime(){
 }
 function parseTimeStr(v){
   if(typeof v==='number') return{h:v,m:0};
-  if(typeof v==='string'&&v.indexOf(':')>=0){var p=v.split(':');return{h:parseInt(p[0])||15,m:parseInt(p[1])||0};}
+  if(typeof v==='string'&&v.indexOf(':')>=0){var p=v.split(':'),hh=parseInt(p[0]);return{h:isNaN(hh)?15:hh,m:parseInt(p[1])||0};} // las 12 a. m. (0) valen: un ensayo puede arrancar a esa hora
   return{h:parseInt(v)||15,m:0};
 }
 async function updateStartTime(){
@@ -891,7 +939,7 @@ async function updateStartTime(){
   var checkDate=new Date(now);
   if(now.getHours()<5) checkDate.setDate(checkDate.getDate()-1);
   var todayStr=localDateStr(checkDate);
-  var isToday=(dayDates[currentDay]===todayStr);
+  var isToday=(dayDates[currentDay]===todayStr)||_ensayoAqui();
   
   if(positions.length>0&&!isShared&&isToday){
     var mn=+$('cMn').value||6;
@@ -965,7 +1013,7 @@ function forceAndaPosition(){
   var ptA=positions[idxA],ptB=positions[idxB];
   var jLat=ptA.lat+(ptB.lat-ptA.lat)*frac;
   var jLng=ptA.lng+(ptB.lng-ptA.lng)*frac;
-  _dbref('jesus').set({lat:jLat,lng:jLng,t:Date.now(),sim:1});
+  _ponerAnda('jesus',{lat:jLat,lng:jLng,t:Date.now(),sim:1});
   // Interpolate Virgen
   var vRoute=(positionsW.length>=2)?positionsW:positions;
   var vExact=Math.max(0,exactPos-virgenDesfase);
@@ -975,7 +1023,7 @@ function forceAndaPosition(){
   var vB=Math.min(vC+1,vRoute.length-1);
   var vLat=vRoute[vA].lat+(vRoute[vB].lat-vRoute[vA].lat)*vF;
   var vLng=vRoute[vA].lng+(vRoute[vB].lng-vRoute[vA].lng)*vF;
-  _dbref('virgen').set({lat:vLat,lng:vLng,t:Date.now(),sim:1});
+  _ponerAnda('virgen',{lat:vLat,lng:vLng,t:Date.now(),sim:1});
 }
 function setStartTimeUI(h,m){
   if($('cHour')) $('cHour').value=h;
@@ -1148,7 +1196,23 @@ function renderAdvancedBody(){
   body.innerHTML=html;
 }
 function toggleEnsayoMode(){
-  _setEnsayo(!_ensayoOn());
+  var enc=!_ensayoOn();
+  try{
+    if(enc){
+      // Se ensaya el día que se está viendo, desde la hora simulada que se escogió.
+      var sE=document.getElementById('ensHora'), adE=sE?+sE.value:(+window._ensAdel||0);
+      localStorage.setItem(ENSAYO_DIA_KEY,String(currentDay));
+      localStorage.setItem(ENSAYO_ADEL_KEY,String(adE>0?adE:0));
+      localStorage.removeItem('grupoActual_day'+currentDay);
+      liveGrupoData=null; saveAll(); // sin avance viejo: el ensayo parte limpio
+    } else {
+      // Al apagarlo no queda nada del ensayo en este teléfono.
+      var dE=_ensayoDia(); if(dE>=0) localStorage.removeItem('grupoActual_day'+dE);
+      localStorage.removeItem(ENSAYO_DIA_KEY); localStorage.removeItem(ENSAYO_ADEL_KEY);
+      liveGrupoData=null; saveAll();
+    }
+  }catch(e){ _logErr('ensayo',e); }
+  _setEnsayo(enc);
   location.reload();
 }
 
@@ -1450,8 +1514,16 @@ function updateAdminLiveControls(){
   // Ensayo y registro
   var ens=_ensayoOn();
   h+='<div class="adm-sep adm-pie">';
-  h+='<button onclick="toggleEnsayoMode()" class="'+(ens?'btn-tonal warn':'btn-ghost')+'">'+(ens?'Ensayo encendido · tocá para apagarlo':'Practicar sin afectar a nadie (ensayo)')+'</button>';
-  h+='<div class="hint">En ensayo, lo que toqués se queda en este teléfono. Se apaga solo a las 12 horas.</div>';
+  if(!ens){
+    // Hora simulada con que arranca el ensayo: la salida, o cada media hora del recorrido.
+    var stE=getStartTime(), mnE=(+$('cMn').value)||6, durE=Math.max(0,_minDeCambio(positions.length||changes.length||1,mnE)), selE=+window._ensAdel||0, oE='';
+    for(var aE=0;aE<=durE;aE+=30){ oE+='<option value="'+aE+'"'+(aE===selE?' selected':'')+'>'+(aE===0?'La salida ('+fmt(stE.h*60+stE.m)+')':fmt(stE.h*60+stE.m+aE))+'</option>'; }
+    h+='<div class="adm-cap">Ensayo</div>';
+    h+='<div class="adm-sub">Hora simulada con que arranca</div>';
+    h+='<select id="ensHora" class="input" aria-label="Hora simulada del ensayo" onchange="window._ensAdel=+this.value">'+oE+'</select>';
+  }
+  h+='<button onclick="toggleEnsayoMode()" class="'+(ens?'btn-tonal warn':'btn-ghost adm-mt')+'">'+(ens?'Ensayo encendido · tocá para apagarlo':'Practicar sin afectar a nadie (ensayo)')+'</button>';
+  h+='<div class="hint">'+(ens?'En ensayo, lo que toqués se queda en este teléfono. Se apaga solo a las 12 horas.':'Para probar la app: la procesión de este día arranca en ese momento, como si fuera la hora que escojás, solo en este teléfono. Se apaga solo a las 12 horas.')+'</div>';
   h+='<button onclick="verRegistroAdmin()" class="btn-ghost adm-mt">Ver los últimos cambios</button>';
   h+='<div id="admRegistro"></div>';
   h+='</div>';
@@ -1577,6 +1649,14 @@ var _mapQueue=null;         // lo último que se pidió hacer en el mapa mientra
 var _mapLoadTimer=null;
 var _mapTagFailed=false;
 var _MAP_LOAD_WAIT_MS=15000;
+// En ensayo no se escribe en la base: la posición del anda se le da directo al mapa de este
+// teléfono, salvo que esté llegando una de verdad (para no pelear con ella).
+var _andaBaseT={jesus:0,virgen:0};
+function _ponerAnda(tipo,o){
+  if(!_isolated()){ _dbref(tipo).set(o); return; }
+  if(Date.now()-_andaBaseT[tipo]<20000) return;
+  try{ if(_andaCb[tipo]) _andaCb[tipo]({val:function(){return o;},_local:true}); }catch(e){ _logErr('andaLocal',e); }
+}
 var _andaCb={}, _andaLast={}; // escucha y último dato de cada anda, para repetirlo al llegar el mapa
 function _bootLazy(){
   if(window._mapReady||window._gmapsStubbed) return;
@@ -1763,6 +1843,7 @@ function initMap(_stubBoot) {
   window._datesReady=true;
   _dropOldCarryTimes();
   readParams();
+  _ensayoPoner();
   // Auto-detect today's day, constrained to the current mode so a public
   // viewer locked into SE mode never switches to a procession day, and
   // vice versa. Admins still have all days available via the day selector.
@@ -1782,6 +1863,11 @@ function initMap(_stubBoot) {
       currentDay = (lastDay>=0&&lastDay<=3) ? lastDay : 0;
       try{ showOffSeasonBanner(); }catch(e){_logErr("swallow",e);}
     }
+  }
+  // Ensayo: se abre en el día que se está practicando, sin el aviso de fuera de temporada.
+  if(!explicitDay&&window._ensayoReal&&(isSEMode?(window._ensayoReal.dia===4):(window._ensayoReal.dia<=3))){
+    currentDay=window._ensayoReal.dia;
+    var _obE=document.getElementById('offSeasonBanner'); if(_obE) _obE.remove();
   }
   // Apply admin/public UI based on current auth state
   applyAuthMode();
@@ -1825,7 +1911,7 @@ function initMap(_stubBoot) {
     _dbref('config/dates').once('value',function(snap){
       var dd=snap.val();
       if(dd&&Array.isArray(dd)){
-        for(var ddi=0;ddi<dd.length;ddi++){if(dd[ddi]) dayDates[ddi]=dd[ddi];}
+        for(var ddi=0;ddi<dd.length;ddi++){if(dd[ddi]&&!(window._ensayoReal&&window._ensayoReal.dia===ddi)) dayDates[ddi]=dd[ddi];}
         var todayD=detectToday();
         if(todayD>=0&&todayD!==currentDay){
           switchDay(todayD);
@@ -1836,7 +1922,7 @@ function initMap(_stubBoot) {
     _dbref('config/dates').on('value',function(snap){
       var dd=snap.val();
       if(!dd||!Array.isArray(dd)) return;
-      for(var ddi=0;ddi<dd.length;ddi++){if(dd[ddi]) dayDates[ddi]=dd[ddi];}
+      for(var ddi=0;ddi<dd.length;ddi++){if(dd[ddi]&&!(window._ensayoReal&&window._ensayoReal.dia===ddi)) dayDates[ddi]=dd[ddi];}
       var todayD=detectToday();
       if(todayD>=0&&todayD!==currentDay) switchDay(todayD);
     });
@@ -2616,6 +2702,7 @@ function calc() {
   renderWPmarkers();
   saveAll();
   if(typeof populateAlertSelects==='function') populateAlertSelects();
+  if(typeof _irLlenar==='function') _irLlenar();
 }
 
 // ========== WAYPOINT REFERENCE MARKERS ==========
@@ -4042,6 +4129,7 @@ function startCountdown(){
 // Días que faltan para la procesión del día elegido (0 = es hoy). La madrugada
 // hasta las 5 a. m. cuenta como el día anterior, igual que en el resto de la app.
 function _daysToProcession(){
+  if(_ensayoAqui()) return 0;
   var p=(dayDates[currentDay]||'').split('-');
   if(p.length!==3) return 0;
   var now=new Date();
@@ -5003,7 +5091,7 @@ function startGPSWatch(tipo){
     if(lastWrite[tipo]&&now-lastWrite[tipo]<8000) return;
     lastWrite[tipo]=now;
     if(tipo==='jesus') window._lastRealGPS=now;
-    _dbref(tipo).set({lat:pos.coords.latitude,lng:pos.coords.longitude,t:now});
+    _ponerAnda(tipo,{lat:pos.coords.latitude,lng:pos.coords.longitude,t:now});
   },function(err){
     console.log(tipo+' GPS error',err);
     // Auto-retry on error
@@ -5292,6 +5380,7 @@ function getAndaColor(tipo){
 function listenAnda(tipo,imgUrl,color,zIdx){
   var cb=function(snap){
     _andaLast[tipo]=snap;
+    if(!snap._local){ var _dB=snap.val(); if(_dB&&_dB.lat&&_dB.t&&Date.now()-_dB.t<=120000) _andaBaseT[tipo]=Date.now(); }
     // During Ensayo the rehearsal doesn't manipulate anda GPS positions, so
     // showing real production positions is harmless — and importantly the
     // stale-data cleanup still runs, so markers don't freeze on screen.
@@ -6387,9 +6476,9 @@ function startDayListeners(){
     // cambia su orden: el de ellas llega con el avance («sacaMuj»).
     if(d.s&&+document.getElementById('cType').value===27){ if(daySaca[currentDay]!==d.s){daySaca[currentDay]=d.s;changed=true;} }
     else if(d.s&&+document.getElementById('cS').value!==d.s){document.getElementById('cS').value=d.s;daySaca[currentDay]=d.s;changed=true;}
-    if(d.h!==undefined){var curSt=getStartTime();if(curSt.h!==d.h||curSt.m!==(d.hm||0)){setStartTimeUI(d.h,d.hm||0);changed=true;}}
+    if(d.h!==undefined&&!_ensayoAqui()){var curSt=getStartTime();if(curSt.h!==d.h||curSt.m!==(d.hm||0)){setStartTimeUI(d.h,d.hm||0);changed=true;}}
     if(d.mn&&+document.getElementById('cMn').value!==d.mn){document.getElementById('cMn').value=d.mn;changed=true;}
-    if(d.date&&dayDates[currentDay]!==d.date){dayDates[currentDay]=d.date;if($('cDate'))$('cDate').value=d.date;detectToday();changed=true;}
+    if(d.date&&!_ensayoAqui()&&dayDates[currentDay]!==d.date){dayDates[currentDay]=d.date;if($('cDate'))$('cDate').value=d.date;detectToday();changed=true;}
     if(d.autoOffset!==undefined) window._autoTimeOffset=_offsetVigente(d.autoOffset,d.t);
     if(d.mapLock){
       mapLocked[currentDay]=true;
@@ -6427,7 +6516,7 @@ function startDayListeners(){
     if(!d||!Array.isArray(d)) return;
     var changed2=false;
     for(var di=0;di<d.length;di++){
-      if(d[di]&&dayDates[di]!==d[di]){dayDates[di]=d[di];changed2=true;}
+      if(d[di]&&dayDates[di]!==d[di]&&!(window._ensayoReal&&window._ensayoReal.dia===di)){dayDates[di]=d[di];changed2=true;}
     }
     if(changed2){
       var newToday=detectToday();
@@ -6588,6 +6677,7 @@ function _syncCambioShown(){
   if(liveGrupoData&&typeof liveGrupoData.cambio==='number'&&liveGrupoData.cambio>=0) currentGrupoActual=liveGrupoData.cambio;
 }
 function _esHoyLaProcesion(){
+  if(_ensayoAqui()) return true;
   var ahora=new Date(), dia=new Date(ahora);
   if(ahora.getHours()<5) dia.setDate(dia.getDate()-1);
   return dayDates[currentDay]===localDateStr(dia);
@@ -6652,6 +6742,8 @@ function verRegistroAdmin(){
   }catch(e){ caja.innerHTML='<div class="hint">No se pudo leer el registro.</div>'; }
 }
 function _anchorStale(departMs){
+  // En ensayo solo vale lo que se marcó desde que se encendió.
+  if(_ensayoAqui()&&liveGrupoData&&liveGrupoData.t&&liveGrupoData.t<_ensayoSalida().getTime()) return true;
   return !!(liveGrupoData && liveGrupoData.t && liveGrupoData.t<departMs-_ANCHOR_STALE_MS);
 }
 function _deriveDepartMs(){
@@ -6758,7 +6850,7 @@ function startAutoIfNeeded(){
   var checkDate=new Date(now);
   if(now.getHours()<5) checkDate.setDate(checkDate.getDate()-1);
   var todayStr=localDateStr(checkDate);
-  if(dayDates[currentDay]!==todayStr) return;
+  if(dayDates[currentDay]!==todayStr&&!_ensayoAqui()) return;
   // Don't start if procession already finished (past 3:30 AM next day)
   if(isDayPast(currentDay)) return;
   var _stA=getStartTime();
@@ -6850,6 +6942,7 @@ function loadAutoState(){
   _dbref('config/auto/day'+currentDay).on('value',function(snap){
     var d=snap.val();
     if(!d) return;
+    if(_ensayoAqui()) return; // en ensayo el reloj es solo de este teléfono
     if(d.offset!==undefined) window._autoTimeOffset=_offsetVigente(d.offset,d.t);
     
     if(d.running){
@@ -6906,9 +6999,9 @@ function autoTimeStep(){
 
   if(elapsed<0){
     if(!gpsActive){
-      _dbref('jesus').set({lat:positions[0].lat,lng:positions[0].lng,t:Date.now(),sim:1});
+      _ponerAnda('jesus',{lat:positions[0].lat,lng:positions[0].lng,t:Date.now(),sim:1});
       var vRoute0=(positionsW.length>=2)?positionsW:positions;
-      _dbref('virgen').set({lat:vRoute0[0].lat,lng:vRoute0[0].lng,t:Date.now(),sim:1});
+      _ponerAnda('virgen',{lat:vRoute0[0].lat,lng:vRoute0[0].lng,t:Date.now(),sim:1});
     }
     updateBanners();
     return;
@@ -6973,7 +7066,7 @@ function autoTimeStep(){
     var ptA=positions[idxA],ptB=positions[idxB];
     var jLat=ptA.lat+(ptB.lat-ptA.lat)*fraction;
     var jLng=ptA.lng+(ptB.lng-ptA.lng)*fraction;
-    _dbref('jesus').set({lat:jLat,lng:jLng,t:Date.now(),sim:1});
+    _ponerAnda('jesus',{lat:jLat,lng:jLng,t:Date.now(),sim:1});
   }
   // Always animate Virgen (she doesn't have her own GPS usually)
   var virgenHasGPS=(urnaActive&&urnaActive.virgen);
@@ -6997,7 +7090,7 @@ function autoTimeStep(){
     var vPtA=vRoute[vIdxA],vPtB=vRoute[vIdxB];
     var vLat=vPtA.lat+(vPtB.lat-vPtA.lat)*vFrac;
     var vLng=vPtA.lng+(vPtB.lng-vPtA.lng)*vFrac;
-    _dbref('virgen').set({lat:vLat,lng:vLng,t:Date.now(),sim:1});
+    _ponerAnda('virgen',{lat:vLat,lng:vLng,t:Date.now(),sim:1});
   }
 
   updateBanners();
@@ -7205,6 +7298,59 @@ function openMainMenu(){
   ov.style.display='flex';
 }
 function closeMainMenu(){ var ov=document.getElementById('mainMenuOverlay'); if(ov) ov.style.display='none'; }
+
+// ===== Buscador del mapa: las andas y «mis cargadas» =====
+// Un solo botón sobre el mapa. Al tocarlo sale la lista del teléfono: dónde va cada anda (si ya
+// va en camino) y cada cargada de mi grupo con su hora y su lugar. Al escoger, el mapa se va ahí.
+function _irLlenar(){
+  try{
+    var s=document.getElementById('mapIr'); if(!s) return;
+    var c=cfg(), o='<option value="">Buscar en el mapa</option>';
+    var andas=[['jesus',isSEMode?'Santo Entierro':'Jesús Nazareno'],['virgen',isSEMode?'Virgen Dolorosa':'María Santísima']];
+    o+='<optgroup label="¿Dónde va el anda?">';
+    andas.forEach(function(a){
+      var mk=urnaMarkers[a[0]], hay=!!(mk&&mk.getMap&&mk.getMap());
+      o+='<option value="a:'+a[0]+'"'+(hay?'':' disabled')+'>'+a[1]+(hay?'':' · aún no va en camino')+'</option>';
+    });
+    o+='</optgroup>';
+    if(myCarries&&myCarries.length){
+      o+='<optgroup label="Mis cargadas · grupo '+(+c.g||0)+'">';
+      myCarries.forEach(function(mc,i){
+        var lugar=''; try{ lugar=String(mc.n?_displayRef(mc.n,mc):'').replace(/<[^>]*>/g,''); }catch(e){}
+        o+='<option value="c:'+(+mc.num||0)+'">'+(i+1)+'.ª · ~'+_escapeHtml(mc.time||'')+(lugar?' · '+_escapeHtml(lugar):'')+'</option>';
+      });
+      o+='</optgroup>';
+    }
+    if(o!==s._html){ s.innerHTML=o; s._html=o; s.value=''; }
+  }catch(e){ _logErr('irLlenar',e); }
+}
+function irEnMapa(sel){
+  var v=sel?sel.value:''; if(sel) sel.value='';
+  if(!v) return;
+  if(window._gmapsStubbed){ _needMap(); return; }
+  try{
+    if(v.indexOf('a:')===0){
+      var mk=urnaMarkers[v.slice(2)];
+      if(mk&&mk.getPosition&&mk.getMap&&mk.getMap()){ if(gmap.getZoom()<17) gmap.setZoom(17); gmap.panTo(mk.getPosition()); }
+      return;
+    }
+    var num=+v.slice(2);
+    for(var i=0;i<changes.length;i++){
+      if(changes[i].mine&&changes[i].num===num){ if(gmap.getZoom()<17) gmap.setZoom(17); openPointInfo(i); break; }
+    }
+    // Que los botones del mapa no tapen la ventanita: se baja el mapa lo que haga falta.
+    // (Dos veces: la primera puede caer mientras el mapa todavía se acomoda.)
+    var baja=function(){
+      try{
+        var iw=document.querySelector('#map .gm-style-iw-c')||document.querySelector('#map .gm-style-iw'), tl=document.querySelector('.map-public-tools');
+        if(!iw||!tl) return;
+        var a=iw.getBoundingClientRect(), b=tl.getBoundingClientRect(), falta=Math.round(b.bottom+10-a.top);
+        if(falta>0&&a.left<b.right) gmap.panBy(0,-falta);
+      }catch(e){ _logErr('irEnMapaVentana',e); }
+    };
+    setTimeout(baja,700); setTimeout(baja,1700);
+  }catch(e){ _logErr('irEnMapa',e); }
+}
 
 function openSpiritual(){
   var modal=document.getElementById('spiritualModal');
