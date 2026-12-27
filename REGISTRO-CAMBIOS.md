@@ -5,6 +5,33 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — Ensayo con otros teléfonos
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Javier: «el ensayo entre varios teléfonos sería lo ideal», y que el ensayo pruebe «el mismo código original del que va a funcionar dentro de la Semana Santa», con GPS o con los botones manuales. Regreso: `761a4a2`. En `app.js` y `app.css`.
+
+- **Mismo código, otro rincón.** `_dbref` es la única puerta a la base. En ensayo con otros teléfonos (`window._ensComp`, marca `ensayoComp_v1`), lo «en vivo» (`grupoActual`, `jesus`, `virgen`, `broadcast`, `config/pausa`, `config/auto`, `config/registro`) se lee y se escribe en `ensayo/<la misma ruta>` (`_ensayoRuta`). Lo demás (rutas, cantidad de grupos, horas, administradores) se lee de verdad y sigue sin escribirse. El avance, la pausa, el reloj compartido entre administradores, el GPS desde un teléfono y las andas pasan por las mismas funciones que el día de la procesión.
+- **Ficha del ensayo** `ensayo/estado` = `{id, dia, desde, adel}`, sin nombres ni correos. Empezarlo deja el rincón limpio (`ensayoEmpezarComp`); terminarlo para todos lo borra (`ensayoTerminar`, que pregunta antes).
+- **Quién entra:** a los administradores les sale en su panel «Hay un ensayo con otros teléfonos en marcha» y «Entrar al ensayo»; cualquier otra persona entra abriendo el enlace del ensayo (`…/?ensayo=1`, botón «Compartir el enlace del ensayo»). Quien no entra no ve nada distinto ni escucha ese rincón. `_ensayoVigilar`, `_ensayoEntrar`, `ensayoSalir`, `_ensayoVale` (12 horas; Nazareno días 0 a 3, Santo Entierro día 4).
+- **Panel:** el apartado se llama «Probar la app»; selector nuevo «¿Quién lo ve?» («Solo este teléfono» / «Otros teléfonos también»); el botón «Practicar sin afectar a nadie (ensayo)» ahora dice «Empezar el ensayo». Dentro del ensayo compartido: «Salir del ensayo · solo este teléfono», «Compartir el enlace del ensayo» y «Terminar el ensayo para todos».
+- Las escuchas que el ensayo de un teléfono apaga (`if(_isolated()) return;`) ahora preguntan `_ensayoSolo()`: en el compartido sí oyen. `_ponerAnda` y `loadAutoState`, igual. El ensayo de un teléfono no cambia.
+- `.ens-aviso`: aviso corto abajo («El ensayo terminó.», «No hay ningún ensayo en marcha.»).
+
+**Verificación:** `node --check app.js`, finales de línea parejos. A 390×844, con `HORA=14:15`; nada se escribió en la base.
+- `guionEnsayoComp.js` (nuevo) con `base-falsa.js` (nuevo: el rincón `ensayo/` vive en el navegador y toda escritura a la base de verdad queda atajada y contada): 62 comprobaciones, 0 fallas. Empezar, reloj, a mano, pausa y panel; otro teléfono entra con el enlace y ve el avance, el anda y la pausa sin escribir nada; terminar para todos; enlace sin ensayo; aviso al administrador (no ofrece uno vencido ni uno de la otra procesión); Santo Entierro.
+- `cdp-prueba.js`: `st.antes`, `st.transforma` y `st.relojFijo` (opcionales; las demás pruebas corren igual).
+- Repasos: `guionEnsayo.js` 111, `guionBuscar.js` 25, `guionGpsVirgen.js` 65 y 65, `guionManualEscondido.js` 50 y 50, `guionG.js` 54, `guionF.js` 69 (puesto al día el nombre del botón), `guionCantGrupos.js` 42 y 8, `guionListaVirgen.js` 45 y 2, `guionD.js`, `guionTresMejoras.js` 23 y 24. Todo bien.
+- Capturas vistas: `caps\comp-jn-selector.png`, `caps\comp-jn-panel.png`, `caps\comp-jn-otro-telefono.png`.
+
+**Pendiente / ojo:**
+- **El permiso ya está en la base** (27-dic, con el «dale» de Javier): regla `ensayo` (`.read: true`; `.write` con la misma condición de administrador que `grupoActual`) en `database.rules.json` del proyecto `procesion-sonsonate-app`, subida con `firebase deploy --only database`. Copia de las reglas de antes en `respaldos\reglas-en-vivo-2026-12-27-antes-ensayo.json`. Regreso: quitar ese bloque y volver a subir. Comprobado: `ensayo/estado` se lee sin sesión y la raíz sigue negada.
+- No se probó con la base de verdad ni entre dos teléfonos reales.
+- Ningún ensayo prueba los avisos con la app cerrada (el servidor mira solo lo de verdad) ni un rastreador GPS que no sea un teléfono (escribiría en `jesus` de verdad).
+- El ensayo rápido (acelerar el reloj) no se hizo: va en contra de probar el mismo código de producción.
+
+---
+
 ## 2026-12-27 — Ensayo que sirve cualquier día y buscador en el mapa
 
 **Agente:** Claude (Claude Code)  **Commit:** `2702afe`  **Rama:** `claude/ensayo-cualquier-dia`

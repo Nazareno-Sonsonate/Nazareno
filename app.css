@@ -634,6 +634,8 @@ select.input option{background:#fff;color:#111}
 .adm-sub{margin:0 0 4px;color:var(--text-3);font-size:var(--fs-1);line-height:1.45;text-align:center}
 .adm-pie{margin-top:16px;padding-top:14px}
 .adm-mt{margin-top:10px}
+/* Aviso corto del ensayo (sale abajo y se va solo) */
+.ens-aviso{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:10001;padding:12px 14px;border-radius:12px;background:rgba(20,20,20,.96);color:#fff;font-size:var(--fs-2);font-weight:600;line-height:1.35;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .adm-reg{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);color:var(--text-2);font-size:var(--fs-1);line-height:1.4}
 .adm-reg b{flex-shrink:0;color:var(--text)}
 .adm-reg span:first-child{flex-shrink:0;color:var(--text-3)}

@@ -206,6 +206,31 @@ function _setEnsayo(on){
 function _isolated(){ return _ensayoOn()||!!window._ensayoReal; }
 function _canWrite(){ return !_isolated(); }
 
+// ---- Ensayo con otros teléfonos ----
+// Igual que el ensayo de un teléfono, pero el avance, la pausa, el reloj y las andas se llevan
+// en un rincón aparte de la base (ensayo/…) que comparten los teléfonos que entraron: los
+// administradores (les sale el aviso en su panel) y quien abra el enlace del ensayo. Lo de
+// verdad no se toca: fuera de ese rincón, un teléfono en ensayo sigue sin escribir nada.
+var ENSAYO_COMP_KEY='ensayoComp_v1';
+// Se decide al abrir la página: entrar o salir del ensayo siempre la recarga.
+window._ensComp=(function(){
+  try{
+    if(!localStorage.getItem(ENSAYO_COMP_KEY)) return false;
+    if(_ensayoOn()) return true;
+    localStorage.removeItem(ENSAYO_COMP_KEY); // venció: no queda la marca
+  }catch(e){}
+  return false;
+})();
+var _ENSAYO_VIVO=/^(grupoActual|jesus|virgen|broadcast|config\/pausa|config\/auto|config\/registro)(\/|$)/;
+// En ensayo compartido: la ruta del rincón del ensayo para lo «en vivo»; null para lo demás.
+function _ensayoRuta(path){
+  if(!window._ensComp) return null;
+  if(/^ensayo(\/|$)/.test(path)) return path;
+  return _ENSAYO_VIVO.test(path)?'ensayo/'+path:null;
+}
+// Aislado y solo en este teléfono (el ensayo de siempre).
+function _ensayoSolo(){ return _isolated()&&!window._ensComp; }
+
 // ---- Ensayo: la procesión del día escogido arranca al encenderlo ----
 // Al encender el ensayo se guarda qué día se estaba viendo y la hora simulada que se escogió
 // («la salida», o cuánto llevaría ya caminando). Mientras dura, ese día lleva en memoria la
@@ -257,12 +282,13 @@ setInterval(function(){
 // transaction) become no-ops while _isolated() — so a local rehearsal during
 // the real Semana Santa never leaks to production.
 function _dbref(path){
-  var realRef=db.ref(path);
+  var er=_ensayoRuta(path), realRef=db.ref(er||path);
+  var no=function(){ return !er&&_isolated(); }; // aislado: no se escribe, salvo en el rincón del ensayo
   return {
-    set:function(v){ return _isolated()?Promise.resolve():realRef.set(v); },
-    update:function(v){ return _isolated()?Promise.resolve():realRef.update(v); },
-    push:function(v){ return _isolated()?{key:null,set:function(){return Promise.resolve();}}:realRef.push(v); },
-    remove:function(){ return _isolated()?Promise.resolve():realRef.remove(); },
+    set:function(v){ return no()?Promise.resolve():realRef.set(v); },
+    update:function(v){ return no()?Promise.resolve():realRef.update(v); },
+    push:function(v){ return no()?{key:null,set:function(){return Promise.resolve();}}:realRef.push(v); },
+    remove:function(){ return no()?Promise.resolve():realRef.remove(); },
     on:function(){ return realRef.on.apply(realRef, arguments); },
     off:function(){ return realRef.off.apply(realRef, arguments); },
     once:function(){ return realRef.once.apply(realRef, arguments); },
@@ -270,13 +296,13 @@ function _dbref(path){
     onDisconnect:function(){
       var od=realRef.onDisconnect();
       return {
-        set:function(v){ return _isolated()?Promise.resolve():od.set(v); },
-        update:function(v){ return _isolated()?Promise.resolve():od.update(v); },
-        remove:function(){ return _isolated()?Promise.resolve():od.remove(); },
+        set:function(v){ return no()?Promise.resolve():od.set(v); },
+        update:function(v){ return no()?Promise.resolve():od.update(v); },
+        remove:function(){ return no()?Promise.resolve():od.remove(); },
         cancel:function(){ return od.cancel(); }
       };
     },
-    transaction:function(fn){ return _isolated()?Promise.resolve({committed:false}):realRef.transaction(fn); },
+    transaction:function(fn){ return no()?Promise.resolve({committed:false}):realRef.transaction(fn); },
     key:realRef.key,
     toString:function(){ return realRef.toString(); }
   };
@@ -1197,6 +1223,8 @@ function renderAdvancedBody(){
 }
 function toggleEnsayoMode(){
   var enc=!_ensayoOn();
+  if(window._ensComp){ ensayoSalir(); return; }
+  if(enc&&_ensQuien()==='1'){ ensayoEmpezarComp(); return; }
   try{
     if(enc){
       // Se ensaya el día que se está viendo, desde la hora simulada que se escogió.
@@ -1216,6 +1244,96 @@ function toggleEnsayoMode(){
   location.reload();
 }
 
+// ---- Ensayo con otros teléfonos: empezar, entrar, salir, terminar ----
+function _ensQuien(){ var s=document.getElementById('ensQuien'); return s?s.value:(window._ensQuienSel||'0'); }
+function _ensAviso(msg){
+  try{
+    var d=document.createElement('div'); d.className='ens-aviso'; d.setAttribute('role','status'); d.textContent=msg;
+    document.body.appendChild(d);
+    setTimeout(function(){ try{ d.remove(); }catch(e){} },6000);
+  }catch(e){ _logErr('ensAviso',e); }
+}
+// ¿Sirve esa ficha para este teléfono? Vigente (12 horas) y de esta misma procesión.
+function _ensayoVale(est){
+  return !!est&&!!est.id&&est.desde>0&&(Date.now()-est.desde)<ENSAYO_HORAS*3600000&&est.dia>=0&&est.dia<=4&&(isSEMode?(est.dia===4):(est.dia<=3));
+}
+// Lo empieza un administrador: el rincón del ensayo queda limpio, solo con su ficha (qué día y
+// desde qué hora simulada); de ahí la leen los que entran. No lleva nombres ni correos.
+function ensayoEmpezarComp(){
+  if(isShared||_isolated()) return;
+  if(isSEMode?(currentDay!==4):(currentDay>3)){ _ensAviso('Este día se ensaya desde la otra app.'); return; }
+  var sE=document.getElementById('ensHora'), adE=sE?+sE.value:(+window._ensAdel||0), ahora=Date.now();
+  var est={id:String(ahora),dia:currentDay,desde:ahora,adel:adE>0?adE:0};
+  _dbref('ensayo').set({estado:est}).then(function(){ _ensayoEntrar(est); }).catch(function(e){
+    _logErr('ensayoComp',e);
+    _ensAviso('No se pudo empezar el ensayo con otros teléfonos. Revisá tu internet, o escogé «Solo este teléfono».');
+  });
+}
+function _ensayoEntrar(est){
+  if(!_ensayoVale(est)) return;
+  try{
+    localStorage.setItem(ENSAYO_KEY,String(est.desde));
+    localStorage.setItem(ENSAYO_DIA_KEY,String(est.dia));
+    localStorage.setItem(ENSAYO_ADEL_KEY,String(est.adel>0?est.adel:0));
+    localStorage.setItem(ENSAYO_COMP_KEY,String(est.id));
+    localStorage.removeItem('grupoActual_day'+est.dia);
+    if(est.dia===currentDay){ liveGrupoData=null; saveAll(); } // sin avance viejo: el ensayo parte limpio
+  }catch(e){ _logErr('ensayoEntrar',e); }
+  location.replace(location.pathname); // sin el «?ensayo=1» del enlace
+}
+// Sale solo este teléfono; el ensayo sigue para los demás. fin=true: lo terminaron para todos.
+function ensayoSalir(fin){
+  try{
+    var dE=_ensayoDia(); if(dE>=0) localStorage.removeItem('grupoActual_day'+dE);
+    localStorage.removeItem(ENSAYO_DIA_KEY); localStorage.removeItem(ENSAYO_ADEL_KEY); localStorage.removeItem(ENSAYO_COMP_KEY);
+    if(fin) sessionStorage.setItem('ensFin','1');
+    liveGrupoData=null; saveAll();
+  }catch(e){ _logErr('ensayoSalir',e); }
+  _setEnsayo(false);
+  location.reload();
+}
+// Lo termina un administrador para todos: se borra el rincón del ensayo y cada teléfono sale solo.
+async function ensayoTerminar(){
+  if(!window._ensComp||isShared) return;
+  var ok=await _customDialog({message:'¿Terminar el ensayo para todos?\n\nLos teléfonos que entraron al ensayo salen solos y vuelven a ver la app normal.',okLabel:'Terminar',cancelLabel:'No'});
+  if(!ok) return;
+  _dbref('ensayo').remove().then(function(){ ensayoSalir(true); }).catch(function(e){
+    _logErr('ensayoTerminar',e);
+    _ensAviso('No se pudo terminar el ensayo. Revisá tu internet.');
+  });
+}
+function ensayoEnlace(){
+  var link=location.origin+location.pathname.replace(/index\.html$/,'')+'?ensayo=1';
+  var msg='🧪 Ensayo de la app de la procesión\nAbrí este enlace para entrar al ensayo:\n'+link;
+  if(navigator.share){ navigator.share({title:'Ensayo de la app',text:msg,url:link}).catch(function(){}); }
+  else { window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank'); }
+}
+// Vigila la ficha del ensayo. Quien está dentro sale cuando lo terminan; a un administrador
+// que está fuera le avisa en su panel; quien abrió el enlace del ensayo entra de una vez.
+function _ensayoVigilar(){
+  if(window._ensVig) return;
+  window._ensVig=true;
+  try{ window._ensQuiere=/[?&]ensayo\b/.test(location.search); }catch(e){ window._ensQuiere=false; }
+  try{
+    _dbref('ensayo/estado').on('value',function(snap){
+      var est=snap.val();
+      if(window._ensComp){
+        var mio=''; try{ mio=localStorage.getItem(ENSAYO_COMP_KEY)||''; }catch(e){}
+        if(!est||String(est.id)!==mio) ensayoSalir(true); // lo terminaron, o empezaron otro
+        return;
+      }
+      window._ensHay=_ensayoVale(est)?est:null;
+      if(window._ensQuiere){
+        window._ensQuiere=false;
+        if(window._ensHay&&!_isolated()){ _ensayoEntrar(window._ensHay); return; }
+        _ensAviso(window._ensHay?'Apagá primero el ensayo de este teléfono.':'No hay ningún ensayo en marcha.');
+        try{ history.replaceState(null,'',location.pathname); }catch(e){}
+      }
+      if(!isShared&&typeof updateAdminLiveControls==='function') updateAdminLiveControls();
+    },function(){ /* sin permiso para leer el rincón del ensayo: es como si no hubiera ensayo */ });
+  }catch(e){ _logErr('ensayoVigilar',e); }
+}
+
 // Amber chip pinned to the top whenever Ensayo is on, so the admin can never
 // forget their actions aren't reaching production.
 function _renderAppModeChip(){
@@ -1228,7 +1346,7 @@ function _renderAppModeChip(){
       document.body.appendChild(chip);
     }
     chip.textContent='🧪 Ensayo';
-    chip.title='Modo ensayo activo — lo que toques se queda en este dispositivo, no llega a otros usuarios';
+    chip.title=window._ensComp?'Ensayo con otros teléfonos — lo ven solo los que entraron al ensayo':'Modo ensayo activo — lo que toques se queda en este dispositivo, no llega a otros usuarios';
     chip.style.background='rgba(245,158,11,.95)';
     chip.style.color='#1a0a1f';
   } else if(chip){
@@ -1383,7 +1501,7 @@ function updateAdminLiveControls(){
     }
   }
   if(_isolated()){
-    h+='<div class="adm-warn">🧪 Modo ensayo: lo que toqués NO le llega a nadie.</div>';
+    h+='<div class="adm-warn">'+(window._ensComp?'🧪 Ensayo con otros teléfonos: lo que toqués lo ven solo los que entraron al ensayo.':'🧪 Modo ensayo: lo que toqués NO le llega a nadie.')+'</div>';
   }
   h+='<div class="sec-title adm-title">Durante la procesión</div>';
   // Cambio en que van: el número es el cambio; abajo, el grupo que carga.
@@ -1512,18 +1630,32 @@ function updateAdminLiveControls(){
     h+=hVir;
   }
   // Ensayo y registro
-  var ens=_ensayoOn();
+  var ens=_ensayoOn(), comp=!!window._ensComp, qE=(window._ensQuienSel==='1')?'1':'0';
   h+='<div class="adm-sep adm-pie">';
   if(!ens){
+    if(window._ensHay){
+      // Otro administrador tiene en marcha un ensayo con otros teléfonos.
+      h+='<div class="adm-warn">🧪 Hay un ensayo con otros teléfonos en marcha.</div>';
+      h+='<button onclick="_ensayoEntrar(window._ensHay)" class="btn-tonal">Entrar al ensayo</button>';
+    }
     // Hora simulada con que arranca el ensayo: la salida, o cada media hora del recorrido.
     var stE=getStartTime(), mnE=(+$('cMn').value)||6, durE=Math.max(0,_minDeCambio(positions.length||changes.length||1,mnE)), selE=+window._ensAdel||0, oE='';
     for(var aE=0;aE<=durE;aE+=30){ oE+='<option value="'+aE+'"'+(aE===selE?' selected':'')+'>'+(aE===0?'La salida ('+fmt(stE.h*60+stE.m)+')':fmt(stE.h*60+stE.m+aE))+'</option>'; }
-    h+='<div class="adm-cap">Ensayo</div>';
+    h+='<div class="adm-cap">Probar la app</div>';
     h+='<div class="adm-sub">Hora simulada con que arranca</div>';
     h+='<select id="ensHora" class="input" aria-label="Hora simulada del ensayo" onchange="window._ensAdel=+this.value">'+oE+'</select>';
+    h+='<div class="adm-sub adm-mt">¿Quién lo ve?</div>';
+    h+='<select id="ensQuien" class="input" aria-label="Quién ve el ensayo" onchange="window._ensQuienSel=this.value;updateAdminLiveControls()"><option value="0"'+(qE==='0'?' selected':'')+'>Solo este teléfono</option><option value="1"'+(qE==='1'?' selected':'')+'>Otros teléfonos también</option></select>';
   }
-  h+='<button onclick="toggleEnsayoMode()" class="'+(ens?'btn-tonal warn':'btn-ghost adm-mt')+'">'+(ens?'Ensayo encendido · tocá para apagarlo':'Practicar sin afectar a nadie (ensayo)')+'</button>';
-  h+='<div class="hint">'+(ens?'En ensayo, lo que toqués se queda en este teléfono. Se apaga solo a las 12 horas.':'Para probar la app: la procesión de este día arranca en ese momento, como si fuera la hora que escojás, solo en este teléfono. Se apaga solo a las 12 horas.')+'</div>';
+  h+='<button onclick="toggleEnsayoMode()" class="'+(ens?'btn-tonal warn':'btn-ghost adm-mt')+'">'+(comp?'Salir del ensayo · solo este teléfono':(ens?'Ensayo encendido · tocá para apagarlo':'Empezar el ensayo'))+'</button>';
+  if(comp){
+    h+='<button onclick="ensayoEnlace()" class="btn-ghost adm-mt">Compartir el enlace del ensayo</button>';
+    h+='<button onclick="ensayoTerminar()" class="btn-ghost adm-mt">Terminar el ensayo para todos</button>';
+  }
+  h+='<div class="hint">'+(comp?'Ensayo con otros teléfonos: lo que toqués lo ven los administradores que entraron y quien abrió el enlace. A la procesión de verdad no le llega nada. Se apaga solo a las 12 horas.'
+    :(ens?'En ensayo, lo que toqués se queda en este teléfono. Se apaga solo a las 12 horas.'
+    :(qE==='1'?'Para probar la app entre varios: la procesión de este día arranca en ese momento, como si fuera la hora que escojás, para los administradores que entren y para quien abra el enlace. Los demás no ven nada. Se apaga solo a las 12 horas.'
+    :'Para probar la app: la procesión de este día arranca en ese momento, como si fuera la hora que escojás, solo en este teléfono. Se apaga solo a las 12 horas.')))+'</div>';
   h+='<button onclick="verRegistroAdmin()" class="btn-ghost adm-mt">Ver los últimos cambios</button>';
   h+='<div id="admRegistro"></div>';
   h+='</div>';
@@ -1653,7 +1785,7 @@ var _MAP_LOAD_WAIT_MS=15000;
 // teléfono, salvo que esté llegando una de verdad (para no pelear con ella).
 var _andaBaseT={jesus:0,virgen:0};
 function _ponerAnda(tipo,o){
-  if(!_isolated()){ _dbref(tipo).set(o); return; }
+  if(!_ensayoSolo()){ _dbref(tipo).set(o); return; }
   if(Date.now()-_andaBaseT[tipo]<20000) return;
   try{ if(_andaCb[tipo]) _andaCb[tipo]({val:function(){return o;},_local:true}); }catch(e){ _logErr('andaLocal',e); }
 }
@@ -1869,6 +2001,9 @@ function initMap(_stubBoot) {
     currentDay=window._ensayoReal.dia;
     var _obE=document.getElementById('offSeasonBanner'); if(_obE) _obE.remove();
   }
+  // Ensayo con otros teléfonos: quien está dentro, o quien abrió el enlace del ensayo, vigila su ficha.
+  try{ if(sessionStorage.getItem('ensFin')){ sessionStorage.removeItem('ensFin'); _ensAviso('El ensayo terminó.'); } }catch(e){}
+  if(window._ensComp||/[?&]ensayo\b/.test(location.search)) _ensayoVigilar();
   // Apply admin/public UI based on current auth state
   applyAuthMode();
   // Restore day tabs and dropdown
@@ -1930,7 +2065,7 @@ function initMap(_stubBoot) {
   // Cantidad de grupos de este año: la misma para todos los días de cada procesión.
   if(!window._gruposRef){
     window._gruposRef=_dbref('config/grupos');
-    window._gruposRef.on('value',function(snap){ if(_isolated()) return; _takeGrupos(snap.val()); });
+    window._gruposRef.on('value',function(snap){ if(_ensayoSolo()) return; _takeGrupos(snap.val()); });
   }
   _pintaCantGrupos();
   // Ensure grupo actual displays after everything loads
@@ -4617,6 +4752,7 @@ function applyAuthMode(){
     if(loginBtn) loginBtn.style.display='none';
     if(logoutBtn) logoutBtn.style.display='';
     if(isSuperAdmin) renderAdminList();
+    _ensayoVigilar(); // por si otro administrador tiene un ensayo con otros teléfonos en marcha
     // Quien inicia sesión después de que la app arrancó también ve sus herramientas.
     if(window._mapReady&&typeof showAdminTools==='function') showAdminTools();
   } else {
@@ -6391,7 +6527,7 @@ function startDayListeners(){
   gaRef.on('value',function(snap){
     // Isolated rehearsal: don't let production data overwrite the local
     // state the editor is playing with.
-    if(_isolated()) return;
+    if(_ensayoSolo()) return;
     var d=snap.val();
     if(!d) return;
     // Reject snapshots older than what we already have (race-condition guard)
@@ -6500,7 +6636,7 @@ function startDayListeners(){
   activeDayRefs.push(pauRef);
   pauRef.on('value',function(snap){
     window._pausaSabida=true;
-    if(_isolated()) return;
+    if(_ensayoSolo()) return;
     var dp=snap.val();
     var p=_pausaVigente(dp&&dp.desde);
     if(p===window._pausaDesde) return;
@@ -6533,7 +6669,7 @@ function startDayListeners(){
   var posRef=_dbref('positions/day'+currentDay);
   activeDayRefs.push(posRef);
   posRef.on('value',function(snap){
-    if(_isolated()) return;
+    if(_ensayoSolo()) return;
     var d=snap.val();
     if(!d||!d.length) return;
     var newPos=d.filter(function(p){return p&&p.lat&&p.lng;}).map(_serPt);
@@ -6550,7 +6686,7 @@ function startDayListeners(){
   var posRefW=_dbref('positions_w/day'+currentDay);
   activeDayRefs.push(posRefW);
   posRefW.on('value',function(snap){
-    if(_isolated()) return;
+    if(_ensayoSolo()) return;
     var d=snap.val();
     if(!d||!d.length){
       positionsW=[];
@@ -6942,7 +7078,7 @@ function loadAutoState(){
   _dbref('config/auto/day'+currentDay).on('value',function(snap){
     var d=snap.val();
     if(!d) return;
-    if(_ensayoAqui()) return; // en ensayo el reloj es solo de este teléfono
+    if(_ensayoAqui()&&!window._ensComp) return; // en el ensayo de un teléfono el reloj es solo de ese teléfono
     if(d.offset!==undefined) window._autoTimeOffset=_offsetVigente(d.offset,d.t);
     
     if(d.running){
