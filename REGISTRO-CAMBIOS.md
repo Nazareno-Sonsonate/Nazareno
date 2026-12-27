@@ -5,6 +5,37 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-26 — GPS primero: la Virgen avanza con su GPS y la posición del reloj va marcada como simulada
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/gps-virgen-contingencia`
+
+**Qué cambié:** Javier: lo primordial este año es el GPS; «la Virgen iría por GPS y lo manual de la Virgen iría aparte». Todo en `app.js`.
+
+- **La posición que calcula el reloj va marcada (`sim:1`).** Las seis escrituras de `forceAndaPosition` y `autoTimeStep` a `jesus` y `virgen`. `listenAnda` solo toma como GPS lo que no viene marcado. Corrige un defecto del panel publicado en `c574bc5`: decía «Llega la señal del GPS del anda» cuando lo que llegaba era la posición del reloj (de otro teléfono o del mismo), y guardaba lo manual sin haber GPS.
+- **La Virgen avanza con su propio GPS.** `findNearestCambioV`, `_virgenPorGps`, `_gpsVViva`, `_cambioVirgenAhora` (nuevas) y un bloque para `tipo==='virgen'` en `listenAnda`. Igual que Jesús: punto de cambio más cercano de su ruta (la propia del Viernes si la hay), a 50 m o menos, solo hacia adelante, con 3 lecturas seguidas. La app sigue guardando «cuántos cambios va atrás de Jesús»: lo que mueve el GPS es ese número, y se escribe solo ese dato (`grupoActual/dayN/desfase`) para no pisar el cambio de Jesús. Mientras su GPS llega, el avance de Jesús por GPS no la arrastra. `changeDesfase` ahora delega en `_ponerDesfase(d,porGps)`; a mano hace lo mismo que antes. Lo que mueve el GPS no se anota en el registro de administradores.
+- **Panel «Durante la procesión» con el ajuste en Sí:** el cambio y el grupo, sin tocar; si llega la señal del anda; «La Virgen: va N cambios atrás de Jesús» y si llega su señal. Abajo, dos apartados cerrados: «Ajustes a mano de la Virgen» (`toggleAjustesVirgen`, `#admVirgen`, nuevos: distancia, cuadra larga / corta, minutos) y «Control manual · solo si falla el GPS» (`toggleManual`, `#admManual`, igual que estaba publicado: − y +, escribir el cambio, reloj). Antes los ajustes de la Virgen estaban a la vista.
+- **Santo Entierro.** Allí el cambio lo mueve el GPS oficial de la hermandad (bloque AHSEC), por otro camino. Ahora ese GPS cuenta como señal en el panel si este teléfono lo vio moverse en los últimos 2 minutos (`window._ahsecJMov`); antes el panel decía «sin señal» aunque ese GPS estuviera moviendo el cambio.
+- **Sin plan de contingencia.** Se armó en la copia de prueba como un modo y se quitó antes de publicar (Javier: «Dale pero no le pongas contingencia»). Para que un teléfono deje de seguir el GPS basta poner «Seguir el GPS del anda» en No: vuelve todo lo manual a la vista.
+- Con «Seguir el GPS del anda» en No, el panel queda idéntico al publicado.
+
+**Verificación:** `node --check app.js`, finales de línea parejos. A 390×844, las dos apps, con dobles (nada se escribió en la base); las señales de GPS se le dieron a mano a la app:
+- `guionGpsVirgen.js` (nuevo): 65 comprobaciones en Jesús Nazareno y 65 en Santo Entierro. La posición del reloj no cuenta como señal ni avanza el cambio, y lo que escribe el reloj va marcado; el GPS de verdad avanza a la 3.ª lectura; la Virgen pasa del cambio 8 al 9 con su GPS (queda 4 atrás), se manda solo ese dato, no retrocede, no avanza si está a más de 50 m de la ruta y no pasa delante de Jesús; Jesús avanza y ella se queda en su cambio; sin GPS de ella, avanza junto con Jesús como siempre; el panel con el ajuste en Sí no muestra nada manual a la vista ni la palabra «contingencia»; los dos apartados se abren, funcionan y se cierran cada uno por su lado; sin señal avisa hace cuánto y ofrece «Abrir el control manual»; letra grande sin salirse; el panel se entera solo de la señal de la Virgen; con el ajuste en No no sigue ningún GPS.
+- Panel con el ajuste en No, por salir y en plena procesión, las dos apps: misma huella que la app publicada (`eab3efe`).
+- Captura vista: `caps\gv-jn-modo-gps.png`.
+- Repasos: `guionManualEscondido.js` 50 y 50 (con su comprobación de la Virgen puesta al día), `guionG.js` 54, `guionF.js` 69, `guionCantGrupos.js` 42 y 8, `guionListaVirgen.js` 45 y 2, `guionD.js`, `guionTresMejoras.js` 23 y 24.
+
+**Pendiente / ojo:**
+- Sin probar con un GPS de verdad, ni en teléfono real, ni con cuenta real de administrador.
+- Límites de la Virgen por GPS: no pasa delante de Jesús ni de su último cambio, así que en el Viernes (ruta propia de 50) sus cambios 45 a 50 siguen sin cuenta en vivo. «Cuadra larga / corta» sigue siendo a mano: el GPS no sabe qué grupo carga.
+- Solo el avance de Jesús por GPS deja quieta a la Virgen. Si Jesús se mueve a mano o por reloj, la arrastra como siempre y su GPS solo la adelanta; si queda de más, se corrige en «Ajustes a mano de la Virgen».
+- El avance por GPS (de Jesús y de la Virgen) lo calcula un teléfono de administrador con la app abierta y el ajuste en Sí; el servidor sigue yendo por reloj.
+- Dato nuevo en la base: el campo `sim:1` en `jesus` y `virgen` cuando escribe el reloj. Un teléfono con la versión vieja en caché sigue escribiendo sin marca hasta que se actualice.
+- `guionManualEscondido.js` (del cambio anterior) queda viejo en lo de la Virgen a la vista; lo cubre `guionGpsVirgen.js`.
+- Hallazgo anterior a este cambio, sin tocar: en Santo Entierro, con «Seguir el GPS» en Sí y el mapa abierto, la app toma la última posición del GPS oficial aunque sea vieja; si cae a 80 m o menos de la ruta marca ese cambio y lo escribe en `grupoActual/day4`. En la prueba marcó el 146 de 147 (fue a un doble).
+- No se tocó el renglón «…el teléfono que lleva el anda» del ajuste.
+
+---
+
 ## 2026-12-26 — Administrador: con «Seguir el GPS del anda» en Sí, lo manual queda guardado al final
 
 **Agente:** Claude (Claude Code)  **Commit:** `c574bc5`  **Rama:** `claude/manual-escondido`

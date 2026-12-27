@@ -965,7 +965,7 @@ function forceAndaPosition(){
   var ptA=positions[idxA],ptB=positions[idxB];
   var jLat=ptA.lat+(ptB.lat-ptA.lat)*frac;
   var jLng=ptA.lng+(ptB.lng-ptA.lng)*frac;
-  _dbref('jesus').set({lat:jLat,lng:jLng,t:Date.now()});
+  _dbref('jesus').set({lat:jLat,lng:jLng,t:Date.now(),sim:1});
   // Interpolate Virgen
   var vRoute=(positionsW.length>=2)?positionsW:positions;
   var vExact=Math.max(0,exactPos-virgenDesfase);
@@ -975,7 +975,7 @@ function forceAndaPosition(){
   var vB=Math.min(vC+1,vRoute.length-1);
   var vLat=vRoute[vA].lat+(vRoute[vB].lat-vRoute[vA].lat)*vF;
   var vLng=vRoute[vA].lng+(vRoute[vB].lng-vRoute[vA].lng)*vF;
-  _dbref('virgen').set({lat:vLat,lng:vLng,t:Date.now()});
+  _dbref('virgen').set({lat:vLat,lng:vLng,t:Date.now(),sim:1});
 }
 function setStartTimeUI(h,m){
   if($('cHour')) $('cHour').value=h;
@@ -1247,14 +1247,28 @@ function closeCfg(){
   $('cfgP').style.display='none';
   $('cfgOverlay').style.display='none';
 }
-// ---- Lo manual, guardado cuando manda el GPS ----
-// Con «Seguir el GPS del anda» en Sí, lo que se mueve a mano (− y +, escribir el cambio y
-// el reloj) va en un apartado cerrado al final del panel: es el último recurso por si
-// falla la señal. Con el ajuste en No queda todo a la vista, como siempre.
+// ---- GPS primero; lo manual, guardado ----
+// Con «Seguir el GPS del anda» en Sí, el panel solo muestra en qué cambio van y si llega la
+// señal, de Jesús y de la Virgen. Los ajustes de mano de la Virgen van en un apartado cerrado
+// y lo que mueve el cambio a mano (− y +, escribir el cambio y el reloj) en otro, al final:
+// es el último recurso por si falla la señal. Con el ajuste en No queda todo a la vista.
+// Estado de la señal de la Virgen, para el panel.
+function _gpsSenalVTxt(){
+  if(_gpsVViva()) return '📡 Llega la señal del GPS de la Virgen. Avanza sola.';
+  if(window._lastRealGPSV>0){
+    var min=Math.max(2,Math.floor((Date.now()-window._lastRealGPSV)/60000));
+    return '⚠️ Sin señal del GPS de la Virgen hace '+min+' min. Mientras vuelve, avanza junto con Jesús.';
+  }
+  return 'Sin GPS de la Virgen: avanza junto con Jesús.';
+}
+function _gpsFirma(){ return _gpsSenal()+'|'+(_gpsVViva()?1:0); }
 // _gpsSenal(): 'no' = no se sigue el GPS · 'viva' = llega · 'sin' = se sigue pero no llega.
 function _gpsSenal(){
   if(!autoAdvanceGPS) return 'no';
-  return (window._lastRealGPS>0&&Date.now()-window._lastRealGPS<GPS_TIMEOUT)?'viva':'sin';
+  if(window._lastRealGPS>0&&Date.now()-window._lastRealGPS<GPS_TIMEOUT) return 'viva';
+  // Santo Entierro: el GPS oficial de la hermandad también es señal.
+  var m=window._ahsecJMov;
+  return (m>0&&Date.now()-m<GPS_TIMEOUT)?'viva':'sin';
 }
 function _gpsSenalTxt(){
   if(window._lastRealGPS>0){
@@ -1262,6 +1276,11 @@ function _gpsSenalTxt(){
     return '⚠️ Sin señal del GPS del anda hace '+min+' min. Mientras vuelve, la app sigue por la hora.';
   }
   return _procesionEnCurso()?'⚠️ No llega la señal del GPS del anda. La app sigue por la hora.':'📡 Esperando la señal del GPS del anda.';
+}
+// Abre o cierra los ajustes a mano de la Virgen (en modo GPS).
+function toggleAjustesVirgen(){
+  window._virgenAbierto=!window._virgenAbierto;
+  updateAdminLiveControls();
 }
 function toggleManual(abrir){
   window._manualAbierto=(typeof abrir==='boolean')?abrir:!window._manualAbierto;
@@ -1274,10 +1293,10 @@ var _gpsSenalVista='';
 setInterval(function(){
   try{
     if(isShared||!autoAdvanceGPS||!$('adminLiveControls')) return;
-    var s=_gpsSenal();
-    if(s!==_gpsSenalVista){ updateAdminLiveControls(); return; }
-    var e=$('admGpsEstado');
-    if(s==='sin'&&e){ var t=_gpsSenalTxt(); e.textContent=t; e.className=(t.indexOf('⚠')===0)?'adm-warn':'adm-note'; }
+    if(_gpsFirma()!==_gpsSenalVista){ updateAdminLiveControls(); return; }
+    var e=$('admGpsEstado'), ev=$('admGpsEstadoV');
+    if(_gpsSenal()==='sin'&&e){ var t=_gpsSenalTxt(); e.textContent=t; e.className=(t.indexOf('⚠')===0)?'adm-warn':'adm-note'; }
+    if(ev&&!_gpsVViva()){ var tv=_gpsSenalVTxt(); ev.textContent=tv; ev.className=(tv.indexOf('⚠')===0)?'adm-warn':'adm-note'; }
   }catch(e2){ _logErr('swallow',e2); }
 },10000);
 function updateAdminLiveControls(){
@@ -1310,7 +1329,7 @@ function updateAdminLiveControls(){
   else { camTxt=cam+' de '+tot; quien='Carga el grupo '+(((sacaDef-1+cam-1)%getHomCount())+1); }
   // hMan: lo manual. Con el GPS mandando se guarda para el apartado del final.
   var senal=_gpsSenal(), aparte=(senal!=='no'), hMan='';
-  _gpsSenalVista=senal;
+  _gpsSenalVista=_gpsFirma();
   hMan+='<div class="adm-cap">'+(aparte?'Mover el cambio a mano':'Cambio en que van')+'</div>';
   hMan+='<div class="adm-row">';
   hMan+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn" aria-label="Cambio anterior">−</button>';
@@ -1377,7 +1396,8 @@ function updateAdminLiveControls(){
   if(window._realRhythm){
     h+='<div class="adm-note">Ritmo real por GPS: <b>'+window._realRhythm+' min por cambio</b> (puesto: '+mnTxt+')</div>';
   }
-  // La Virgen
+  // La Virgen (con el GPS mandando, lo de mano va aparte: se arma suelto y se reparte abajo)
+  var hAntesV=h; h='';
   var vd=+virgenDesfase||0;
   h+='<div class="adm-cap">La Virgen va atrás de Jesús</div>';
   h+='<div class="adm-row">';
@@ -1405,9 +1425,18 @@ function updateAdminLiveControls(){
     h+='<button onclick="changeVirgenMn(1);updateAdminLiveControls()" class="adm-btn plus">+</button>';
     h+='</div>';
   }
-  // Lo manual, guardado: solo cuando manda el GPS
+  var hVir=h; h=hAntesV;
   if(aparte){
-    var abierto=!!window._manualAbierto;
+    // Modo GPS: de la Virgen solo se mira; sus ajustes de mano van aparte, cerrados.
+    var stV=_gpsSenalVTxt(), abiertoV=!!window._virgenAbierto, abierto=!!window._manualAbierto;
+    h+='<div class="adm-cap">La Virgen</div>';
+    h+='<div class="adm-sub"><b>Va '+vd+(vd===1?' cambio':' cambios')+' atrás de Jesús</b></div>';
+    h+='<div class="'+(stV.indexOf('⚠')===0?'adm-warn':'adm-note')+'" id="admGpsEstadoV">'+stV+'</div>';
+    h+='<div class="adm-sep" id="admVirgen">';
+    h+='<button onclick="toggleAjustesVirgen()" class="btn-ghost" aria-expanded="'+(abiertoV?'true':'false')+'">'+(abiertoV?'Ocultar los ajustes a mano de la Virgen':'Ajustes a mano de la Virgen')+'</button>';
+    if(abiertoV) h+=hVir;
+    h+='</div>';
+    // Lo manual de Jesús, guardado: último recurso por si falla el GPS.
     h+='<div class="adm-sep" id="admManual">';
     h+='<button onclick="toggleManual()" class="btn-ghost" aria-expanded="'+(abierto?'true':'false')+'">'+(abierto?'Ocultar el control manual':'Control manual · solo si falla el GPS')+'</button>';
     if(abierto){
@@ -1415,6 +1444,8 @@ function updateAdminLiveControls(){
       h+=hMan;
     }
     h+='</div>';
+  } else {
+    h+=hVir;
   }
   // Ensayo y registro
   var ens=_ensayoOn();
@@ -5114,7 +5145,7 @@ function buscarAnda(tipo){
 var autoAdvanceGPS=(function(){ try{ return localStorage.getItem('autoAdvanceGPS')==='1'; }catch(e){ return false; } })();
 function toggleAutoGPS(){
   autoAdvanceGPS=!autoAdvanceGPS;
-  window._manualAbierto=false; // al cambiar el ajuste, lo manual arranca guardado
+  window._manualAbierto=false; window._virgenAbierto=false; // al cambiar el ajuste, lo manual arranca guardado
   try{ localStorage.setItem('autoAdvanceGPS', autoAdvanceGPS?'1':'0'); }catch(e){}
   updateAdminLiveControls();
   if(typeof renderLive==='function') renderLive();
@@ -5158,6 +5189,44 @@ function projectOnRail(lat,lng){
   return {dist:bestCambio,cambio:bestCambio,distFromRoute:bestDist};
 }
 
+// ---- La Virgen por GPS ----
+// Su cambio sale de su propio GPS, igual que el de Jesús: el punto de cambio más cercano de
+// su ruta (a 50 m o menos), solo hacia adelante y con 3 lecturas seguidas. La app guarda
+// «cuántos cambios va atrás de Jesús», así que lo que se mueve es ese número.
+window._lastRealGPSV=0;
+var gpsReadingsV=[], aheadCountV=0;
+function _gpsVViva(){ return autoAdvanceGPS&&window._lastRealGPSV>0&&Date.now()-window._lastRealGPSV<GPS_TIMEOUT; }
+function _cambioVirgenAhora(){ return Math.max(0,(+currentGrupoActual||0)-(+virgenDesfase||0)); }
+function findNearestCambioV(lat,lng){
+  var ruta=(positionsW.length>=2)?positionsW:positions;
+  if(ruta.length<2) return -1;
+  gpsReadingsV.push({lat:lat,lng:lng});
+  if(gpsReadingsV.length>20) gpsReadingsV.shift();
+  var rec=gpsReadingsV.slice(-3), aLat=0, aLng=0;
+  for(var r=0;r<rec.length;r++){ aLat+=rec[r].lat; aLng+=rec[r].lng; }
+  aLat/=rec.length; aLng/=rec.length;
+  var cosV=Math.cos(aLat*Math.PI/180), vAct=_cambioVirgenAhora();
+  var k0=Math.max(0,vAct-2), k1=Math.min(ruta.length,vAct+5), bestD=Infinity, bestP=-1;
+  for(var k=k0;k<k1;k++){
+    var dk=Math.sqrt(Math.pow((aLat-ruta[k].lat)*111320,2)+Math.pow((aLng-ruta[k].lng)*111320*cosV,2));
+    if(dk<bestD){ bestD=dk; bestP=k; }
+  }
+  if(bestD>50) return -1;
+  if(bestP+1<=vAct){ aheadCountV=0; return -1; }
+  aheadCountV++;
+  if(aheadCountV<3) return -1; // 3 lecturas seguidas, como Jesús
+  aheadCountV=0; gpsReadingsV=[];
+  return bestP+1;
+}
+// La Virgen llegó al cambio nv: se guarda como cambios atrás de Jesús. No pasa delante de él.
+function _virgenPorGps(nv){
+  var j=+currentGrupoActual||0;
+  if(j<=0) return false;
+  var d=Math.max(0,Math.min(30,j-Math.min(nv,j)));
+  if(d===(+virgenDesfase||0)) return false;
+  _ponerDesfase(d,true);
+  return true;
+}
 function findNearestCambio(lat,lng){
   if(positions.length<2) return -1;
   gpsReadings.push({lat:lat,lng:lng,t:Date.now()});
@@ -5283,7 +5352,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
       rawGpsDots[tipo].setMap(null);
     }
     // GPS Auto-advance: if this is the main anda (jesus) and auto is on
-    if(tipo==='jesus'&&autoAdvanceGPS&&!isShared&&!window._andaReplay){
+    if(tipo==='jesus'&&autoAdvanceGPS&&!isShared&&!window._andaReplay&&!d.sim){
       window._lastRealGPS=Date.now();
       var nearCambio=findNearestCambio(ll.lat,ll.lng);
       if(nearCambio>0&&nearCambio>currentGrupoActual){
@@ -5299,7 +5368,10 @@ function listenAnda(tipo,imgUrl,color,zIdx){
           }
           if(window._grupoTimestamps.length>10) window._grupoTimestamps=window._grupoTimestamps.slice(-5);
         }
+        var antesJ=currentGrupoActual;
         currentGrupoActual=nearCambio;
+        // Con el GPS de la Virgen llegando, el avance de Jesús no la arrastra: ella avanza con el suyo.
+        if(_gpsVViva()) virgenDesfase=Math.max(0,Math.min(30,(+virgenDesfase||0)+(nearCambio-antesJ)));
         var sacaH=daySaca[currentDay]||16;
         var tot=positions.length;
         var grp=((sacaH-1+nearCambio-1)%getHomCount())+1;
@@ -5321,6 +5393,12 @@ function listenAnda(tipo,imgUrl,color,zIdx){
           if(typeof syncAutoState==='function') syncAutoState();
         }
       }
+    }
+    // La Virgen por GPS: su cambio lo da su propio GPS (se guarda como «cambios atrás de Jesús»).
+    if(tipo==='virgen'&&autoAdvanceGPS&&!isShared&&!window._andaReplay&&!d.sim){
+      window._lastRealGPSV=Date.now();
+      var nearV=findNearestCambioV(raw.lat,raw.lng);
+      if(nearV>0) _virgenPorGps(nearV);
     }
   };
   _andaCb[tipo]=cb;
@@ -5489,6 +5567,11 @@ if(_isSE){
         if(lng != null){
           var ll = {lat:+lat, lng:+lng};
           var jLive = _ahsecLive('j', +lat, +lng);
+          // Para el panel: cuenta como señal solo si se movió entre dos lecturas (recién abierta la app,
+          // «en vivo» sale 5 minutos aunque el aparato lleve meses quieto).
+          var _pj=window._ahsecJ;
+          if(_pj&&(_pj.lat!==+lat||_pj.lng!==+lng)) window._ahsecJMov=Date.now();
+          window._ahsecJ={lat:+lat,lng:+lng};
           statusParts.push('Jesús '+(jLive?'🟢 en vivo':'⚪ inactivo'));
           if(gmap&&!window._mapsGap){
             if(!urnaMarkers.jesus){
@@ -5859,7 +5942,12 @@ async function setGrupoManual(){
   if(typeof updateAdminLiveControls==='function') updateAdminLiveControls();
 }
 function changeDesfase(delta){
-  virgenDesfase=Math.max(0,Math.min(30,(+virgenDesfase||0)+delta));
+  _ponerDesfase(Math.max(0,Math.min(30,(+virgenDesfase||0)+delta)));
+}
+// Pone cuántos cambios va la Virgen atrás de Jesús. porGps: lo puso su GPS; ahí se escribe solo
+// ese dato, para no pisar el cambio de Jesús que otro teléfono pudo mover en el mismo instante.
+function _ponerDesfase(d,porGps){
+  virgenDesfase=d;
   if(!liveGrupoData){
     // Antes de la salida todavía no hay avance: se guarda igual, en «por salir».
     liveGrupoData={cambio:0,grp:0,nombre:'',tot:positions.length||changes.length||0,desfase:virgenDesfase,movidos:virgenMovidos,sacaMuj:daySacaMuj[currentDay],t:Date.now()};
@@ -5869,10 +5957,13 @@ function changeDesfase(delta){
   if(el) el.textContent=virgenDesfase;
   try{localStorage.setItem('grupoActual_day'+currentDay,JSON.stringify(liveGrupoData));}catch(e){_logErr("swallow",e);}
   saveAll();
-  _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
+  if(porGps) _dbref('grupoActual/day'+currentDay+'/desfase').set(virgenDesfase);
+  else _dbref('grupoActual/day'+currentDay).set(liveGrupoData);
   updateGrupoUI();
   if(typeof renderLive==='function') renderLive();
-  _logAdmin('La Virgen va '+virgenDesfase+(virgenDesfase===1?' cambio':' cambios')+' atrás');
+  // Lo que mueve el GPS no se anota en el registro (igual que el avance de Jesús por GPS).
+  if(!porGps) _logAdmin('La Virgen va '+virgenDesfase+(virgenDesfase===1?' cambio':' cambios')+' atrás');
+  if(porGps){ try{ updateAdminLiveControls(); }catch(e){ _logErr('swallow',e); } }
 }
 function changeMovidos(delta){
   virgenMovidos=Math.max(-10,Math.min(10,(+virgenMovidos||0)+delta));
@@ -6815,9 +6906,9 @@ function autoTimeStep(){
 
   if(elapsed<0){
     if(!gpsActive){
-      _dbref('jesus').set({lat:positions[0].lat,lng:positions[0].lng,t:Date.now()});
+      _dbref('jesus').set({lat:positions[0].lat,lng:positions[0].lng,t:Date.now(),sim:1});
       var vRoute0=(positionsW.length>=2)?positionsW:positions;
-      _dbref('virgen').set({lat:vRoute0[0].lat,lng:vRoute0[0].lng,t:Date.now()});
+      _dbref('virgen').set({lat:vRoute0[0].lat,lng:vRoute0[0].lng,t:Date.now(),sim:1});
     }
     updateBanners();
     return;
@@ -6882,7 +6973,7 @@ function autoTimeStep(){
     var ptA=positions[idxA],ptB=positions[idxB];
     var jLat=ptA.lat+(ptB.lat-ptA.lat)*fraction;
     var jLng=ptA.lng+(ptB.lng-ptA.lng)*fraction;
-    _dbref('jesus').set({lat:jLat,lng:jLng,t:Date.now()});
+    _dbref('jesus').set({lat:jLat,lng:jLng,t:Date.now(),sim:1});
   }
   // Always animate Virgen (she doesn't have her own GPS usually)
   var virgenHasGPS=(urnaActive&&urnaActive.virgen);
@@ -6906,7 +6997,7 @@ function autoTimeStep(){
     var vPtA=vRoute[vIdxA],vPtB=vRoute[vIdxB];
     var vLat=vPtA.lat+(vPtB.lat-vPtA.lat)*vFrac;
     var vLng=vPtA.lng+(vPtB.lng-vPtA.lng)*vFrac;
-    _dbref('virgen').set({lat:vLat,lng:vLng,t:Date.now()});
+    _dbref('virgen').set({lat:vLat,lng:vLng,t:Date.now(),sim:1});
   }
 
   updateBanners();
