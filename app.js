@@ -3172,7 +3172,8 @@ function openPointInfo(ci){
   var hora=editMode?'<button class="iw-btn warn" onclick="editHora('+ci+')">🕐 Hora oficial</button>':'';
   var del=editMode?'<button class="iw-btn danger" onclick="deleteChange('+ci+')">🗑️ Eliminar</button>':'';
   var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle (Street View)</button>';
-  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+ren+hora+del+sv+'</div>');
+  var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar (Waze)</button>';
+  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+ren+hora+del+ir+sv+'</div>');
   if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
   infoWin.setPosition({lat:p.lat,lng:p.lng});
   infoWin.open(gmap);
@@ -5481,6 +5482,7 @@ var _smoothTimers={};
 function smoothMove(tipo,target){
   var marker=urnaMarkers[tipo];
   if(!marker) return;
+  _sigueAndaMueve(tipo,target);
   if(_smoothTimers[tipo]) cancelAnimationFrame(_smoothTimers[tipo]);
   var start=marker.getPosition();
   if(!start) return;
@@ -5803,7 +5805,7 @@ if(_isSE){
               urnaMarkers.jesus=new google.maps.Marker({position:ll,map:gmap,zIndex:10000,icon:{url:_asset('se-entierro-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}});
               urnaMarkers.jesus._ring=new google.maps.Circle({center:ll,map:gmap,radius:15,fillColor:'#e8e8e8',fillOpacity:0.25,strokeColor:'#e8e8e8',strokeWeight:5,strokeOpacity:0.9,zIndex:9999});
             } else {
-              urnaMarkers.jesus.setPosition(ll);
+              urnaMarkers.jesus.setPosition(ll); _sigueAndaMueve('jesus',ll);
               if(urnaMarkers.jesus._ring) urnaMarkers.jesus._ring.setCenter(ll);
             }
             // GPS tracking for banner (only when GPS Auto is ON)
@@ -5884,7 +5886,7 @@ if(_isSE){
               urnaMarkers.virgen=new google.maps.Marker({position:llV,map:gmap,zIndex:9998,icon:{url:_asset('se-virgen-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}});
               urnaMarkers.virgen._ring=new google.maps.Circle({center:llV,map:gmap,radius:15,fillColor:'#3b82f6',fillOpacity:0.25,strokeColor:'#3b82f6',strokeWeight:5,strokeOpacity:0.9,zIndex:9997});
             } else {
-              urnaMarkers.virgen.setPosition(llV);
+              urnaMarkers.virgen.setPosition(llV); _sigueAndaMueve('virgen',llV);
               if(urnaMarkers.virgen._ring) urnaMarkers.virgen._ring.setCenter(llV);
             }
           }
@@ -7438,10 +7440,35 @@ function closeMainMenu(){ var ov=document.getElementById('mainMenuOverlay'); if(
 // ===== Buscador del mapa: las andas y «mis cargadas» =====
 // Un solo botón sobre el mapa. Al tocarlo sale la lista del teléfono: dónde va cada anda (si ya
 // va en camino) y cada cargada de mi grupo con su hora y su lugar. Al escoger, el mapa se va ahí.
+// Seguir al anda: al escoger un anda en «Buscar en el mapa», el mapa camina con ella hasta que
+// se mueve el mapa con el dedo, se escoge otra cosa o se toca «Dejar de seguir el anda».
+var _sigueAnda=null; // 'jesus' | 'virgen' | null
+function _sigueAndaPon(tipo){
+  _sigueAnda=tipo||null;
+  try{
+    var lab=document.querySelector('.map-ir'), sp=lab&&lab.querySelector('span');
+    if(lab) lab.classList.toggle('on',!!_sigueAnda);
+    if(sp) sp.textContent=_sigueAnda?'Siguiendo el anda':'Buscar en el mapa';
+    // Mover el mapa con el dedo deja de seguirla (se engancha una sola vez).
+    if(_sigueAnda&&!window._sigueDrag&&typeof gmap!=='undefined'&&gmap&&gmap.addListener){
+      window._sigueDrag=true;
+      gmap.addListener('dragstart',function(){ if(_sigueAnda) _sigueAndaPon(null); });
+    }
+  }catch(e){ _logErr('sigueAnda',e); }
+}
+function _sigueAndaMueve(tipo,ll){
+  if(_sigueAnda!==tipo||window._mapsGap||window._gmapsStubbed) return;
+  try{ if(gmap&&ll) gmap.panTo(ll); }catch(e){ _logErr('sigueAndaMueve',e); }
+}
+// Abre Waze (la app si está instalada; si no, su página) con la ruta hasta ese punto.
+function comoLlegar(lat,lng){
+  try{ window.open('https://waze.com/ul?ll='+lat+'%2C'+lng+'&navigate=yes','_blank','noopener'); }catch(e){ _logErr('comoLlegar',e); }
+}
 function _irLlenar(){
   try{
     var s=document.getElementById('mapIr'); if(!s) return;
     var c=cfg(), o='<option value="">Buscar en el mapa</option>';
+    if(_sigueAnda) o+='<option value="x">Dejar de seguir el anda</option>';
     var andas=[['jesus',isSEMode?'Santo Entierro':'Jesús Nazareno'],['virgen',isSEMode?'Virgen Dolorosa':'María Santísima']];
     o+='<optgroup label="¿Dónde va el anda?">';
     andas.forEach(function(a){
@@ -7463,13 +7490,15 @@ function _irLlenar(){
 function irEnMapa(sel){
   var v=sel?sel.value:''; if(sel) sel.value='';
   if(!v) return;
+  if(v==='x'){ _sigueAndaPon(null); return; }
   if(window._gmapsStubbed){ _needMap(); return; }
   try{
     if(v.indexOf('a:')===0){
       var mk=urnaMarkers[v.slice(2)];
-      if(mk&&mk.getPosition&&mk.getMap&&mk.getMap()){ if(gmap.getZoom()<17) gmap.setZoom(17); gmap.panTo(mk.getPosition()); }
+      if(mk&&mk.getPosition&&mk.getMap&&mk.getMap()){ if(gmap.getZoom()<17) gmap.setZoom(17); gmap.panTo(mk.getPosition()); _sigueAndaPon(v.slice(2)); }
       return;
     }
+    _sigueAndaPon(null); // se escogió una cargada: el mapa se queda ahí
     var num=+v.slice(2);
     for(var i=0;i<changes.length;i++){
       if(changes[i].mine&&changes[i].num===num){ if(gmap.getZoom()<17) gmap.setZoom(17); openPointInfo(i); break; }

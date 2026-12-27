@@ -5,6 +5,24 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — Mapa: seguir al anda y «Cómo llegar»
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** dos de las mejoras del mapa que Javier dio por válidas el 27-dic. Regreso: `18b9db2`. Solo `app.js` (compartido por las dos apps).
+
+- **Seguir al anda.** Al escoger un anda en «Buscar en el mapa», el mapa va a ella y la sigue: el botón pasa a decir «Siguiendo el anda» y la lista ofrece arriba «Dejar de seguir el anda». Deja de seguirla sola si se mueve el mapa con el dedo (`dragstart`) o si se escoge una cargada. `_sigueAnda`, `_sigueAndaPon(tipo)`, `_sigueAndaMueve(tipo,ll)`; se llama desde `smoothMove` y desde los dos `setPosition` del GPS oficial. No guarda nada: al recargar empieza apagado.
+- **«Cómo llegar (Waze)».** Botón nuevo en la ventanita de un cambio (`openPointInfo`), arriba de «Ver la calle (Street View)»; abre Waze con la ruta hasta ese punto (`comoLlegar(lat,lng)`). En modo editor no sale.
+- Sin estilos nuevos: usa `.iw-btn` y el botón `.map-ir` que ya estaban.
+
+**Verificación:** `node --check app.js` bien. A 390×844, las dos apps, `HORA=14:15`: `guionMapaSigue.js` (nueva) 36 comprobaciones, 0 fallas; `guionBuscar.js` 25; `guionEnsayo.js` 111; `guionEnsayoComp.js` 62; `guionTresMejoras.js` 24 y 23; `guionGpsVirgen.js` 65 y 65; `guionManualEscondido.js` 50 y 50 (en Santo Entierro una comprobación, «el + sí mueve el cambio», falló la primera vez y pasó al repetirla; es del panel del administrador, que este cambio no toca); `guionG.js` 54; `guionF.js` 69; `guionCantGrupos.js` 42 y 8; `guionListaVirgen.js` 45 y 2; `guionD.js` bien; 0 navegadores de prueba abiertos. Capturas `caps\sig-*`.
+
+**Pendientes / notas:**
+- No probado en un teléfono de verdad (que Waze abra la app instalada) ni con un GPS real moviendo el anda.
+- Faltan de la misma lista: lo ya caminado apagado, escoger otro grupo en el buscador y el croquis de respaldo sin señal.
+
+---
+
 ## 2026-12-27 — Ensayo con otros teléfonos
 
 **Agente:** Claude (Claude Code)  **Commit:** `3a16454`  **Rama:** `claude/ensayo-cualquier-dia`
