@@ -5,6 +5,35 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-26 — Mapa: herramientas del editor plegadas, flechitas en el recorrido y nombres de referencia como imagen
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/mapa-tres-mejoras`
+
+**Qué cambié:** Las tres mejoras del mapa que pidió Javier («Sí, hacerlas»).
+
+- **Herramientas del editor plegadas.** En modo editor los ocho botones tapaban casi la mitad del mapa. `jesus-nazareno/index.html` y `santo-entierro/index.html`: `#mapEditTools` arranca con la clase `plegado`, botón nuevo `bEditMore` («🧰 Herramientas», llama a `toggleEditTools()`) y las siete herramientas llevan la clase `map-tool`. `app.js`: `toggleEditTools(abrir)` (nueva) pliega o despliega y cambia el letrero («🔼 Ocultar» cuando están abiertas); `toggleEdit` las pliega al entrar. `app.css`: plegadas se ven solo «Terminar», «Herramientas» y las que están encendidas (`#mapEditTools.plegado .map-tool:not([style*="background"])`).
+- **Flechitas en la línea del recorrido.** `app.js`: `_routeArrows()` (nueva) y `drawRouteLine`: la línea del recorrido lleva una flecha blanca con borde oscuro cada 110 px, hacia donde va la procesión. Van dibujadas en la misma línea, no son piezas sueltas. No salen en la línea de mujeres ni mientras se edita la ruta de mujeres.
+- **Nombres de las referencias como imagen.** `app.js`: `_refNombreImg(txt)` reemplaza a `_refSinPunto` (que se quita; era de hoy y nadie más la usa): cada nombre es una imagen con la misma letra, tamaño y borde de luz que daba `.ref-label`, guardada por texto y por tema. Va con `zIndex` 30, así que los nombres vuelven a quedar debajo de los circulitos como hasta `138826b` (desde `c97077c` quedaban encima). `_refNomCalentar` (nueva) los va dibujando de a pocos en los ratos libres desde que salen los puntos (acercamiento 17), para que al llegar a 18 ya estén hechos. La firma de `renderWPmarkers` incluye el tema y `_applyMapTheme` la llama, para que cambien de color al pasar a modo oscuro.
+- **Letra del mapa.** `app.js`: `_letraLista`, `_pedirLetra` y `_repintarTextos` (nuevas). La letra Roboto negrita la trae Google aparte; lo que se dibuje antes de que llegue (números de los circulitos y nombres) sale con la letra de reserva del teléfono y se vuelve a pintar una vez cuando llega. Corrige de paso que desde `c97077c` los números de los circulitos podían quedarse con la letra de reserva.
+
+**Verificación:** `node --check app.js`, finales de línea parejos. A 390×844, las dos apps:
+- `guionTresMejoras.js` (nuevo): 24 comprobaciones en Santo Entierro y 23 en Jesús Nazareno. La línea lleva flechas y la de mujeres no; a 18 cada nombre es imagen sin letrero suelto, centrado a la altura de siempre, debajo de los circulitos; en tema oscuro se rehacen con otro color y al volver quedan igual; lo pintado es igual a lo rehecho con la letra ya lista; muy de cerca el mapa baja de 930 a 326 piezas (Santo Entierro) y de 635 a 284 (Viernes); al entrar al editor se ven solo «Terminar» y «Herramientas» (dos botones de 44 de alto, 130 de ancho, sin pisar «Opciones del mapa»); al tocarlo salen las nueve; «Mover puntos», el filtro «Ver», «Ruta mujeres» y «Mapa fijo» se quedan a la vista mientras están encendidos; al terminar y volver a entrar están plegadas; Santo Entierro sin morado ni verde; nada se sale de la pantalla.
+- Capturas comparadas con la versión publicada (`caps\tmAntes-*` contra `caps\tm-*`): los nombres quedan a la misma altura, con la misma letra y borde, en claro y en oscuro.
+- Llegar a acercamiento 18 con el procesador 4 veces más lento (`guionNombresAdelanto.js`, cuatro veces cada caso): publicada, peor cuadro 256 a 423 ms; con los nombres ya adelantados, 80 a 390 ms; si no dio tiempo de adelantarlos, 279 a 549 ms.
+- Fluidez (`guionFluidez.js`, procesador 4 veces más lento), corridas alternadas con la versión publicada porque en este rato la máquina de pruebas metía tirones propios de unos 450 ms en todas (también en la publicada, que una hora antes daba cero): pellizcar 46 a 53 cuadros por segundo contra 48 a 52; arrastrar a 16, 47 a 52 contra 49 a 54; arrastrar a 17, 45 a 52 contra 45 a 49; muy de cerca 47 a 53 contra 45 a 46, y el trabajo seguido del programa ahí baja de 1.2 a 1.4 s a 0.1 a 0.2 s. Una corrida sin flechas dio lo mismo que con flechas.
+- Repasos: `guionMapaFluido.js` 30, 30 y 30 (puesto al día: los nombres ya no son letreros); `guionEditor.js` en las dos apps; `guionCantGrupos.js` 42 y 8; `guionListaVirgen.js` 45 y 2; `guionF.js` 69 (puesta al día la comprobación de los botones del editor: ahora son nueve y se miden desplegados); `guionG.js` 54; `guionD.js`.
+
+**Pendiente / ojo:**
+- Sin publicar. Sin commit. Regreso: `e390cb0`.
+- Sin probar: teléfono real y cuenta real de administrador.
+- `guionG.js` falló una vez de tres (Santo Entierro, reloj automático en pausa: «reloj 0» donde esperaba 11) y las dos siguientes pasó completa. Es la falla a ratos del reloj ya anotada, causa sin hallar; no se ve relación con este cambio.
+- La regla de «plegadas se ven las encendidas» depende de que `toggleDrag`, `toggleMapLock`, `toggleEditWomen` y `_applyLayer` le pongan fondo en línea al botón encendido y se lo quiten al apagarlo. Si alguien cambia cómo se marca un botón encendido, hay que cambiar también esa regla de `app.css`.
+- La línea de la Virgen (azul) no lleva flechas; se dejó así para no encimar flechas donde las dos líneas van juntas.
+- `.ref-label` queda en `app.css` sin uso.
+- Los nombres largos pasan por debajo de los circulitos vecinos (como hasta ayer); el número del cambio siempre queda a la vista.
+
+---
+
 ## 2026-12-26 — Modo editor: los números vuelven a verse; marco de «Tu próxima cargada» cerrado a la derecha
 
 **Agente:** Claude (Claude Code)  **Commit:** `b3e96e0`  **Rama:** `claude/mapa-editor-y-marco`

@@ -284,6 +284,7 @@ function _applyMapTheme(){
     if(typeof gmap==='undefined'||!gmap) return;
     gmap.setOptions({styles:_mapStyles()});
     if(typeof routeLine!=='undefined'&&routeLine) routeLine.setOptions({strokeColor:_routeColor()});
+    renderWPmarkers(); // los nombres de las referencias cambian de color con el tema
   }catch(e){}
 }
 function seAccentBg(a){ return (isSEMode?'rgba(180,153,99,':'rgba(168,85,247,')+a+')'; }
@@ -1909,15 +1910,23 @@ function loadDay(d) {
 
 // ========== MIÉRCOLES: draw polyline through exact points ==========
 var routeClickLineW=null;
+// Flechitas sobre la línea del recorrido: hacia dónde va la procesión. Se nota sobre
+// todo donde pasa dos veces por la misma calle. Van dibujadas en la misma línea (no son
+// piezas sueltas). No salen mientras se edita la ruta de mujeres.
+function _routeArrows(){
+  if(window._gmapsStubbed||editingWomen) return [];
+  return [{icon:{path:google.maps.SymbolPath.FORWARD_CLOSED_ARROW,scale:3.6,fillColor:'#fff',fillOpacity:1,
+    strokeColor:'#1a1a2e',strokeWeight:1,strokeOpacity:1},offset:'45px',repeat:'110px'}];
+}
 function drawRouteLine() {
   if(window._mapsGap) return;
   // Men's route (purple)
   var path = positions.map(function(p){return{lat:p.lat,lng:p.lng};});
   if(routeLine){
     routeLine.setPath(path);
-    routeLine.setOptions({strokeOpacity:editingWomen?.4:.8,strokeWeight:editingWomen?3:5});
+    routeLine.setOptions({strokeOpacity:editingWomen?.4:.8,strokeWeight:editingWomen?3:5,icons:_routeArrows()});
   } else {
-    routeLine = new google.maps.Polyline({path:path, map:gmap, strokeColor:_routeColor(), strokeWeight:editingWomen?3:5, strokeOpacity:editingWomen?.4:.8, zIndex:1});
+    routeLine = new google.maps.Polyline({path:path, map:gmap, strokeColor:_routeColor(), strokeWeight:editingWomen?3:5, strokeOpacity:editingWomen?.4:.8, zIndex:1, icons:_routeArrows()});
   }
   // Men's click line
   if(!editingWomen){
@@ -2522,18 +2531,47 @@ var REF_LABEL_ZOOM = 18;
 var _wpZoomHooked = false;
 // El punto gris que ven todos: una misma imagen para todos los puntos (ver _circImg).
 function _refIcon(){ return _circImg({r:5,fill:'#374151',op:.95,stroke:'#fff',sw:2}); }
-// El nombre de la referencia va en una pieza aparte, sin dibujo: una imagen vacía con
-// el nombre 17 px debajo del lugar (donde siempre). Si el nombre fuera en la misma
-// pieza que el punto, Google sacaría ese punto de la pintura común y quedaría encima
-// de los circulitos, tapándoles el número.
-var _refVacioC=null;
-function _refSinPunto(){
+// El nombre de la referencia también es una imagen (ver _circImg): de muy cerca había
+// cientos de letreros sueltos y era donde más se trababa el mapa. Va en una pieza aparte
+// del punto, 17 px debajo del lugar (donde siempre), con la misma letra, tamaño y borde
+// de antes (.ref-label en app.css). Se guarda por texto y por tema (claro u oscuro).
+var _refNomCache={};
+function _refNombreImg(txt){
   if(window._gmapsStubbed) return {url:''};
-  if(!_refVacioC){
-    var c=document.createElement('canvas'); c.width=1; c.height=1;
-    _refVacioC={url:c.toDataURL('image/png'),scaledSize:new google.maps.Size(1,1),anchor:new google.maps.Point(0,0),labelOrigin:new google.maps.Point(0,17)};
-  }
-  return _refVacioC;
+  var dark=_isDarkTheme(), k=(dark?'o|':'c|')+txt;
+  if(_refNomCache[k]) return _refNomCache[k];
+  _letraLista();
+  var F='700 13px Roboto, Arial, sans-serif', ALTO=34, CY=20; // CY: renglón del texto dentro de la imagen
+  var esc=Math.min(3,Math.max(2,Math.ceil(window.devicePixelRatio||1)));
+  var c=document.createElement('canvas'), x=c.getContext('2d');
+  x.font=F; var w=Math.ceil(x.measureText(txt).width)+12;
+  c.width=w*esc; c.height=ALTO*esc; // cambiar la medida borra lo puesto: se vuelve a poner
+  x.scale(esc,esc); x.font=F; x.textAlign='center'; x.textBaseline='middle';
+  x.fillStyle=dark?'#f3eef8':'#1d1522';
+  // Borde de luz alrededor de la letra, como el text-shadow de .ref-label (cuatro pasadas).
+  x.shadowColor=dark?'#000':'#fff'; x.shadowBlur=3*esc;
+  for(var i=0;i<4;i++) x.fillText(txt,w/2,CY);
+  x.shadowColor='transparent'; x.shadowBlur=0; x.fillText(txt,w/2,CY);
+  var ic={url:c.toDataURL('image/png'),scaledSize:new google.maps.Size(w,ALTO),anchor:new google.maps.Point(w/2,CY-18.5)}; // 18.5: a esa altura quedaba la letra del letrero de antes
+  return _refNomCache[k]=ic;
+}
+// Dibujar todos los nombres de golpe al llegar a 18 se sentía como un tirón la primera
+// vez. Desde que salen los puntos (acercamiento 17) se van dibujando de a pocos en los
+// ratos libres del teléfono, así al acercar más ya están hechos.
+var _refNomCola=[], _refNomTurno=null;
+function _refNomCalentar(lista){
+  if(window._gmapsStubbed) return;
+  var pre=_isDarkTheme()?'o|':'c|';
+  _refNomCola=lista.filter(function(t){ return !_refNomCache[pre+t]; });
+  if(_refNomTurno||!_refNomCola.length) return;
+  var espera=window.requestIdleCallback?function(fn){ return window.requestIdleCallback(fn,{timeout:1500}); }:function(fn){ return setTimeout(fn,80); };
+  var paso=function(){
+    _refNomTurno=null;
+    var t0=Date.now();
+    while(_refNomCola.length&&Date.now()-t0<6){ _refNombreImg(_refNomCola.shift()); }
+    if(_refNomCola.length) _refNomTurno=espera(paso);
+  };
+  _refNomTurno=espera(paso);
 }
 function renderWPmarkers() {
   if(window._mapsGap) return;
@@ -2549,7 +2587,8 @@ function renderWPmarkers() {
   var gate=(editGate||pubLevel)?1:0;
   // Volver a dibujar cuando el acercamiento cruza uno de los dos niveles.
   if(gmap&&!_wpZoomHooked){ _wpZoomHooked=true; gmap.addListener('zoom_changed',function(){ renderWPmarkers(); }); }
-  var sig=_refSig()+'|'+em+'|'+editGate+'|'+pubLevel;
+  // El tema va en la firma: los nombres son imágenes y cambian de color con él.
+  var sig=_refSig()+'|'+em+'|'+editGate+'|'+pubLevel+'|'+(_isDarkTheme()?1:0);
   // Skip the full rebuild when nothing relevant changed (e.g. live ticks) —
   // recreating every reference marker each calc() was the main slowdown.
   if(sig===_wpSig && (wpMarkers.length || !gate)){ return; }
@@ -2563,7 +2602,7 @@ function renderWPmarkers() {
     if(!route.length) return true;
     return _distToRouteM(wp,route) < RENDER_NEAR;
   }
-  var labeled=[];
+  var labeled=[], porHacer=[];
   wps.forEach((wp,i)=>{
     var isG=!!wp.g;
     // Only general references near THIS route are drawn; far ones (from other
@@ -2590,14 +2629,14 @@ function renderWPmarkers() {
         // optimized: que Google lo pinte junto con los circulitos (y debajo de ellos).
         title:wp.n||'Referencia', zIndex:30, draggable:false, optimized:true
       };
+      if(pubLevel===1&&wp.n) porHacer.push(String(wp.n)); // se adelanta su imagen (ver _refNomCalentar)
       // El mismo lugar puede estar anotado dos veces muy cerca (una por cada
       // procesión); se rotula solo una vez para que los nombres no se encimen.
       if(pubLevel===2&&wp.n&&!labeled.some(function(o){return o.n===wp.n&&_distToRouteM(wp,[o])<60;})){
         labeled.push(wp);
         wpMarkers.push(new google.maps.Marker({
-          position:{lat:wp.lat,lng:wp.lng}, map:gmap, icon:_refSinPunto(),
-          label:{text:String(wp.n),className:'ref-label',color:'#1d1522',fontSize:'13px',fontWeight:'700'},
-          zIndex:30, clickable:false, draggable:false
+          position:{lat:wp.lat,lng:wp.lng}, map:gmap, icon:_refNombreImg(String(wp.n)),
+          zIndex:30, clickable:false, draggable:false, optimized:true
         }));
       }
     }
@@ -2626,6 +2665,7 @@ function renderWPmarkers() {
     }
     wpMarkers.push(mk);
   });
+  if(porHacer.length) _refNomCalentar(porHacer);
 }
 
 // Sync global references via the already-permitted "positions" path (rules let
@@ -2857,12 +2897,42 @@ function copyToClip(txt){
 // cada uno: con todo el recorrido a la vista el mapa movía más de 800 piezas en
 // cada gesto y se trababa. Las imágenes iguales se dibujan una sola vez.
 var _circCache={};
+// La letra del mapa (Roboto negrita) la trae Google aparte y tarda un momento. Lo que se
+// dibuje antes sale con la letra de reserva del teléfono: cuando llega la buena, esas
+// imágenes se borran y se pintan otra vez, una sola vez. 0 sin pedir, 1 pedida, 2 lista.
+var _letraMapa=0, _letraIntentos=0, _letraPendiente=false;
+function _letraLista(){
+  if(_letraMapa===2) return true;
+  _letraPendiente=true;
+  if(_letraMapa===0){ _letraMapa=1; _pedirLetra(); }
+  return false;
+}
+function _pedirLetra(){
+  // Si Google todavía no anunció su letra, se pregunta de nuevo al rato (hasta 8 veces).
+  var otra=function(){ if(++_letraIntentos<8) setTimeout(_pedirLetra,1500); else _letraMapa=2; };
+  try{
+    document.fonts.load('700 13px Roboto','Aa1').then(function(caras){
+      if(!caras||!caras.length){ otra(); return; }
+      _letraMapa=2;
+      if(_letraPendiente){ _letraPendiente=false; _repintarTextos(); }
+    },otra);
+  }catch(e){ _letraMapa=2; }
+}
+function _repintarTextos(){
+  try{
+    _circCache={}; _refNomCache={}; _wpSig='';
+    allMarkers.forEach(function(mk){ mk._labeled=null; }); // obliga a renderMarkers a ponerles la imagen nueva
+    if(!editingWomen) renderMarkers();
+    renderWPmarkers();
+  }catch(e){ _logErr('swallow',e); }
+}
 function _circLado(o){ return Math.ceil(o.r+o.sw/2+1)*2; } // lado de la imagen, en px de pantalla
 function _circImg(o){
   // Con el mapa de relleno (antes de bajar el de Google) no hay nada que dibujar ni que guardar.
   if(window._gmapsStubbed) return {url:''};
   var k=[o.r,o.fill,o.op,o.stroke,o.sw,o.txt||'',o.tc||'',o.fs||0].join('|');
   if(_circCache[k]) return _circCache[k];
+  if(o.txt) _letraLista();
   var t=_circLado(o);
   var esc=Math.min(3,Math.max(2,Math.ceil(window.devicePixelRatio||1))); // nítida en pantallas densas
   var c=document.createElement('canvas'); c.width=t*esc; c.height=t*esc;
@@ -3751,11 +3821,21 @@ function _applyLayer(){
   if(editingWomen){renderMarkersW();}else{renderMarkers();}
 }
 function cycleLayer(){ layerMode=(layerMode+1)%3; _applyLayer(); }
+// Editor: las herramientas van plegadas para que no tapen el mapa. Plegadas se ven
+// «Terminar», «Herramientas» y las que estén encendidas (app.css: #mapEditTools.plegado).
+// abrir: true las despliega, false las pliega; sin dato, cambia de una a otra.
+function toggleEditTools(abrir){
+  var t=$('mapEditTools'); if(!t) return;
+  var plegar=(typeof abrir==='boolean')?!abrir:!t.classList.contains('plegado');
+  t.classList.toggle('plegado',plegar);
+  var b=$('bEditMore'); if(b){ b.setAttribute('aria-expanded',plegar?'false':'true'); b.textContent=plegar?'🧰 Herramientas':'🔼 Ocultar'; }
+}
 function toggleEdit(){
   if(isShared) return;
   editMode=!editMode;
   $('mapEditBar').style.display=editMode?'none':'flex';
   $('mapEditTools').style.display=editMode?'flex':'none';
+  if(editMode) toggleEditTools(false);
   if(!editMode&&dragMode) toggleDrag();
   if(editMode){
     _updateUndoButton();

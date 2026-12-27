@@ -177,15 +177,16 @@ if(new URLSearchParams(window.location.search).has('se')){
     <div id="mapEditBar" class="map-edit">
       <button id="bEdit" onclick="toggleEdit()" class="mapbtn">✏️ Editar</button>
     </div>
-    <div id="mapEditTools" class="map-edit" style="display:none">
+    <div id="mapEditTools" class="map-edit plegado" style="display:none">
       <button id="bEditClose" onclick="toggleEdit()" class="mapbtn">✅ Terminar</button>
-      <button id="bDrag" onclick="toggleDrag()" class="mapbtn">🔀 Mover puntos</button>
-      <button onclick="addRef()" class="mapbtn">📌 Referencia</button>
-      <button id="bLayer" onclick="cycleLayer()" class="mapbtn" title="Alternar: todo / solo referencias / solo grupos">👁️ Ver: todo</button>
-      <button onclick="undoMapEdit()" class="mapbtn">↩️ Deshacer</button>
-      <button onclick="exportPoints()" class="mapbtn">📤 Exportar</button>
-      <button id="mapLockBtn" onclick="toggleMapLock()" class="mapbtn">🔓 Mapa libre</button>
-      <button id="bRouteW" onclick="toggleEditWomen()" class="mapbtn">🔵 Ruta mujeres</button>
+      <button id="bEditMore" onclick="toggleEditTools()" class="mapbtn" aria-expanded="false">🧰 Herramientas</button>
+      <button id="bDrag" onclick="toggleDrag()" class="mapbtn map-tool">🔀 Mover puntos</button>
+      <button onclick="addRef()" class="mapbtn map-tool">📌 Referencia</button>
+      <button id="bLayer" onclick="cycleLayer()" class="mapbtn map-tool" title="Alternar: todo / solo referencias / solo grupos">👁️ Ver: todo</button>
+      <button onclick="undoMapEdit()" class="mapbtn map-tool">↩️ Deshacer</button>
+      <button onclick="exportPoints()" class="mapbtn map-tool">📤 Exportar</button>
+      <button id="mapLockBtn" onclick="toggleMapLock()" class="mapbtn map-tool">🔓 Mapa libre</button>
+      <button id="bRouteW" onclick="toggleEditWomen()" class="mapbtn map-tool">🔵 Ruta mujeres</button>
     </div>
     <!-- Izquierda: lo que usa todo el mundo -->
     <div class="map-public-tools">
