@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-26 — Modo editor: los números vuelven a verse; marco de «Tu próxima cargada» cerrado a la derecha
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/mapa-editor-y-marco`
+**Agente:** Claude (Claude Code)  **Commit:** `b3e96e0`  **Rama:** `claude/mapa-editor-y-marco`
 
 **Qué cambié:** Dos cosas que vio Javier en su teléfono.
 
@@ -20,7 +20,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 - Repasos: `guionMapaFluido.js` 30, 30 y 30; `guionCantGrupos.js` 42 y 8; `guionListaVirgen.js` 45 y 2; `guionG.js` 54; `guionF.js` 69; `guionD.js`; todos sin fallas.
 
 **Pendiente / ojo:**
-- Sin publicar. Sin commit. Regreso: `af8e7b0`.
+- Publicado el 26-dic-2026. Regreso: `af8e7b0`.
 - Sin probar: teléfono real y cuenta real de administrador (en la prueba el administrador es de mentira).
 - Los puntos de la ruta de mujeres en edición (`renderMarkersW`) y el punto azul de «Mi ubicación» siguen como dibujo suelto; ya iban encima de los circulitos antes, no cambian.
 - Regla para el que siga: todo lo que deba quedar DEBAJO de los circulitos tiene que ser imagen con `optimized:true`; un dibujo (`SymbolPath`) o una pieza con `label` queda siempre encima.
