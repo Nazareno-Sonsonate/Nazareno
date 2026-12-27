@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-26 — Administrador: con «Seguir el GPS del anda» en Sí, lo manual queda guardado al final
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/manual-escondido`
+**Agente:** Claude (Claude Code)  **Commit:** `c574bc5`  **Rama:** `claude/manual-escondido`
 
 **Qué cambié:** Javier quiere lo manual escondido, solo como última opción, porque este año lo primordial es el GPS del anda. Solo el panel «Durante la procesión» del administrador (`updateAdminLiveControls` en `app.js`); no se tocó el GPS, la base, las rutas ni los avisos.
 
@@ -24,11 +24,11 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 - Repasos: `guionG.js` 54, `guionF.js` 69, `guionCantGrupos.js` 42 y 8, `guionListaVirgen.js` 45 y 2, `guionD.js`.
 
 **Pendiente / ojo:**
-- Sin publicar. Sin commit. Regreso: `33425f5`.
+- Publicado el 26-dic-2026. Regreso: `33425f5`.
 - Sin probar: con un GPS de verdad mandando señal (se simuló poniendo la hora de la última señal), teléfono real y cuenta real de administrador.
 - El ajuste «Seguir el GPS del anda» se guarda en cada teléfono: lo manual se guarda solo en los teléfonos de administrador que lo tengan en Sí.
 - «Llega la señal» quiere decir que a este teléfono le llegó una posición fresca del anda de Jesús en los últimos 2 minutos; el panel tarda hasta 10 s en enterarse de un cambio.
-- Por decidir con Javier: si los ajustes de la Virgen también se guardan, y si la pausa se queda a la vista.
+- Javier (26-dic): la Virgen también llevaría GPS y lo manual de ella iría aparte. Eso queda para otro cambio; aquí sus ajustes siguen a la vista.
 
 ---
 
