@@ -5,6 +5,23 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — El letrero «Ensayo» ya no tapa el título y Santo Entierro ya no enseña «GPS oficial — inactivo»
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Dos arreglos que Javier pidió al ver su teléfono («Dale»). Regreso: `8df4b15`. No se borró ni se renombró ninguna función.
+
+- **Letrero «Ensayo»:** con el ensayo encendido el cuerpo lleva la clase `en-ensayo` y la cabecera baja 30 px (`app.css`), así el letrero queda arriba del título y no encima. `_renderAppModeChip()` pone y quita la clase y respeta el borde de arriba del teléfono.
+- **Santo Entierro:** `#ahsecStatus` («GPS oficial — Jesús inactivo · Virgen inactivo») ya no se enseña: perdió la clase `adminOnly` y queda escondido. Repetía con otras palabras lo que dice «Administrador» («Va con GPS» / «Sin señal de GPS»). `fetchAHSECGPS()` sigue leyendo el GPS de la hermandad igual.
+
+**Verificación:** `node --check app.js` bien. A 390×844, las dos apps, sin escribir en la base: `guionChip.js` (nueva) 10 comprobaciones en cada app, 0 fallas (el letrero no toca el título ni los botones, también con letra grande; sin letrero del GPS oficial); `guionMenuSencillo.js` 78 en cada app; `guionEnsayo.js` 117.
+
+**Pendientes / notas:**
+- Sin probar en teléfono de verdad.
+- Respaldo en `procesion-sonsonate-app\referencias\ensayo-y-gps-oficial.patch`.
+
+---
+
 ## 2026-12-27 — «Mensaje para todos» pasa a «Administrador» y «En vivo» ya no repite el − y +
 
 **Agente:** Claude (Claude Code)  **Commit:** `ecdc226`  **Rama:** `claude/ensayo-cualquier-dia`

@@ -1352,7 +1352,7 @@ function _renderAppModeChip(){
     if(!chip){
       chip=document.createElement('div');
       chip.id='appModeChip';
-      chip.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:10000;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)';
+      chip.style.cssText='position:fixed;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.4)';
       document.body.appendChild(chip);
     }
     chip.textContent='🧪 Ensayo';
@@ -1362,6 +1362,8 @@ function _renderAppModeChip(){
   } else if(chip){
     chip.remove();
   }
+  // Con el letrero puesto, la cabecera baja un poco para que no tape el título.
+  try{ document.body.classList.toggle('en-ensayo',_isolated()); if(typeof syncHeaderPad==='function') syncHeaderPad(); }catch(eC){ _logErr('swallow',eC); }
 }
 function renderModeButtons(){
   var el=document.getElementById('cfgModeBtns');

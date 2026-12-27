@@ -203,6 +203,7 @@ button:active{opacity:.85}
 
 /* ===================== 3. CABECERA Y BARRA INFERIOR ===================== */
 .hdr{position:relative;z-index:3001;padding:calc(6px + env(safe-area-inset-top)) var(--pad) 6px;border-bottom:1px solid transparent;background:var(--bg)}
+body.en-ensayo .hdr{padding-top:calc(30px + env(safe-area-inset-top))}
 .hdr-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
 .hdr-copy{display:contents}
 .hdr h1{grid-area:1/1;min-width:0;color:var(--text)!important;font-family:var(--serif);font-size:clamp(20px,5.8vw,var(--fs-5));font-weight:700;line-height:1.2;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
