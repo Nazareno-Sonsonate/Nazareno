@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — «Cómo llegar a pie» con Google Maps
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `fea14e6`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Javier: «¿no era mejor con Maps, porque la mayoría anda a pie?». Waze solo sirve para manejar. Regreso: `81d3957`. Solo `app.js`.
 
