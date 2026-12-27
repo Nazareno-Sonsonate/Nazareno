@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Ensayo que sirve cualquier día y buscador en el mapa
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `2702afe`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** dos pedidos de Javier. Regreso: `b04b46a`.
 
