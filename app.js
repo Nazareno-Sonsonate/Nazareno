@@ -1029,6 +1029,7 @@ function updateRhythm(){
 }
 function forceAndaPosition(){
   if(!positions.length) return;
+  _offsetDeBase();
   if(Date.now()-window._lastRealGPS<GPS_TIMEOUT) return;
   var _stF=getStartTime();
   var mn=window._realRhythm||(+$('cMn').value)||6;
@@ -7195,6 +7196,7 @@ function loadAutoState(){
     if(!d) return;
     if(_ensayoAqui()&&!window._ensComp) return; // en el ensayo de un teléfono el reloj es solo de ese teléfono
     if(d.offset!==undefined) window._autoTimeOffset=_offsetVigente(d.offset,d.t);
+    window._autoCfg={dia:currentDay,offset:d.offset,t:d.t};
     
     if(d.running){
       var isMyOwn=(!d.owner||d.owner===window._deviceId);
@@ -7232,8 +7234,17 @@ function loadAutoState(){
   });
 }
 
+// El ajuste del reloj lo pone un administrador. El teléfono de la gente lo toma siempre del dato
+// guardado: al arrancar se le borraba y, si el teléfono del administrador se dormía, saltaba a otra cuenta.
+function _offsetDeBase(){
+  try{
+    var c=window._autoCfg;
+    if(isShared&&c&&c.dia===currentDay&&c.offset!==undefined) window._autoTimeOffset=_offsetVigente(c.offset,c.t);
+  }catch(e){ _logErr('offsetDeBase',e); }
+}
 function autoTimeStep(){
   if(!positions.length) return;
+  _offsetDeBase();
   // En pausa el reloj no camina ni escribe: todos se quedan donde están. Recién abierta la app,
   // espera (hasta 8 s) a saber si hay pausa, para no adelantar a todos.
   if(_enPausa()) return;

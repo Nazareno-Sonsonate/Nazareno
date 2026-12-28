@@ -5,6 +5,21 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — La gente ve la misma cuenta que el administrador (ajuste del reloj)
+
+**Commit:** `PENDIENTE`
+
+**Qué cambié**
+- `app.js`: `loadAutoState()` guarda el último ajuste del reloj que llegó de la base (`window._autoCfg`) y `_offsetDeBase()` (nueva) lo vuelve a poner en el teléfono de la gente al empezar `autoTimeStep()` y `forceAndaPosition()`. Antes, al arrancar la app se le borraba ese ajuste; si el teléfono del administrador se dormía más de 30 s, la gente saltaba a la cuenta sin ajuste (en el ensayo de hoy: cambio 84 en vez de 68) y volvía cuando el administrador regresaba: el banner cambiaba de grupo y de calle.
+
+**Verificación**
+- Como persona sin sesión dentro del ensayo compartido (390×844): antes «Cambio 84», después «Cambio 69», igual que el administrador (`guionBanner.js`, `guionBannerAdm.js`).
+- Sin fallas: `guionEnsayo` 117, `guionGpsVirgen` 60 por app, `guionMenuSencillo` 78 por app, `guionF` 71, `guionG` 54.
+
+**Pendientes / notas**
+- Sin probar con dos teléfonos de verdad (uno de administrador que se duerme y otro de la gente).
+- Punto de regreso: `c401e44`.
+
 ## 2026-12-27 — El anda ya no parpadea en el mapa de quien no es administrador
 
 **Commit:** `5c775a0`
