@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — «Ver la calle» sigue a las flechas y mira al punto
 
-**Commit:** PENDIENTE
+**Commit:** `b0dcdd3`
 
 **Qué cambié**
 - En el editor, con la foto de la calle abierta, ◀ ▶ (e «Ir a otro cambio») pasan también la foto (`openPointInfo()`). Tocando rápido vale solo la última (`_svPedido`).
