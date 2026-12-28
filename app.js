@@ -1538,6 +1538,7 @@ function admVista(v){
   var vm=$('admVMensaje'); if(vm) vm.style.display=(v==='mensaje')?'':'none';
   var vg=$('admVGps'); if(vg) vg.style.display=(v==='gps')?'':'none';
   if(v==='mensaje') _admMsgPon();
+  if(v==='gps') _gpsEstadoPon();
   if(v==='antes') _cortesiasPrep();
   _admPinta();
   if(v==='registro') verRegistroAdmin();
@@ -1548,8 +1549,48 @@ function admVista(v){
 function _gpsEnlace(){
   var u=null; try{ u=firebase.auth().currentUser; }catch(e){ _logErr('swallow',e); }
   if(!u||!u.refreshToken) return '';
-  return 'intent://entrar#Intent;scheme=gpsprocesion;package=org.nazarenosonsonate.gps;S.pase='+encodeURIComponent(u.refreshToken)+';S.correo='+encodeURIComponent(u.email||'')+';end';
+  // Si la aplicación no está instalada, el teléfono vuelve a esta página con «?gps=falta» (y no a la tienda).
+  var vuelta=location.origin+location.pathname+'?gps=falta';
+  return 'intent://entrar#Intent;scheme=gpsprocesion;package=org.nazarenosonsonate.gps;S.pase='+encodeURIComponent(u.refreshToken)+';S.correo='+encodeURIComponent(u.email||'')+';S.browser_fallback_url='+encodeURIComponent(vuelta)+';end';
 }
+// ---- Estado del GPS de cada anda, para que el administrador vea de un vistazo si está llegando ----
+function _gpsEstado(tipo){
+  try{
+    var d=(_andaLast[tipo]&&_andaLast[tipo].val)?_andaLast[tipo].val():null;
+    if(!d||!d.lat||!d.t||d.sim) return {ok:false,txt:'Sin señal'};
+    var s=Math.max(0,Math.round((Date.now()-d.t)/1000));
+    if(s>120) return {ok:false,txt:'Sin señal hace '+Math.max(2,Math.round(s/60))+' min'};
+    return {ok:true,txt:'Con señal · hace '+s+' s'+(d.acc?(' · precisión ±'+Math.round(d.acc)+' m'):'')};
+  }catch(e){ return {ok:false,txt:'Sin señal'}; }
+}
+function _gpsResumen(){
+  var j=_gpsEstado('jesus').ok, v=_gpsEstado('virgen').ok;
+  var nj=isSEMode?'Santo Entierro':'Jesús', nv='Virgen';
+  if(j&&v) return 'Con señal: '+nj+' y '+nv;
+  if(j) return 'Con señal: '+nj;
+  if(v) return 'Con señal: '+nv;
+  return 'Sin señal';
+}
+function _gpsEstadoPon(){
+  try{
+    var c=$('admVGps'); if(!c) return;
+    var e=$('gpsEstado');
+    if(!e){ e=document.createElement('div'); e.id='gpsEstado'; e.className='gps-estado'; e.setAttribute('aria-live','polite'); c.insertBefore(e,c.firstChild); }
+    var f=function(nom,tipo){ var s=_gpsEstado(tipo); return '<div class="gps-fila'+(s.ok?' ok':'')+'"><span class="gps-punto"></span><span class="gps-nom">'+nom+'</span><span class="gps-txt">'+s.txt+'</span></div>'; };
+    e.innerHTML=f(isSEMode?'Santo Entierro':'Jesús Nazareno','jesus')+f(isSEMode?'Virgen Dolorosa':'María Santísima','virgen');
+    if(!window._gpsEstT) window._gpsEstT=setInterval(function(){ if(window._admVista==='gps'&&$('admVGps')&&$('admVGps').offsetParent) _gpsEstadoPon(); },3000);
+  }catch(e2){ _logErr('gpsEstado',e2); }
+}
+// Volvió de «Conectar aplicación» sin tener la aplicación instalada.
+(function(){
+  try{
+    if(!/[?&]gps=falta/.test(location.search)) return;
+    history.replaceState(null,'',location.pathname);
+    window.addEventListener('load',function(){ setTimeout(function(){
+      try{ customAlert('Falta instalar la aplicación «GPS Procesión». En Administrador → GPS toque «Descargar aplicación», instálela y vuelva a tocar «Conectar aplicación».'); }catch(e){ _logErr('gpsFalta',e); }
+    },1500); });
+  }catch(e){}
+})();
 function gpsConectar(){
   var e=_gpsEnlace();
   if(!e){ customAlert('Para conectar la aplicación hace falta la sesión de editor en este teléfono.'); return; }
@@ -1647,7 +1688,7 @@ function _admInicioHtml(tot,cam,sacaDef,t0){
   h+=fila('virgen','La Virgen',(_gpsVViva()?'Va con GPS · ':'')+vd+(vd===1?' cambio':' cambios')+' atrás de Jesús');
   var mT=window._msgTodos||'';
   h+=fila('mensaje','Mensaje para todos',mT?('Puesto: «'+_escapeHtml(mT.length>34?mT.slice(0,33)+'…':mT)+'»'):'Sin mensaje puesto');
-  h+=fila('gps','GPS','Aplicación para el teléfono del anda');
+  h+=fila('gps','GPS',_gpsResumen());
   h+=fila('ensayo','Ensayo',_ensayoOn()?'Encendido':(window._ensHay?'Hay uno en marcha':'Apagado'));
   h+=fila('registro','Últimos cambios','Registro de ajustes');
   if(isSuperAdmin) h+=fila('editores','Editores','Cuentas autorizadas');
@@ -3227,21 +3268,79 @@ function openPointInfo(ci){
   var head=refName
     ?('<div class="iw-title">'+((p&&p.lk)?'📌 ':'')+_refHtml(refName)+'</div><div class="iw-sub">'+who+'</div>')
     :('<div class="iw-title">Grupo #'+grp+'</div><div class="iw-sub">Cambio #'+num+'</div>');
-  var nav=editMode?('<div class="iw-nav">'
-    +'<button class="iw-btn dark" onclick="openPointInfo('+(ci-1)+')"'+(ci<=0?' disabled':'')+'>◀ Anterior</button>'
-    +'<button class="iw-btn dark" onclick="openPointInfo('+(ci+1)+')"'+(ci>=positions.length-1?' disabled':'')+'>Siguiente ▶</button>'
-    +'</div>'):'';
+  var nav=''; // el paso de un punto a otro está en el navegador de abajo (edNav)
+  var mov=(editMode&&!editingWomen&&!dragMode)?'<button class="iw-btn dark" onclick="moverPunto('+ci+')">↔️ Mover punto</button>':'';
+  if(editMode){ window._edCi=ci; _edNavPon(); }
+  var agr=(editMode&&!editingWomen&&ci<positions.length-1)?'<button class="iw-btn dark" onclick="agregarDespues('+ci+')">➕ Agregar cambio después</button>':'';
   var ren=editMode?'<button class="iw-btn alt" onclick="renameChange('+ci+')">'+((p&&p.lk)?'📌 Nombre fijo (editar)':'✏️ Fijar nombre')+'</button>':'';
   var hora=editMode?'<button class="iw-btn warn" onclick="editHora('+ci+')">🕐 Hora oficial</button>':'';
   var del=editMode?'<button class="iw-btn danger" onclick="deleteChange('+ci+')">🗑️ Eliminar</button>':'';
   var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle</button>';
   var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar</button>';
-  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+ren+hora+del+ir+sv+'</div>');
+  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+mov+ren+hora+agr+del+ir+sv+'</div>');
   if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
   infoWin.setPosition({lat:p.lat,lng:p.lng});
   infoWin.open(gmap);
 }
 
+// ---- Editor: ir punto por punto, en orden ----
+function _edTotal(){ try{ return _rutaLista(cfg()).length; }catch(e){ return positions.length; } }
+function _edNavPon(){
+  try{
+    var w=document.querySelector('.map-wrap'); if(!w) return;
+    var b=document.getElementById('edNav');
+    if(!b){
+      b=document.createElement('div'); b.id='edNav'; b.className='ed-nav';
+      b.innerHTML='<button type="button" onclick="edIr(-1)" aria-label="Punto anterior">◀</button>'
+        +'<button type="button" id="edNavNum" class="ed-nav-num" onclick="edIrA()"></button>'
+        +'<button type="button" onclick="edIr(1)" aria-label="Punto siguiente">▶</button>';
+      w.appendChild(b);
+    }
+    b.style.display=editMode?'flex':'none';
+    if(!editMode) return;
+    var tot=_edTotal(), ci=Math.max(0,Math.min(tot-1,+window._edCi||0));
+    window._edCi=ci;
+    document.getElementById('edNavNum').textContent='Cambio '+(ci+1)+' de '+tot;
+  }catch(e){ _logErr('edNav',e); }
+}
+function edIr(d){
+  var tot=_edTotal(); if(!tot) return;
+  var ci=Math.max(0,Math.min(tot-1,(+window._edCi||0)+d));
+  openPointInfo(ci);
+}
+async function edIrA(){
+  var tot=_edTotal(); if(!tot) return;
+  var v=await customPrompt('Número de cambio (1 a '+tot+'):',String((+window._edCi||0)+1));
+  var n=parseInt(v,10);
+  if(!(n>=1&&n<=tot)) return;
+  openPointInfo(n-1);
+}
+// Agrega un cambio a media distancia entre ese punto y el que sigue (después se mueve a su lugar).
+async function agregarDespues(ci){
+  try{
+    if(!editMode||editingWomen||ci<0||ci>=positions.length-1) return;
+    var a=positions[ci], b=positions[ci+1], n0=positions.length;
+    await insertAtPosition((a.lat+b.lat)/2,(a.lng+b.lng)/2,ci);
+    if(positions.length===n0) return; // no se agregó (se canceló)
+    setTimeout(function(){ if(editMode) openPointInfo(ci+1); },2700);
+  }catch(e){ _logErr('agregarDespues',e); }
+}
+// Mueve solo ese punto: se arrastra a su lugar y al soltarlo queda guardado.
+function moverPunto(ci){
+  try{
+    var mk=allMarkers[ci]; if(!mk||!editMode||editingWomen) return;
+    infoWin.close();
+    allMarkers.forEach(function(m){ if(m._uno){ m._uno=false; m.setDraggable(false); } });
+    mk._uno=true; mk.setMap(gmap); mk.setDraggable(true);
+    renderMarkers();
+    var noti=document.getElementById('noti');
+    if(noti){ noti.textContent='Arrastre el punto '+(ci+1)+' a su lugar'; noti.classList.add('show'); setTimeout(function(){ noti.classList.remove('show'); },4000); }
+    if(!mk._unoEsc){
+      mk._unoEsc=true;
+      mk.addListener('dragend',function(){ if(!mk._uno) return; mk._uno=false; mk.setDraggable(false); setTimeout(function(){ renderMarkers(); openPointInfo(ci); },150); });
+    }
+  }catch(e){ _logErr('moverPunto',e); }
+}
 function exportPoints(){
   // Generate JSON of current day's positions
   const day=dayNames[currentDay];
@@ -3433,7 +3532,14 @@ function renderMarkers() {
     if(visible && !current) mk.setMap(gmap);
     else if(!visible && current) mk.setMap(null);
     // Update draggable for edit mode
-    if(dragMode&&editMode&&mk.getDraggable()!==true){
+    if(mk._uno&&editMode){
+      // «Mover punto»: solo este se arrastra, y se ve grande aunque esté fuera de la capa.
+      if(!mk.getMap()) mk.setMap(gmap);
+      if(!mk._unoIc){ mk._unoIc=true; mk.setIcon(_iconFor(mk._isMine, mk._fc, true, mk._ch.grp, true)); }
+    } else if(mk._unoIc){
+      mk._unoIc=false; mk._uno=false; mk.setDraggable(false);
+      mk.setIcon(_iconFor(mk._isMine, mk._fc, showLabels, mk._ch.grp));
+    } else if(dragMode&&editMode&&mk.getDraggable()!==true){
       mk.setDraggable(true);
       mk.setIcon(_iconFor(mk._isMine, mk._fc, showLabels, mk._ch.grp, true));
     } else if(!dragMode&&mk.getDraggable()===true){
@@ -4205,6 +4311,9 @@ function toggleEdit(){
   $('mapEditTools').style.display=editMode?'flex':'none';
   if(editMode) toggleEditTools(false);
   if(!editMode&&dragMode) toggleDrag();
+  if(editMode){ var _c0=(liveGrupoData&&liveGrupoData.cambio)||1; window._edCi=Math.max(0,_c0-1); }
+  else { try{ allMarkers.forEach(function(m){ if(m._uno){ m._uno=false; m.setDraggable(false); } }); infoWin.close(); }catch(e){ _logErr('edSale',e); } }
+  _edNavPon();
   if(editMode){
     _updateUndoButton();
     _applyLayer();
@@ -5402,6 +5511,51 @@ window.addEventListener('online',function(){ try{ db.goOffline(); db.goOnline();
 // Auto-restore GPS on page load
 setTimeout(function(){if(typeof restoreUrnaState==='function')restoreUrnaState();},3000);
 
+// Por dónde va el anda en el cambio n (calle y referencia). R = ruta propia de la Virgen.
+function _andaLugar(n,R){
+  try{
+    var p=(R||positions)[n-1]; if(!p) return '';
+    var mc={lat:p.lat,lng:p.lng,num:n,lk:p.lk,w:!!R};
+    if(!_streetRef(mc)&&!R) return '';
+    var w=_displayRef(p.n||'',mc).replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,'');
+    if(/^(Salida|Regreso|Cortesías)$/.test(w)&&_streetRef(mc)) w=_streetRef(mc)+' ('+w+')';
+    return w;
+  }catch(e){ return ''; }
+}
+// Al tocar la imagen del anda en el mapa: quién la carga, por dónde va y de dónde sale ese dato.
+function andaInfo(tipo){
+  try{
+    var mk=urnaMarkers[tipo]; if(!mk||!infoWin||!gmap) return;
+    if(typeof updateBanners==='function') updateBanners();
+    var esV=(tipo==='virgen');
+    var nom=esV?(isSEMode?'Virgen Dolorosa':'María Santísima'):(isSEMode?'Santo Entierro':'Jesús Nazareno');
+    var T=function(i){ var e=document.getElementById(i); return e?(e.textContent||'').trim():''; };
+    var grp=T('grupo'+(esV?'Virgen':'Actual')+'Text');
+    var cam=(liveGrupoData&&liveGrupoData.cambio)||0, tot=positions.length, lugar='', cuenta='';
+    if(cam>0){
+      if(esV){
+        var RW=(positionsW.length>=2)?positionsW:null, vt=RW?RW.length:tot;
+        var vc=Math.min(Math.max(1,cam-(liveGrupoData.desfase||0)),vt);
+        lugar=_andaLugar(vc,RW); cuenta='Cambio '+vc+' de '+vt;
+      } else {
+        var cj=Math.min(cam,tot); lugar=_andaLugar(cj); cuenta='Cambio '+cj+' de '+tot;
+      }
+    }
+    var d=(_andaLast[tipo]&&_andaLast[tipo].val)?_andaLast[tipo].val():null;
+    var fuente=_enPausa()?'Procesión en pausa':((d&&!d.sim)?'Posición por GPS':'Posición estimada por la hora');
+    var p=mk.getPosition(), la=p.lat(), ln=p.lng();
+    infoWin.setContent('<div class="iw">'
+      +'<div class="iw-title">'+nom+'</div>'
+      +((grp||cuenta)?'<div class="iw-sub">'+_escapeHtml([grp,cuenta].filter(Boolean).join(' · '))+'</div>':'')
+      +(lugar?'<div class="iw-ref">Va por: '+_escapeHtml(lugar)+'</div>':'')
+      +'<div class="iw-kind">'+fuente+'</div>'
+      +'<button class="iw-btn" onclick="comoLlegar('+la+','+ln+')">Cómo llegar</button>'
+      +'<button class="iw-btn" onclick="openStreetView('+la+','+ln+')">Ver la calle</button>'
+      +'</div>');
+    infoWin.setPosition({lat:la,lng:ln});
+    infoWin.open(gmap);
+  }catch(e){ _logErr('andaInfo',e); }
+}
 function buscarAnda(tipo){
   const m=urnaMarkers[tipo];
   const nombre=tipo==='jesus'?'Jesús':'Virgen';
@@ -5649,6 +5803,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
         }
       });
       urnaMarkers[tipo]._iconUrl=curIcon;
+      urnaMarkers[tipo].addListener('click',function(){ andaInfo(tipo); });
       urnaMarkers[tipo]._ring=new google.maps.Circle({
         center:ll,map:gmap,radius:15,
         fillColor:curColor,fillOpacity:0.25,
@@ -5905,7 +6060,7 @@ if(_isSE){
           statusParts.push('Jesús '+(jLive?'🟢 en vivo':'⚪ inactivo'));
           if(gmap&&!window._mapsGap){
             if(!urnaMarkers.jesus){
-              urnaMarkers.jesus=new google.maps.Marker({position:ll,map:gmap,zIndex:10000,icon:{url:_asset('se-entierro-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}});
+              urnaMarkers.jesus=new google.maps.Marker({position:ll,map:gmap,zIndex:10000,icon:{url:_asset('se-entierro-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}}); urnaMarkers.jesus.addListener('click',function(){ andaInfo('jesus'); });
               urnaMarkers.jesus._ring=new google.maps.Circle({center:ll,map:gmap,radius:15,fillColor:'#e8e8e8',fillOpacity:0.25,strokeColor:'#e8e8e8',strokeWeight:5,strokeOpacity:0.9,zIndex:9999});
             } else {
               urnaMarkers.jesus.setPosition(ll); _sigueAndaMueve('jesus',ll);
@@ -5988,7 +6143,7 @@ if(_isSE){
           statusParts.push('Virgen '+(vLive?'🟢 en vivo':'⚪ inactivo'));
           if(gmap&&!window._mapsGap){
             if(!urnaMarkers.virgen){
-              urnaMarkers.virgen=new google.maps.Marker({position:llV,map:gmap,zIndex:9998,icon:{url:_asset('se-virgen-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}});
+              urnaMarkers.virgen=new google.maps.Marker({position:llV,map:gmap,zIndex:9998,icon:{url:_asset('se-virgen-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}}); urnaMarkers.virgen.addListener('click',function(){ andaInfo('virgen'); });
               urnaMarkers.virgen._ring=new google.maps.Circle({center:llV,map:gmap,radius:15,fillColor:'#3b82f6',fillOpacity:0.25,strokeColor:'#3b82f6',strokeWeight:5,strokeOpacity:0.9,zIndex:9997});
             } else {
               urnaMarkers.virgen.setPosition(llV); _sigueAndaMueve('virgen',llV);
@@ -7582,8 +7737,35 @@ function _sigueAndaPon(tipo){
   }catch(e){ _logErr('sigueAnda',e); }
 }
 function _sigueAndaMueve(tipo,ll){
-  if(_sigueAnda!==tipo||window._mapsGap||window._gmapsStubbed) return;
-  try{ if(gmap&&ll) gmap.panTo(ll); }catch(e){ _logErr('sigueAndaMueve',e); }
+  if(!_sigueAnda||window._mapsGap||window._gmapsStubbed) return;
+  try{
+    if(!gmap||!ll) return;
+    // La otra anda solo mueve el mapa cuando las dos van juntas en pantalla.
+    var v=(tipo===_sigueAnda)?_vistaAndas(tipo,ll):_vistaAndas(_sigueAnda);
+    if(!v||(tipo!==_sigueAnda&&!v.zoom)) return;
+    gmap.panTo(_centroLibre(v.ll,gmap.getZoom()));
+  }catch(e){ _logErr('sigueAndaMueve',e); }
+}
+// ---- Centrar la procesión ----
+// Los botones del mapa tapan la parte de arriba: el anda se centra en lo que queda libre.
+var _MAP_BAJA=60;
+function _andaLL(tipo){
+  var m=urnaMarkers[tipo];
+  if(!(m&&m.getPosition&&m.getMap&&m.getMap())) return null;
+  var p=m.getPosition(); return {lat:p.lat(),lng:p.lng()};
+}
+// Qué mostrar al centrar: si las dos andas van cerca, las dos (a media distancia y con el
+// acercamiento en que caben); si no, solo la principal. zoom 0 = no hace falta cambiarlo.
+function _vistaAndas(pri,llPri){
+  var a=llPri||_andaLL(pri); if(!a) return null;
+  var b=_andaLL(pri==='jesus'?'virgen':'jesus');
+  var d=b?hd(a,b):0;
+  if(!b||d<8||d>400) return {ll:a,zoom:0};
+  return {ll:{lat:(a.lat+b.lat)/2,lng:(a.lng+b.lng)/2},zoom:d<=180?17:16};
+}
+function _centroLibre(ll,zoom){
+  var mpp=156543.03392*Math.cos(ll.lat*Math.PI/180)/Math.pow(2,zoom||17);
+  return {lat:ll.lat+(_MAP_BAJA*mpp)/111320,lng:ll.lng};
 }
 // Abre Google Maps con la ruta A PIE hasta ese punto (la mayoría llega caminando; Waze solo sirve para manejar).
 function comoLlegar(lat,lng){
@@ -7597,10 +7779,12 @@ function centrarProcesion(){
   try{
     var orden=(cfg().t===27)?['virgen','jesus']:['jesus','virgen'];
     for(var i=0;i<orden.length;i++){
-      var mk=urnaMarkers[orden[i]];
-      if(mk&&mk.getPosition&&mk.getMap&&mk.getMap()){
-        if(gmap.getZoom()<17) gmap.setZoom(17);
-        gmap.panTo(mk.getPosition()); _sigueAndaPon(orden[i]); return;
+      var v=_vistaAndas(orden[i]);
+      if(v){
+        var z=gmap.getZoom();
+        if(v.zoom) z=v.zoom; else if(z<17) z=17;
+        if(z!==gmap.getZoom()) gmap.setZoom(z);
+        gmap.panTo(_centroLibre(v.ll,z)); _sigueAndaPon(orden[i]); return;
       }
     }
     var noti=document.getElementById('noti');

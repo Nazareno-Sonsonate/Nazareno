@@ -5,6 +5,28 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — Mapa: centrar bien la procesión, información al tocar el anda, editor punto por punto y estado del GPS
+
+**Commit:** `PENDIENTE`
+
+**Qué cambié**
+- **Botón «Procesión» (centrar):** `centrarProcesion()` y `_sigueAndaMueve()` usan `_vistaAndas()` y `_centroLibre()` (nuevas). El anda queda en medio de la parte libre del mapa (60 px más abajo, porque los botones tapan arriba). Si las dos andas van a 400 m o menos, se muestran las dos (a media distancia, acercamiento 17 o 16) y al seguir se mantienen las dos a la vista; si van lejos, solo la principal.
+- **Tocar la imagen del anda** abre su ventanita (`andaInfo()`, `_andaLugar()`): nombre, grupo que carga, cambio «N de total», por dónde va y si la posición es «por GPS» o «estimada por la hora», con «Cómo llegar» y «Ver la calle». También en las andas del GPS oficial de Santo Entierro.
+- **Editor del mapa:** navegador fijo abajo «◀ Cambio N de total ▶» (`_edNavPon()`, `edIr()`, `edIrA()` para ir a un número); entra en el cambio en que va la procesión. En la ventanita del punto: «Mover punto» (`moverPunto()`: se arrastra solo ese y al soltarlo se guarda) y «Agregar cambio después» (`agregarDespues()`: lo pone a media distancia del siguiente). Se quitaron de la ventanita «Anterior / Siguiente» (los reemplaza el navegador). «Herramientas» queda igual, plegado.
+- **Ventanitas del mapa:** mientras hay una abierta se guardan los botones del mapa (`.map-wrap:has(.iw)` en `app.css`), que la tapaban y tapaban su ✕.
+- **Administrador → GPS:** el renglón dice «Con señal: Jesús y Virgen» o «Sin señal» (`_gpsResumen()`), y la pantalla trae arriba el estado de cada anda con hace cuántos segundos llegó y la precisión (`_gpsEstado()`, `_gpsEstadoPon()`, se refresca cada 3 s). La posición calculada por la hora no cuenta como señal.
+- **«Conectar aplicación» sin la aplicación instalada:** el enlace lleva `S.browser_fallback_url`; el teléfono vuelve a la app con `?gps=falta` y sale el aviso «Falta instalar la aplicación…» en vez de abrir la tienda.
+
+**Verificación** (390×844, las dos apps, con dobles: nada escrito en la base)
+- `guionMapa3` 21 + 5 por app, `guionGpsEstado` 8 por app, `guionMapaSigue` 36, `guionBuscar` 28, `guionGpsFila` 14 por app, `guionMenuSencillo` 78 por app, `guionF` 71, `guionG` 54, `guionEnsayo` 117, `guionGpsVirgen` 60 por app, `guionFiltroGps` 17 por app, `guionTresMejoras` 24 y 23, `guionNombres` 40, `guionMensaje` 29 por app, `guionChip` 9+1 por app, `guionC`, `guionD`: sin fallas.
+- Puestas al día porque esperaban el centrado de antes: `guionMapaSigue`, `guionBuscar`, `guionGpsFila`.
+
+**Pendientes / notas**
+- Sin probar en un teléfono de verdad: el aviso «Falta instalar la aplicación» (hace falta un teléfono sin la APK) y el arrastre con el dedo de «Mover punto».
+- «Mover punto» y «Agregar cambio después» no salen al editar la ruta de la Virgen («Ruta mujeres»): ahí sigue «Mover puntos» de Herramientas.
+- `:has()` no existe en navegadores de antes de 2022: en esos los botones siguen tapando la ventanita, como antes.
+- Punto de regreso: `9ce01dd`.
+
 ## 2026-12-27 — La gente ve la misma cuenta que el administrador (ajuste del reloj)
 
 **Commit:** `48acca5`

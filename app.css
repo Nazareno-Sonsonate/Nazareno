@@ -658,3 +658,20 @@ body.se-mode [style*="color:#7c3aed"],
 body.se-mode [style*="color: #7c3aed"]{color:var(--accent)!important}
 body.se-mode [style*="border-color:#c084fc"],
 body.se-mode [style*="border-color: #c084fc"]{border-color:var(--accent)!important}
+
+/* Editor del mapa: navegador punto por punto */
+.ed-nav{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:none;gap:6px;align-items:stretch;padding:6px;border-radius:16px;background:rgba(20,20,28,.92);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.ed-nav button{min-width:48px;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:#33333f;color:#fff;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
+.ed-nav .ed-nav-num{min-width:136px;background:#fff;color:#14141c;font-size:16px;white-space:nowrap}
+body.big-text .ed-nav .ed-nav-num{font-size:18px}
+/* Con una ventanita abierta se guardan los botones del mapa: la tapaban (y tapaban su ✕). */
+.map-wrap:has(.iw) .map-public-tools,.map-wrap:has(.iw) .map-edit{visibility:hidden}
+/* Administrador → GPS: estado de la señal de cada anda */
+.gps-estado{margin:0 0 14px;border:1px solid rgba(128,128,128,.35);border-radius:14px;overflow:hidden}
+.gps-fila{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;flex-wrap:wrap}
+.gps-fila+.gps-fila{border-top:1px solid rgba(128,128,128,.25)}
+.gps-punto{flex:none;width:12px;height:12px;border-radius:50%;background:#9a9aa5}
+.gps-fila.ok .gps-punto{background:#1a73e8}
+.gps-nom{font-weight:800}
+.gps-txt{margin-left:auto;opacity:.85}
+.gps-fila.ok .gps-txt{opacity:1;font-weight:700}
