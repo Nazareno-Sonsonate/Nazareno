@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — La ventanita de un cambio se puede cerrar en tema oscuro y lleva a editar
 
-**Commit:** PENDIENTE
+**Commit:** `1883878`
 
 **Qué cambié**
 - En tema oscuro la ✕ de Google salía blanca sobre blanco y la calle casi no se leía (`app.css`). Como la ventanita esconde los botones del mapa, tampoco se llegaba a «Editar».
