@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Renglón «GPS» en «Administrador»: bajar la aplicación para el teléfono del anda
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `2c69686`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Pedido de Javier: una aplicación Android opcional para que un teléfono haga de GPS del anda con la pantalla apagada, «que se baje desde la misma app». Regreso: `a1bfc7e`. No se borró ni se renombró ninguna función.
 
@@ -27,7 +27,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Filtro del GPS: el anda no se despega del recorrido ni da brincos
 
-**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+**Agente:** Claude (Claude Code)  **Commit:** `2c69686`  **Rama:** `claude/ensayo-cualquier-dia`
 
 **Qué cambié:** Pedido de Javier («Dale»): que una lectura de GPS disparada no saque el anda del recorrido. Solo `app.js`. Regreso: `a1bfc7e`. No se borró ni se renombró ninguna función.
 
