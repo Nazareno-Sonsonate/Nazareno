@@ -679,6 +679,10 @@ body.se-mode [style*="border-color: #c084fc"]{border-color:var(--accent)!importa
 .ed-nav.mueve .ed-moviendo{display:flex}
 body.big-text .ed-nav .ed-nom{font-size:21px}
 body.big-text .ed-calle,body.big-text .ed-num{font-size:17px}
+/* La ventanita siempre es blanca: en tema oscuro la ✕ de Google y la calle salían claras y no se veían. */
+.gm-style .gm-style-iw{color-scheme:light}
+.gm-style .gm-style-iw .gm-ui-hover-effect>span{background-color:#1d1522!important}
+.iw .ref-lm{color:#4f4558}
 /* Con una ventanita abierta se guardan los botones del mapa: la tapaban (y tapaban su ✕). */
 .map-wrap:has(.iw) .map-public-tools,.map-wrap:has(.iw) .map-edit{visibility:hidden}
 /* Administrador → GPS: estado de la señal de cada anda */

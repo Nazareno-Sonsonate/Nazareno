@@ -2046,6 +2046,7 @@ function _createMap(){
     styles:_mapStyles()
   });
   infoWin = new google.maps.InfoWindow();
+  gmap.addListener('click',function(){ infoWin.close(); }); // tocar el mapa cierra la ventanita
   // Los circulitos son imágenes que Google pinta todas juntas (ver _circImg), así
   // que se quedan en el mapa mientras se acerca o se aleja; antes se quitaban todos
   // y volvían al soltar. Cuando el mapa queda quieto ('idle') se acomodan al
@@ -3319,11 +3320,15 @@ function openPointInfo(ci){
     :('<div class="iw-title">Grupo #'+grp+'</div><div class="iw-sub">Cambio #'+num+'</div>');
   var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle</button>';
   var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar</button>';
-  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+ir+sv+'</div>');
+  // Administrador: del cuadro se pasa directo a editar ese cambio (con la lista de la Virgen no: es otra ruta).
+  var ed=(isAdmin&&!isShared&&rutaPI===positions)?'<button class="iw-btn alt" onclick="editarCambio('+ci+')">Editar este cambio</button>':'';
+  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+ed+ir+sv+'</div>');
   if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
   infoWin.setPosition({lat:p.lat,lng:p.lng});
   infoWin.open(gmap);
 }
+
+function editarCambio(ci){ infoWin.close(); if(!editMode) toggleEdit(); if(editMode) openPointInfo(ci); }
 
 // ---- Editor: ir punto por punto, en orden ----
 function _edTotal(){ try{ return _rutaLista(cfg()).length; }catch(e){ return positions.length; } }

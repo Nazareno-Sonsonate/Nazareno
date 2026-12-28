@@ -5,6 +5,19 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — La ventanita de un cambio se puede cerrar en tema oscuro y lleva a editar
+
+**Commit:** PENDIENTE
+
+**Qué cambié**
+- En tema oscuro la ✕ de Google salía blanca sobre blanco y la calle casi no se leía (`app.css`). Como la ventanita esconde los botones del mapa, tampoco se llegaba a «Editar».
+- Tocar el mapa cierra la ventanita.
+- Administradores: botón «Editar este cambio» (`editarCambio()`) en la ventanita; abre la hoja del editor en ese cambio.
+
+**Verificación:** `guionCerrar` (nueva), en las dos apps y los dos temas; `guionHojaEditor`, `guionMapa3`.
+
+**Pendientes / notas:** punto de regreso `e7bb342`.
+
 ## 2026-12-28 — Los nombres de los lugares van arriba y hoja nueva para editar cada cambio
 
 **Commit:** `4b7406e`
