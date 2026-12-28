@@ -5,6 +5,21 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — «Ver la calle» sigue a las flechas y mira al punto
+
+**Commit:** PENDIENTE
+
+**Qué cambié**
+- En el editor, con la foto de la calle abierta, ◀ ▶ (e «Ir a otro cambio») pasan también la foto (`openPointInfo()`). Tocando rápido vale solo la última (`_svPedido`).
+- La cámara ya no abre siempre al norte: mira al punto; si la foto se tomó a menos de 3 m, mira hacia donde sigue la ruta (`_svMira()`). Flecha amarilla en el lugar del punto (`_svMarca`).
+- La hoja avisa «Foto en el mismo punto» o «Foto a N m del punto» (más de 20 m).
+- «Mover punto» cierra la foto y vuelve al mapa; al cerrarla, el mapa queda en ese cambio.
+- Se reusa el mismo visor: Google cobra por visor creado.
+
+**Verificación:** `guionCalle` (nueva) en las dos apps; `guionCerrar`, `guionHojaEditor`, `guionMapa3`.
+
+**Pendientes / notas:** las fotos son de Google (casi todas de agosto de 2023) y algunas vienen inclinadas. Punto de regreso `22e6faa`.
+
 ## 2026-12-28 — La ventanita de un cambio se puede cerrar en tema oscuro y lleva a editar
 
 **Commit:** `1883878`

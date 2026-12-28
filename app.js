@@ -2006,7 +2006,7 @@ function _mapsArrived(){
     _wpSig=''; _wpZoomHooked=false;
     gpsMarker=null; gpsCircle=null;
     urnaMarkers.jesus=null; urnaMarkers.virgen=null; rawGpsDots={};
-    streetViewPano=null; _svService=null;
+    streetViewPano=null; _svService=null; _svMarca=null;
     _createMap();
     if(positions&&positions.length>0){ drawRouteLine(); calc(); fitBounds(); }
     restoreMapView();
@@ -3301,6 +3301,7 @@ function openPointInfo(ci){
   if(editMode&&!editingWomen){
     infoWin.close(); _edMover(null); window._edCi=ci; _edNavPon();
     if(gmap&&!window._gmapsStubbed){ if((gmap.getZoom()||0)<17) gmap.setZoom(17); gmap.panTo(_edCentro(rutaPI[ci])); } // de lejos no se distingue
+    if(_svAbierta()) edCalleVer(); // viendo la calle, la foto pasa al mismo cambio
     return;
   }
   var ch=(changes&&changes[ci])?changes[ci]:null;
@@ -3435,7 +3436,7 @@ async function agregarDespues(ci){
 function moverPunto(ci){
   try{
     var mk=allMarkers[ci]; if(!mk||!editMode||editingWomen) return;
-    infoWin.close();
+    infoWin.close(); if(_svAbierta()) closeStreetView(); // el punto se arrastra en el mapa
     allMarkers.forEach(function(m){ if(m._uno){ m._uno=false; m.setDraggable(false); } });
     mk._uno=true; mk.setMap(gmap); mk.setDraggable(true);
     renderMarkers();
@@ -6803,6 +6804,21 @@ function updateBanners(){
 // ========== STREET VIEW ==========
 var streetViewPano=null;
 var _svService=null;
+var _svMarca=null, _svPedido=0;
+function _svAbierta(){ var sv=document.getElementById('streetView'); return !!sv&&sv.style.display==='block'; }
+function _svRumbo(a,b){
+  var k=Math.PI/180, y=(b.lng-a.lng)*Math.cos(a.lat*k), x=b.lat-a.lat;
+  return (Math.atan2(y,x)/k+360)%360;
+}
+// Hacia dónde mira la cámara: al punto; si la foto se tomó casi encima, hacia donde sigue la ruta.
+function _svMira(foto,p){
+  if(hd(foto,p)>=3) return _svRumbo(foto,p);
+  var l=_rutaLista(cfg()), i=l.findIndex(function(q){ return q.lat===p.lat&&q.lng===p.lng; });
+  if(i<0) return hd(foto,p)>1?_svRumbo(foto,p):0;
+  for(var j=i+1;j<l.length;j++) if(hd(l[j],p)>8) return _svRumbo(p,l[j]);
+  for(j=i-1;j>=0;j--) if(hd(l[j],p)>8) return _svRumbo(l[j],p);
+  return 0;
+}
 function openStreetView(lat,lng){
   var sv=document.getElementById('streetView');
   var mapEl=document.getElementById('map');
@@ -6818,7 +6834,9 @@ function openStreetView(lat,lng){
   // off-road) coordinate, which is what made Street View show a broken/blank
   // screen. Widen the search, and fall back to a clear message if there is no
   // coverage near this point.
-  _svService.getPanorama({location:{lat:lat,lng:lng},radius:200},function(data,status){
+  var pedido=++_svPedido, p={lat:lat,lng:lng}; // tocando ▶ rápido, solo vale la última
+  _svService.getPanorama({location:p,radius:200,preference:'nearest'},function(data,status){
+    if(pedido!==_svPedido) return;
     if(status==='OK'&&data&&data.location){
       mapEl.style.display='none';
       sv.style.display='block';
@@ -6830,21 +6848,32 @@ function openStreetView(lat,lng){
         });
       }
       streetViewPano.setPano(data.location.pano);
-      streetViewPano.setPov({heading:0,pitch:0});
+      var foto={lat:data.location.latLng.lat(),lng:data.location.latLng.lng()};
+      streetViewPano.setPov({heading:_svMira(foto,p),pitch:-12});
       streetViewPano.setZoom(1);
       streetViewPano.setVisible(true);
+      // Marca amarilla en el lugar del punto.
+      if(!_svMarca) _svMarca=new google.maps.Marker({clickable:false,
+        icon:{path:google.maps.SymbolPath.BACKWARD_CLOSED_ARROW,scale:9,fillColor:'#fbbf24',fillOpacity:1,strokeColor:'#1d1522',strokeWeight:3}});
+      _svMarca.setPosition(p); _svMarca.setMap(streetViewPano);
+      var lejos=Math.round(hd(foto,p)), num=document.getElementById('edNavNum');
+      if(editMode&&num&&(lejos>20||hd(foto,p)<3)) num.textContent+=lejos>20?' · Foto a '+lejos+' m del punto':' · Foto en el mismo punto';
     } else {
-      alert('No hay Street View disponible cerca de este punto.');
+      if(_svAbierta()) closeStreetView();
+      alert('No hay foto de la calle cerca de este punto.');
     }
   });
 }
 function closeStreetView(){
+  _svPedido++;
   var sv=document.getElementById('streetView');
   var mapEl=document.getElementById('map');
   var btn=document.getElementById('bStreet');
   if(sv) sv.style.display='none';
   if(mapEl) mapEl.style.display='block';
   if(btn) btn.style.display='none';
+  // El mapa vuelve en el cambio que se estaba viendo.
+  if(editMode&&!editingWomen&&gmap&&!window._gmapsStubbed){ _edNavPon(); var p=positions[+window._edCi||0]; if(p) gmap.panTo(_edCentro(p)); }
 }
 
 // ========== CONFIG SYNC ==========
