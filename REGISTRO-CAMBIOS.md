@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — El anda ya no parpadea en el mapa de quien no es administrador
 
-**Commit:** `PENDIENTE`
+**Commit:** `5c775a0`
 
 **Qué cambié**
 - `app.js`, `_ponerAnda()`: el teléfono que no es de administrador ya no intenta escribir la posición calculada del anda en la base (la base lo rechazaba y, con cada rechazo, la imagen del anda se borraba y volvía a salir a los 3 segundos). Ahora la dibuja solo en su pantalla, igual que en el ensayo de un solo teléfono. Si llega un dato de la base (GPS o administrador), ese manda durante 20 s.
