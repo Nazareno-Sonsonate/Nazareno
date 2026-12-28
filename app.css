@@ -627,9 +627,10 @@ select.input option{background:#fff;color:#111}
 .adm-mt{margin-top:10px}
 /* Administrador: renglones que abren cada tema en su pantalla (como los del menú) */
 .adm-filas{margin:16px -18px -18px}
-.adm-filas .mm-row{padding-left:18px;padding-right:18px}
+.adm-filas .mm-row{min-height:60px;padding:6px 18px}
 #admTitulo{flex:1;min-width:0}
 .adm-msg .input,.adm-msg .adm-note{margin-top:10px}
+a.adm-link{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 #admAtras{font-size:26px}
 /* Aviso corto del ensayo (sale abajo y se va solo) */
 .ens-aviso{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:10001;padding:12px 14px;border-radius:12px;background:rgba(20,20,20,.96);color:#fff;font-size:var(--fs-2);font-weight:600;line-height:1.35;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.45)}

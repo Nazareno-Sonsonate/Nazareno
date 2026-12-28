@@ -129,6 +129,13 @@ window._forceSE = true;
     </div>
     </div>
     <div id="adminLiveControls"></div>
+    <!-- GPS: aplicación opcional para que un teléfono Android haga de GPS del anda -->
+    <div id="admVGps" style="display:none">
+      <div class="hint">Un teléfono Android con esta aplicación manda la ubicación del anda, también con la pantalla apagada.</div>
+      <a class="btn-primary adm-mt adm-link" href="../gps-procesion.apk" download="gps-procesion.apk">Descargar aplicación</a>
+      <button class="btn-tonal adm-mt" onclick="gpsConectar()">Conectar aplicación</button>
+      <div class="adm-note adm-mt">Solo para Android. Primero se descarga y se instala; después «Conectar aplicación» la abre con esta cuenta, sin contraseña.</div>
+    </div>
     <!-- Mensaje para todos (antes iba arriba de la pantalla, siempre a la vista) -->
     <div id="admVMensaje" style="display:none">
     <div id="broadcastInput" class="adm-msg">

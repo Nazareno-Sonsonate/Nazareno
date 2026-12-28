@@ -5,6 +5,48 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — Renglón «GPS» en «Administrador»: bajar la aplicación para el teléfono del anda
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Pedido de Javier: una aplicación Android opcional para que un teléfono haga de GPS del anda con la pantalla apagada, «que se baje desde la misma app». Regreso: `a1bfc7e`. No se borró ni se renombró ninguna función.
+
+- Archivo nuevo `gps-procesion.apk` en la raíz (21 KB). Su código y el guion de armado están fuera de este repo, en `procesion-sonsonate-app\gps-android\` (la firma también; no se sube).
+- Renglón «GPS» en «Administrador» (después de «Mensaje para todos») que abre la pantalla `#admVGps` con el enlace «Descargar aplicación» (`../gps-procesion.apk`). `_ADM_TIT`, `admVista()` y `_admInicioHtml()` en `app.js`; la pantalla en los dos `index.html`.
+- `app.css`: `a.adm-link` y los renglones de «Administrador» un poco más bajos (60 px) para que los seis quepan sin bajar.
+- La aplicación no pide contraseña: el botón «Conectar aplicación» (`gpsConectar()`, `_gpsEnlace()`) la abre en ese mismo teléfono ya con la sesión del editor. Escribe en los nodos `jesus` / `virgen`; no cambia reglas ni servidor.
+
+**Verificación:** `node --check app.js` bien. A 390×844, las dos apps, sin escribir en la base: `guionGpsFila.js` (nueva) 11 comprobaciones en cada app, 0 fallas; `guionMenuSencillo.js` 78 en cada app; `guionMensaje.js` 29 en cada app; `guionF.js` 71. La APK arma y queda firmada (`apksigner verify`).
+
+**Pendientes / notas:**
+- **La APK y el botón «Conectar» no se han probado en un teléfono de verdad.** Javier pidió publicarlo para probarlo en el suyo (su teléfono usa la app en vivo).
+- Los botones «Anda Jesús / Anda Virgen» de «Opciones del mapa» siguen con su falla (no salen si la sesión se reconoce después de arrancar); no se tocaron.
+- Respaldo en `procesion-sonsonate-app\referencias\filtro-gps-y-renglon-gps.patch`.
+
+---
+
+## 2026-12-27 — Filtro del GPS: el anda no se despega del recorrido ni da brincos
+
+**Agente:** Claude (Claude Code)  **Commit:** `PENDIENTE`  **Rama:** `claude/ensayo-cualquier-dia`
+
+**Qué cambié:** Pedido de Javier («Dale»): que una lectura de GPS disparada no saque el anda del recorrido. Solo `app.js`. Regreso: `a1bfc7e`. No se borró ni se renombró ninguna función.
+
+- Funciones nuevas `_gpsRuta()`, `_gpsProyecta()` y `_gpsFiltra()` (antes de `findNearestCambio`). Toda lectura de GPS de verdad (las que no traen `sim`) pasa por el filtro en `listenAnda`: se pega al recorrido cerca del cambio en que van; no se usa si cae a más de 60 m del recorrido, si es un brinco (más de 40 m + 3 m por segundo desde la última buena) o si retrocede más de 25 m; un pasito atrás deja el anda donde estaba. A los 2 minutos sin lectura buena, o al cambiar de día, se empieza de nuevo.
+- Una lectura que no se usa deja el anda donde estaba, no mueve el cambio y **no cuenta como señal** (a los 2 minutos la app dice «Sin señal de GPS» y avanza por la hora).
+- Ahora el anda se dibuja pegada al recorrido en **todos** los teléfonos; antes solo en los de administrador (la gente veía el punto crudo).
+- La Virgen se compara con su propia ruta cuando la tiene (`positionsW`) y su cambio usa la lectura ya filtrada.
+- El administrador sigue viendo el puntito amarillo de la lectura cruda, también cuando se rechaza.
+
+**Verificación:** `node --check app.js` bien. A 390×844, las dos apps, con dobles (nada se escribió en la base): `guionFiltroGps.js` (nueva) 17 comprobaciones en cada app, 0 fallas; `guionGpsVirgen.js` 60 en cada app; `guionMenuSencillo.js` 78 en cada app; `guionMapaSigue.js` 36; `guionBuscar.js` 28; `guionEnsayo.js` 117; `guionF.js` 71. Tres pruebas viejas daban brincos de varias cuadras en un instante: ahora empiezan cada señal sin lectura anterior.
+
+**Pendientes / notas:**
+- Sin probar con un GPS de verdad caminando el recorrido. Los números (60 m, 40 m, 3 m/s, 25 m) son de partida y se afinan con esa prueba.
+- Fuera del recorrido (por ejemplo probando desde una casa) el anda ya no se dibuja.
+- Falla hallada, sin arreglar: `showUrnaButton()` solo corre al arrancar el mapa; si la sesión de administrador se reconoce después, «Anda Jesús» / «Anda Virgen» nunca salen en «Opciones del mapa». Propuesto a Javier: renglón «GPS de este teléfono» en «Administrador».
+- Respaldo en `procesion-sonsonate-app\referencias\filtro-gps.patch`.
+
+---
+
 ## 2026-12-27 — El letrero «Ensayo» ya no tapa el título y Santo Entierro ya no enseña «GPS oficial — inactivo»
 
 **Agente:** Claude (Claude Code)  **Commit:** `c44d9b1`  **Rama:** `claude/ensayo-cualquier-dia`

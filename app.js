@@ -1506,7 +1506,7 @@ setInterval(function(){
 // señal, − y + y la pausa. Lo demás son renglones que abren cada uno su pantalla: Antes de
 // salir, La Virgen, Ensayo, Últimos cambios y Editores. window._admVista dice cuál se ve
 // ('' = la principal).
-var _ADM_TIT={antes:'Antes de salir',virgen:'La Virgen',mensaje:'Mensaje para todos',ensayo:'Ensayo',registro:'Últimos cambios',editores:'Editores'};
+var _ADM_TIT={antes:'Antes de salir',virgen:'La Virgen',mensaje:'Mensaje para todos',gps:'GPS',ensayo:'Ensayo',registro:'Últimos cambios',editores:'Editores'};
 function openAdmin(v){
   if(isShared) return;
   var p=$('admP'), o=$('admOverlay');
@@ -1535,11 +1535,26 @@ function admVista(v){
   if(va) va.style.display=(v==='antes')?'':'none';
   if(ve) ve.style.display=(v==='editores')?'':'none';
   var vm=$('admVMensaje'); if(vm) vm.style.display=(v==='mensaje')?'':'none';
+  var vg=$('admVGps'); if(vg) vg.style.display=(v==='gps')?'':'none';
   if(v==='mensaje') _admMsgPon();
   if(v==='antes') _cortesiasPrep();
   _admPinta();
   if(v==='registro') verRegistroAdmin();
   if(p) p.scrollTop=0;
+}
+// GPS: abre la aplicación «GPS Procesión» de este teléfono ya con la sesión del editor, sin contraseña.
+// Le pasa el pase largo de la sesión (el mismo que guarda el navegador); va directo a esa aplicación.
+function _gpsEnlace(){
+  var u=null; try{ u=firebase.auth().currentUser; }catch(e){ _logErr('swallow',e); }
+  if(!u||!u.refreshToken) return '';
+  return 'intent://entrar#Intent;scheme=gpsprocesion;package=org.nazarenosonsonate.gps;S.pase='+encodeURIComponent(u.refreshToken)+';S.correo='+encodeURIComponent(u.email||'')+';end';
+}
+function gpsConectar(){
+  var e=_gpsEnlace();
+  if(!e){ customAlert('Para conectar la aplicación hace falta la sesión de editor en este teléfono.'); return; }
+  if(!/Android/i.test(navigator.userAgent)){ customAlert('La aplicación es solo para Android. Abra esta pantalla en el teléfono que la tiene instalada.'); return; }
+  _logAdmin('Conectó la aplicación del GPS en un teléfono');
+  location.href=e;
 }
 // Mensaje para todos: dice si hay uno puesto y solo entonces ofrece quitarlo.
 function _admMsgPon(){
@@ -1631,6 +1646,7 @@ function _admInicioHtml(tot,cam,sacaDef,t0){
   h+=fila('virgen','La Virgen',(_gpsVViva()?'Va con GPS · ':'')+vd+(vd===1?' cambio':' cambios')+' atrás de Jesús');
   var mT=window._msgTodos||'';
   h+=fila('mensaje','Mensaje para todos',mT?('Puesto: «'+_escapeHtml(mT.length>34?mT.slice(0,33)+'…':mT)+'»'):'Sin mensaje puesto');
+  h+=fila('gps','GPS','Aplicación para el teléfono del anda');
   h+=fila('ensayo','Ensayo',_ensayoOn()?'Encendido':(window._ensHay?'Hay uno en marcha':'Apagado'));
   h+=fila('registro','Últimos cambios','Registro de ajustes');
   if(isSuperAdmin) h+=fila('editores','Editores','Cuentas autorizadas');
@@ -5489,6 +5505,49 @@ function _virgenPorGps(nv){
   _ponerDesfase(d,true);
   return true;
 }
+// ---- Filtro del GPS ----
+// Toda lectura de un GPS de verdad pasa por aquí antes de dibujarse o de mover el cambio:
+//  · se pega al recorrido (cerca del cambio en que van); a más de 60 m del recorrido no se usa;
+//  · si para llegar ahí el anda tendría que haber corrido (más de 40 m + 3 m por segundo), no se usa;
+//  · no retrocede: un paso corto hacia atrás deja el anda donde estaba; uno largo no se usa.
+// Una lectura que no se usa deja el anda donde estaba y no cuenta como señal. Si pasan 2 minutos
+// sin una buena, se empieza de nuevo (y mientras tanto la app avanza por la hora, como siempre).
+var GPS_F_LEJOS=60, GPS_F_HOLGURA=40, GPS_F_VEL=3, GPS_F_ATRAS=25, GPS_F_OLVIDO=120000;
+var _gpsF={jesus:null,virgen:null};
+function _gpsRuta(tipo){ return (tipo==='virgen'&&positionsW.length>=2)?positionsW:positions; }
+function _gpsProyecta(tipo,p){
+  var pts=_gpsRuta(tipo);
+  if(!pts||pts.length<2) return null;
+  var c=(tipo==='virgen')?_cambioVirgenAhora():(+currentGrupoActual||0);
+  var i0=0, i1=pts.length-1;
+  if(c>0){ i0=Math.max(0,c-5); i1=Math.min(pts.length-1,c+8); }
+  var best=null;
+  for(var i=i0;i<i1;i++){
+    var a=pts[i], b=pts[i+1], dx=b.lng-a.lng, dy=b.lat-a.lat, l2=dx*dx+dy*dy;
+    if(l2===0) continue;
+    var t=((p.lng-a.lng)*dx+(p.lat-a.lat)*dy)/l2; t=Math.max(0,Math.min(1,t));
+    var q={lat:a.lat+t*dy,lng:a.lng+t*dx}, dq=hd(p,q);
+    if(!best||dq<best.d) best={lat:q.lat,lng:q.lng,d:dq,prog:i+t};
+  }
+  return best;
+}
+function _gpsFiltra(tipo,raw){
+  var pr=_gpsProyecta(tipo,raw);
+  if(!pr) return {ok:true,ll:raw}; // sin recorrido cargado no hay con qué comparar
+  var ahora=Date.now(), u=_gpsF[tipo];
+  if(u&&(u.dia!==currentDay||ahora-u.t>GPS_F_OLVIDO)) u=_gpsF[tipo]=null;
+  var por='';
+  if(pr.d>GPS_F_LEJOS) por='lejos';
+  else if(u){
+    var salto=hd(u,pr);
+    if(salto>GPS_F_HOLGURA+GPS_F_VEL*(ahora-u.t)/1000) por='salto';
+    else if(pr.prog<u.prog&&salto>GPS_F_ATRAS) por='atras';
+  }
+  if(por) return {ok:false,por:por,ll:u?{lat:u.lat,lng:u.lng}:null};
+  if(u&&pr.prog<u.prog){ u.t=ahora; return {ok:true,ll:{lat:u.lat,lng:u.lng}}; }
+  _gpsF[tipo]={lat:pr.lat,lng:pr.lng,prog:pr.prog,t:ahora,dia:currentDay};
+  return {ok:true,ll:{lat:pr.lat,lng:pr.lng}};
+}
 function findNearestCambio(lat,lng){
   if(positions.length<2) return -1;
   gpsReadings.push({lat:lat,lng:lng,t:Date.now()});
@@ -5570,11 +5629,14 @@ function listenAnda(tipo,imgUrl,color,zIdx){
     }
     const raw={lat:d.lat,lng:d.lng};
     var isRealGPS=(Date.now()-window._lastRealGPS<GPS_TIMEOUT);
-    const ll=isRealGPS?snapToRoute(raw):raw;
+    // GPS de verdad: pasa por el filtro (pegado al recorrido, sin brincos ni retrocesos). El reloj simulado, no.
+    var fil=d.sim?null:_gpsFiltra(tipo,raw);
+    var rech=!!fil&&!fil.ok;
+    const ll=fil?fil.ll:(isRealGPS?snapToRoute(raw):raw);
     var curIcon=getAndaIcon(tipo);
     var curColor=getAndaColor(tipo);
 
-    if(!urnaMarkers[tipo]&&gmap&&!window._mapsGap){
+    if(ll&&!urnaMarkers[tipo]&&gmap&&!window._mapsGap){
       urnaMarkers[tipo]=new google.maps.Marker({
         position:ll, map:gmap, zIndex:zIdx,
         icon:{
@@ -5590,7 +5652,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
         strokeColor:curColor,strokeWeight:5,strokeOpacity:0.9,
         zIndex:zIdx-1
       });
-    } else if(urnaMarkers[tipo]){
+    } else if(ll&&urnaMarkers[tipo]){
       smoothMove(tipo,ll);
       // Update icon if SE mode changed
       if(urnaMarkers[tipo]._iconUrl!==curIcon&&!window._mapsGap){
@@ -5600,7 +5662,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
       }
     }
     // Show small raw GPS dot when real GPS is active (to see if drifting)
-    if(isRealGPS&&tipo==='jesus'&&!isShared){
+    if((isRealGPS||rech)&&tipo==='jesus'&&!isShared){
       if(!rawGpsDots[tipo]&&gmap&&!window._mapsGap){
         rawGpsDots[tipo]=new google.maps.Circle({
           center:raw,map:gmap,radius:4,
@@ -5616,7 +5678,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
       rawGpsDots[tipo].setMap(null);
     }
     // GPS Auto-advance: if this is the main anda (jesus) and auto is on
-    if(tipo==='jesus'&&autoAdvanceGPS&&!isShared&&!window._andaReplay&&!d.sim){
+    if(tipo==='jesus'&&autoAdvanceGPS&&!isShared&&!window._andaReplay&&!d.sim&&!rech){
       window._lastRealGPS=Date.now();
       // Sin interruptor: el GPS solo mueve el cambio el día de la procesión (o en ensayo).
       var nearCambio=_esHoyLaProcesion()?findNearestCambio(ll.lat,ll.lng):-1;
@@ -5660,9 +5722,9 @@ function listenAnda(tipo,imgUrl,color,zIdx){
       }
     }
     // La Virgen por GPS: su cambio lo da su propio GPS (se guarda como «cambios atrás de Jesús»).
-    if(tipo==='virgen'&&autoAdvanceGPS&&!isShared&&!window._andaReplay&&!d.sim){
+    if(tipo==='virgen'&&autoAdvanceGPS&&!isShared&&!window._andaReplay&&!d.sim&&!rech){
       window._lastRealGPSV=Date.now();
-      var nearV=_esHoyLaProcesion()?findNearestCambioV(raw.lat,raw.lng):-1;
+      var nearV=_esHoyLaProcesion()?findNearestCambioV(ll.lat,ll.lng):-1;
       if(nearV>0) _virgenPorGps(nearV);
     }
   };
