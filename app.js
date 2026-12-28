@@ -1845,7 +1845,9 @@ var _MAP_LOAD_WAIT_MS=15000;
 // teléfono, salvo que esté llegando una de verdad (para no pelear con ella).
 var _andaBaseT={jesus:0,virgen:0};
 function _ponerAnda(tipo,o){
-  if(!_ensayoSolo()){ _dbref(tipo).set(o); return; }
+  // Quien no es administrador no puede escribir el anda en la base: la base rechazaba el dato y el anda
+  // aparecía y desaparecía en el mapa. Su posición calculada por la hora se dibuja solo en su teléfono.
+  if(!_ensayoSolo()&&!isShared){ _dbref(tipo).set(o); return; }
   if(Date.now()-_andaBaseT[tipo]<20000) return;
   try{ if(_andaCb[tipo]) _andaCb[tipo]({val:function(){return o;},_local:true}); }catch(e){ _logErr('andaLocal',e); }
 }

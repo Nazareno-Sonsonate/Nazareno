@@ -5,6 +5,21 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-27 — El anda ya no parpadea en el mapa de quien no es administrador
+
+**Commit:** `PENDIENTE`
+
+**Qué cambié**
+- `app.js`, `_ponerAnda()`: el teléfono que no es de administrador ya no intenta escribir la posición calculada del anda en la base (la base lo rechazaba y, con cada rechazo, la imagen del anda se borraba y volvía a salir a los 3 segundos). Ahora la dibuja solo en su pantalla, igual que en el ensayo de un solo teléfono. Si llega un dato de la base (GPS o administrador), ese manda durante 20 s.
+
+**Verificación**
+- Entrando al ensayo compartido como persona sin sesión (390×844): antes, las imágenes de Jesús y la Virgen aparecían medio segundo y desaparecían; después, 75 s seguidos fijas y avanzando parejo (`guionParpadeo.js`).
+- Sin fallas: `guionEnsayo` 117, `guionGpsVirgen` 60 por app, `guionFiltroGps` 17 por app, `guionMapaSigue` 36, `guionF` 71.
+
+**Pendientes / notas**
+- Sin probar con un administrador moviendo el anda al mismo tiempo que la gente mira.
+- Punto de regreso: `bcfc5a8`.
+
 ## 2026-12-27 — Renglón «GPS» en «Administrador»: bajar la aplicación para el teléfono del anda
 
 **Agente:** Claude (Claude Code)  **Commit:** `2c69686`  **Rama:** `claude/ensayo-cualquier-dia`
