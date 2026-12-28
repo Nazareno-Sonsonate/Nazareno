@@ -19,7 +19,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 **Verificación:** `node --check app.js` bien. A 390×844, las dos apps, sin escribir en la base: `guionGpsFila.js` (nueva) 11 comprobaciones en cada app, 0 fallas; `guionMenuSencillo.js` 78 en cada app; `guionMensaje.js` 29 en cada app; `guionF.js` 71. La APK arma y queda firmada (`apksigner verify`).
 
 **Pendientes / notas:**
-- **La APK y el botón «Conectar» no se han probado en un teléfono de verdad.** Javier pidió publicarlo para probarlo en el suyo (su teléfono usa la app en vivo).
+- **Probado en el teléfono de Javier (Xiaomi 15T, 27-dic noche):** «Conectar aplicación» abre la aplicación con la cuenta, sin contraseña; «Empezar» manda la ubicación (±1 a 2 m) al nodo `jesus`; con la pantalla apagada siguió mandando cada 12 s durante 2,5 minutos; «Parar» borra el nodo. La primera APK publicada (1.1) no mandaba: la clave de la app solo acepta pedidos con la página de la procesión como origen; la **1.2** ya lo indica (commit siguiente a este).
 - Los botones «Anda Jesús / Anda Virgen» de «Opciones del mapa» siguen con su falla (no salen si la sesión se reconoce después de arrancar); no se tocaron.
 - Respaldo en `procesion-sonsonate-app\referencias\filtro-gps-y-renglon-gps.patch`.
 
