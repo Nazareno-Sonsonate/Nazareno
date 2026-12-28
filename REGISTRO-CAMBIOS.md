@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-27 — Mapa: centrar bien la procesión, información al tocar el anda, editor punto por punto y estado del GPS
 
-**Commit:** `PENDIENTE`
+**Commit:** `0349272`
 
 **Qué cambié**
 - **Botón «Procesión» (centrar):** `centrarProcesion()` y `_sigueAndaMueve()` usan `_vistaAndas()` y `_centroLibre()` (nuevas). El anda queda en medio de la parte libre del mapa (60 px más abajo, porque los botones tapan arriba). Si las dos andas van a 400 m o menos, se muestran las dos (a media distancia, acercamiento 17 o 16) y al seguir se mantienen las dos a la vista; si van lejos, solo la principal.
