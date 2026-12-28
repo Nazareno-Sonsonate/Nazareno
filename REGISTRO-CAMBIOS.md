@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — Los nombres de los lugares van arriba y hoja nueva para editar cada cambio
 
-**Commit:** PENDIENTE
+**Commit:** `4b7406e`
 
 **Qué cambié**
 - **Nombre primero, calle debajo** (`_displayRef()`, `_withStreet()`): manda el nombre fijado por un editor; si no, el que trae el punto; si no, el de la referencia que está a 25 m o menos (`_refEnElPunto()`). Los que no dicen qué lugar es («Poste», «Esquina», «Cruz calle», «Punto 5»: `_nombreSuelto()`) y las 48 referencias que solo describen una casa (`REF_DESCRIPTIVAS`, en `routes-data.js`) no suben: ahí la calle sigue arriba. Salida, Regreso y Cortesías quedan igual.
