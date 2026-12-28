@@ -817,7 +817,9 @@ function _customDialog(opts){
       '<div class="dlg-actions">' +
       '<button id="cdCancel" class="btn-ghost">'+cancelLabel+'</button>' +
       '<button id="cdOK" class="btn-primary">'+okLabel+'</button>' +
-      '</div></div>';
+      '</div>' +
+      (opts.extraLabel ? '<button id="cdExtra" class="btn-tonal" style="width:100%;min-height:48px;margin-top:10px">'+opts.extraLabel+'</button>' : '') +
+      '</div>';
     document.body.appendChild(overlay);
     overlay.querySelector('#cdMsg').textContent = String(opts.message==null?'':opts.message);
     var input = overlay.querySelector('#cdInput');
@@ -836,6 +838,8 @@ function _customDialog(opts){
     };
     overlay.querySelector('#cdOK').addEventListener('click', doOK);
     overlay.querySelector('#cdCancel').addEventListener('click', doCancel);
+    // Tercer botón (opcional): devuelve {valor, extra:true}.
+    if(opts.extraLabel) overlay.querySelector('#cdExtra').addEventListener('click', function(){ close({valor:opts.input?input.value:'',extra:true}); });
     overlay.addEventListener('click', function(e){ if(e.target===overlay) doCancel(); });
     document.addEventListener('keydown', onKey);
   });
@@ -2645,6 +2649,7 @@ function toggleEditWomen(){
     positionsW=positions.map(function(p){return{lat:p.lat,lng:p.lng,n:p.n||''};});
     syncPositionsW();
   }
+  _edNavPon(); // la hoja del editor es de los cambios del Nazareno
   // Redraw lines with correct emphasis and click targets
   drawRouteLine();
   if(editingWomen){
@@ -2867,6 +2872,7 @@ function calc() {
     return {num,grp,time:fmt(timeMin),lat:p.lat,lng:p.lng,n:p.n||'',lk:!!p.lk,mine:grp===c.g,cortesia:isCortesia,w:esW};
   });
   myCarries=changes.filter(ch=>ch.mine);
+  if(document.getElementById('edNav')) _edNavPon(); // la hoja del editor sigue a los datos
   // Los puntos del mapa guardan el grupo y «es mi cargada» de cuando se crearon: si eso cambió
   // (otro grupo, otro tipo, otra saca, turnos corridos), se vuelven a hacer.
   var _firmaM=changes.map(function(ch){return ch.grp+(ch.mine?'*':'');}).join(',')+'|'+(c.t===27?c.color:'');
@@ -3216,17 +3222,54 @@ function toggleRefScope(i){
   _afterRefChange();
 }
 
+// Separa lo que trae el punto: nombre limpio (sin «Grupo 16») y hora oficial «(5:00 p.m.)».
+function _nomPartes(raw){
+  raw=String(raw||'');
+  var m=raw.match(/\(\s*\d{1,2}:\d{2}[^)]*\)/);
+  return {nombre:_landmarkFromName(raw), hora:m?m[0]:''};
+}
+// Nombre que se ve arriba de un cambio; '' si arriba va la calle.
+function _nomVisible(ci){
+  var p=positions[ci]; if(!p) return '';
+  var N=_nomPartes(p.n), mc={lat:p.lat,lng:p.lng,num:ci+1,lk:p.lk};
+  if(N.nombre&&(p.lk||!_nombreSuelto(N.nombre))) return N.nombre;
+  return _refEnElPunto(mc);
+}
+// Siguiente cambio sin nombre después de ci (da la vuelta); -1 si ya no queda ninguno.
+// Salida, Regreso y Cortesías no cuentan: ahí la app siempre dice eso.
+function _sinNombreSig(ci){
+  var n=positions.length;
+  for(var k=1;k<n;k++){
+    var i=(ci+k)%n, p=positions[i];
+    if(/^(Salida|Regreso|Cortesías)$/.test(autoCarryName({lat:p.lat,lng:p.lng,num:i+1}))) continue;
+    if(!_nomVisible(i)) return i;
+  }
+  return -1;
+}
 async function renameChange(ci){
   if(ci<0||ci>=positions.length) return;
-  const name=await customPrompt('Nombre fijo para este punto (se deja de usar el automático). Déjelo vacío para volver al nombre automático:',positions[ci].n||'');
-  if(name===null) return;
-  pushMapHistory();
-  var v=String(name).trim();
-  positions[ci].n=v;
-  positions[ci].lk = v ? true : false;
-  infoWin.close();
-  calc();
-  if(typeof syncPositions==='function') syncPositions();
+  var antes=_nomVisible(ci), dia=currentDay, punto=positions[ci];
+  var calle=_streetRef({lat:punto.lat,lng:punto.lng,num:ci+1});
+  const res=await _customDialog({message:'Nombre del cambio '+(ci+1)+(calle?'\n'+calle:'')+'\n\nEscriba el lugar como lo conoce la gente.',input:true,defaultValue:antes,okLabel:'Guardar',cancelLabel:'Cancelar',extraLabel:editMode?'Guardar y seguir':''});
+  if(res===null) return;
+  var seguir=!!(res&&res.extra), v=String(seguir?res.valor:res).trim();
+  if(v!==antes){ // sin cambios no se escribe nada
+    // Mientras se escribía pudo llegar otra ruta de la base: solo se guarda en el mismo punto.
+    var q=positions[ci];
+    if(dia!==currentDay||!q||q.lat!==punto.lat||q.lng!==punto.lng){ customAlert('El recorrido cambió mientras escribía. Abra el cambio otra vez.'); return; }
+    pushMapHistory();
+    var hora=_nomPartes(q.n).hora; // la hora oficial no se pierde al cambiar el nombre
+    q.n=(v+(hora?' '+hora:'')).trim();
+    q.lk = v ? true : false;
+    infoWin.close();
+    calc();
+    if(typeof syncPositions==='function') syncPositions();
+  }
+  if(!seguir||!editMode||dia!==currentDay) return;
+  // «Guardar y seguir»: pasa al que sigue sin nombre. Dejarlo vacío solo lo salta.
+  var sig=_sinNombreSig(ci);
+  if(sig<0){ customAlert('Todos los cambios ya tienen nombre.'); return; }
+  openPointInfo(sig); renameChange(sig);
 }
 
 // Edit only the official-time parenthetical (e.g. "5:00 p.m.") embedded in a
@@ -3253,6 +3296,12 @@ async function editHora(ci){
 function openPointInfo(ci){
   var rutaPI=_rutaLista(cfg());
   if(ci<0||ci>=rutaPI.length) return;
+  // Editor: todo va en la hoja de abajo, que no tapa el punto.
+  if(editMode&&!editingWomen){
+    infoWin.close(); _edMover(null); window._edCi=ci; _edNavPon();
+    if(gmap&&!window._gmapsStubbed){ if((gmap.getZoom()||0)<17) gmap.setZoom(17); gmap.panTo(_edCentro(rutaPI[ci])); } // de lejos no se distingue
+    return;
+  }
   var ch=(changes&&changes[ci])?changes[ci]:null;
   var p=rutaPI[ci];
   var grp=ch?ch.grp:'';
@@ -3268,16 +3317,9 @@ function openPointInfo(ci){
   var head=refName
     ?('<div class="iw-title">'+((p&&p.lk)?'📌 ':'')+_refHtml(refName)+'</div><div class="iw-sub">'+who+'</div>')
     :('<div class="iw-title">Grupo #'+grp+'</div><div class="iw-sub">Cambio #'+num+'</div>');
-  var nav=''; // el paso de un punto a otro está en el navegador de abajo (edNav)
-  var mov=(editMode&&!editingWomen&&!dragMode)?'<button class="iw-btn dark" onclick="moverPunto('+ci+')">↔️ Mover punto</button>':'';
-  if(editMode){ window._edCi=ci; _edNavPon(); }
-  var agr=(editMode&&!editingWomen&&ci<positions.length-1)?'<button class="iw-btn dark" onclick="agregarDespues('+ci+')">➕ Agregar cambio después</button>':'';
-  var ren=editMode?'<button class="iw-btn alt" onclick="renameChange('+ci+')">'+((p&&p.lk)?'📌 Nombre fijo (editar)':'✏️ Fijar nombre')+'</button>':'';
-  var hora=editMode?'<button class="iw-btn warn" onclick="editHora('+ci+')">🕐 Hora oficial</button>':'';
-  var del=editMode?'<button class="iw-btn danger" onclick="deleteChange('+ci+')">🗑️ Eliminar</button>':'';
   var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle</button>';
   var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar</button>';
-  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+nav+mov+ren+hora+agr+del+ir+sv+'</div>');
+  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+ir+sv+'</div>');
   if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
   infoWin.setPosition({lat:p.lat,lng:p.lng});
   infoWin.open(gmap);
@@ -3285,23 +3327,82 @@ function openPointInfo(ci){
 
 // ---- Editor: ir punto por punto, en orden ----
 function _edTotal(){ try{ return _rutaLista(cfg()).length; }catch(e){ return positions.length; } }
+// Hoja de abajo del editor: ◀ nombre ▶, dónde es, y lo que se puede hacer con ese cambio.
+// Tocar el nombre lo cambia. Va pegada a la pantalla (no al mapa): cuando el letrero de
+// arriba crece, el mapa baja y su borde queda detrás de las pestañas.
 function _edNavPon(){
   try{
     var w=document.querySelector('.map-wrap'); if(!w) return;
     var b=document.getElementById('edNav');
     if(!b){
+      if(!editMode) return;
       b=document.createElement('div'); b.id='edNav'; b.className='ed-nav';
-      b.innerHTML='<button type="button" onclick="edIr(-1)" aria-label="Punto anterior">◀</button>'
-        +'<button type="button" id="edNavNum" class="ed-nav-num" onclick="edIrA()"></button>'
-        +'<button type="button" onclick="edIr(1)" aria-label="Punto siguiente">▶</button>';
+      b.innerHTML='<div class="ed-ver">'
+        +'<div class="ed-fila"><button type="button" class="ed-paso" onclick="edIr(-1)" aria-label="Cambio anterior">◀</button>'
+        +'<button type="button" id="edNavNom" class="ed-nom" onclick="renameChange(window._edCi)"><span id="edNomTx"></span><span class="ed-lapiz" aria-hidden="true">✏️</span></button>'
+        +'<button type="button" class="ed-paso" onclick="edIr(1)" aria-label="Cambio siguiente">▶</button></div>'
+        +'<div id="edCalle" class="ed-calle"></div><div id="edNavNum" class="ed-num"></div>'
+        +'<div class="ed-acc"><button type="button" onclick="moverPunto(window._edCi)">Mover punto</button>'
+        +'<button type="button" id="edMasB" aria-expanded="false" aria-controls="edMas" onclick="edMas()">Más opciones</button></div>'
+        +'<div id="edMas" class="ed-mas" hidden>'
+        +'<button type="button" onclick="editHora(window._edCi)">Hora oficial</button>'
+        +'<button type="button" id="edAgr" onclick="agregarDespues(window._edCi)">Agregar cambio</button>'
+        +'<button type="button" onclick="edCalleVer()">Ver la calle</button>'
+        +'<button type="button" onclick="edIrA()">Ir a otro cambio</button>'
+        +'<button type="button" class="ed-borrar" onclick="deleteChange(window._edCi)">Eliminar cambio</button></div></div>'
+        +'<div class="ed-moviendo"><div id="edMovTx"></div><button type="button" onclick="openPointInfo(window._edCi)">Cancelar</button></div>';
       w.appendChild(b);
     }
-    b.style.display=editMode?'flex':'none';
-    if(!editMode) return;
-    var tot=_edTotal(), ci=Math.max(0,Math.min(tot-1,+window._edCi||0));
+    var ver=editMode&&!editingWomen&&positions.length>0;
+    b.style.display=ver?'block':'none';
+    if(!ver){ _edMarcaPon(null); return; }
+    var tot=positions.length, ci=Math.max(0,Math.min(tot-1,+window._edCi||0));
     window._edCi=ci;
-    document.getElementById('edNavNum').textContent='Cambio '+(ci+1)+' de '+tot;
+    var p=positions[ci], ch=(changes&&changes[ci])||null, mc={lat:p.lat,lng:p.lng,num:ci+1,lk:p.lk};
+    var nom=_nomVisible(ci), calle=_streetRef(mc), of=_nomPartes(p.n).hora.replace(/[()]/g,'').trim();
+    var nt=document.getElementById('edNomTx'), bn=document.getElementById('edNavNom');
+    nt.textContent=nom||'Poner nombre'; bn.classList.toggle('vacio',!nom);
+    bn.setAttribute('aria-label',(nom?'Cambiar nombre: '+nom:'Poner nombre'));
+    document.getElementById('edCalle').textContent=calle||'';
+    document.getElementById('edNavNum').textContent='Cambio '+(ci+1)+' de '+tot+(ch?' · Grupo '+ch.grp+' · ~'+ch.time:'')+(of?' · Oficial '+of:'');
+    document.getElementById('edAgr').style.display=(ci<tot-1)?'':'none';
+    _edMarcaPon(p);
   }catch(e){ _logErr('edNav',e); }
+}
+function edMas(abrir){
+  var m=document.getElementById('edMas'), b=document.getElementById('edMasB'); if(!m||!b) return;
+  m.hidden=(typeof abrir==='boolean')?!abrir:!m.hidden;
+  b.textContent=m.hidden?'Más opciones':'Menos opciones'; b.setAttribute('aria-expanded',m.hidden?'false':'true');
+  var p=positions[+window._edCi||0]; if(p&&gmap) gmap.panTo(_edCentro(p));
+}
+function edCalleVer(){ var p=positions[+window._edCi||0]; if(p) openStreetView(p.lat,p.lng); }
+// Aro amarillo en el cambio que se está editando.
+var _edMarca=null;
+function _edMarcaPon(p){
+  if(!p||window._gmapsStubbed||!gmap){ if(_edMarca) _edMarca.setMap(null); return; }
+  if(!_edMarca) _edMarca=new google.maps.Marker({clickable:false,zIndex:2,optimized:false,
+    icon:{path:google.maps.SymbolPath.CIRCLE,scale:21,fillColor:'#fbbf24',fillOpacity:.35,strokeColor:'#fbbf24',strokeWeight:4}});
+  _edMarca.setPosition({lat:p.lat,lng:p.lng});
+  if(_edMarca.getMap()!==gmap) _edMarca.setMap(gmap);
+}
+// Centro del mapa para que ese punto quede a la vista, entre los botones de arriba y la hoja.
+function _edCentro(p){
+  try{
+    var m=document.getElementById('map').getBoundingClientRect(), h=document.getElementById('edNav').getBoundingClientRect(), t=document.getElementById('mapEditTools').getBoundingClientRect();
+    if(!h.height) return {lat:p.lat,lng:p.lng};
+    var arriba=Math.max(m.top,Math.min(t.bottom||m.top,h.top-90)), y=(arriba+h.top)/2, dy=(m.top+m.height/2)-y;
+    var mpp=156543.03392*Math.cos(p.lat*Math.PI/180)/Math.pow(2,gmap.getZoom()||17);
+    return {lat:p.lat-(dy*mpp)/111320,lng:p.lng};
+  }catch(e){ return {lat:p.lat,lng:p.lng}; }
+}
+// Mientras se mueve un punto la hoja solo dice eso y deja cancelar. null: termina.
+function _edMover(ci){
+  var b=document.getElementById('edNav'), on=(ci!==null);
+  if(b) b.classList.toggle('mueve',on);
+  if(on){ document.getElementById('edMovTx').textContent='Arrastre el punto '+(ci+1)+' a su lugar'; if(_edMarca) _edMarca.setMap(null); return; }
+  var hubo=false;
+  allMarkers.forEach(function(m){ if(m._uno){ m._uno=false; m.setDraggable(!!dragMode); hubo=true; } });
+  if(hubo) renderMarkers();
 }
 function edIr(d){
   var tot=_edTotal(); if(!tot) return;
@@ -3333,8 +3434,7 @@ function moverPunto(ci){
     allMarkers.forEach(function(m){ if(m._uno){ m._uno=false; m.setDraggable(false); } });
     mk._uno=true; mk.setMap(gmap); mk.setDraggable(true);
     renderMarkers();
-    var noti=document.getElementById('noti');
-    if(noti){ noti.textContent='Arrastre el punto '+(ci+1)+' a su lugar'; noti.classList.add('show'); setTimeout(function(){ noti.classList.remove('show'); },4000); }
+    _edMover(ci);
     if(!mk._unoEsc){
       mk._unoEsc=true;
       mk.addListener('dragend',function(){ if(!mk._uno) return; mk._uno=false; mk.setDraggable(false); setTimeout(function(){ renderMarkers(); openPointInfo(ci); },150); });
@@ -3625,12 +3725,17 @@ function _streetRef(mc){
 
 // Junta la calle con la referencia de siempre: «calle (referencia)». «Entre A y B»
 // y «Cerca de A» se cambian por la calle sola; Salida, Regreso y Cortesías no cambian.
-function _withStreet(name, mc){
+// principal: el nombre va arriba y la calle entre paréntesis («Banco Agrícola (Av. Morazán…)»).
+function _withStreet(name, mc, principal){
   name = name ? String(name).trim() : '';
   if(/^(Salida|Regreso|Cortesías)$/.test(name)) return name;
   var st=_streetRef(mc);
   if(!st) return name;
   if(!name || /^(Entre |Cerca de )/.test(name)) return st;
+  if(principal){
+    if(st.toLowerCase().indexOf(name.toLowerCase())===0) return st; // el nombre ya es la calle
+    return name.replace(/\s*\(([^)]*)\)/g, ', $1')+' ('+st+')';
+  }
   return st+' ('+name.replace(/\s*\(([^)]*)\)/g, ', $1')+')';
 }
 
@@ -3646,10 +3751,29 @@ function _refHtml(s){
   return h;
 }
 
-// Decide what to show as a point's reference. By default the AUTOMATIC name
-// (nearest map reference via autoCarryName) wins, even over an embedded name —
-// the route's own names were unreliable. A point the editor manually renamed is
-// locked (mc.lk) and keeps that name. The Santo Entierro "(5:00 p.m.)" official
+// ¿El nombre no dice qué lugar es? («Poste», «Esquina», «Cruz calle», «Mitad poste»,
+// «Punto 5»…). En esos la calle orienta mejor y sigue yendo arriba.
+var _PAL_SUELTAS=/^(ultim[ao]|y|a|la|el|en|de|del|entre|calles?|mitad|postes?|esquina|giro|cruza?|salidas?|sale|salen|primera?|segund[ao]|entrada|entra|interseccion|ida|regreso|levanta|saca|cargada|punto|grupo|referencia|[0-9]+)$/;
+function _nombreSuelto(s){
+  var t=String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(Boolean);
+  return t.every(function(p){ return _PAL_SUELTAS.test(p); });
+}
+// Nombre de la referencia que está en el punto (a 25 m o menos). Las que solo describen
+// una casa («Casa celeste con gradas», REF_DESCRIPTIVAS) no cuentan como nombre.
+function _refEnElPunto(mc){
+  var mejor='', bd=25, R=getActiveRefs();
+  for(var i=0;i<R.length;i++){
+    var w=R[i]; if(!w||!w.n||_nombreSuelto(w.n)) continue;
+    if(typeof REF_DESCRIPTIVAS!=='undefined'&&REF_DESCRIPTIVAS.indexOf(w.n)>=0) continue;
+    var d=hd(mc,w); if(d<bd){ bd=d; mejor=w.n; }
+  }
+  return mejor;
+}
+
+// Decide what to show as a point's reference. El NOMBRE manda: primero el que puso un
+// editor (mc.lk), luego el que trae el punto y luego el de la referencia que está ahí
+// mismo; la calle va debajo. Sin nombre de verdad, la calle va arriba y se usa el
+// automático (autoCarryName). The Santo Entierro "(5:00 p.m.)" official
 // time is always preserved.
 function _displayRef(raw, mc){
   raw = raw ? String(raw).trim() : '';
@@ -3668,11 +3792,15 @@ function _displayRef(raw, mc){
     if(pmFallback) base = pmFallback[1].trim();
   }
   var isPlaceholder = !base || /^(grupo|punto)\s*#?\s*\d+$/i.test(base);
-  var withTime=function(s){ return (_withStreet(s, mc) + (timePart?(' '+timePart):'')).trim(); };
+  var withTime=function(s,principal){ return (_withStreet(s, mc, principal) + (timePart?(' '+timePart):'')).trim(); };
   // Locked: keep the manually-chosen name.
-  if(mc && mc.lk && !isPlaceholder) return withTime(base);
+  if(mc && mc.lk && !isPlaceholder) return withTime(base,true);
   // Automatic name wins when we have a confident one.
   var auto = autoCarryName(mc);
+  if(/^(Salida|Regreso|Cortesías)$/.test(auto)) return withTime(auto);
+  if(!isPlaceholder && !_nombreSuelto(base)) return withTime(base,true);
+  var ahi=_refEnElPunto(mc);
+  if(ahi) return withTime(ahi,true);
   if(auto) return withTime(auto);
   // No confident automatic name: placeholders fall back to nearest ref, real
   // (unlocked) embedded names are kept.
@@ -4312,7 +4440,7 @@ function toggleEdit(){
   if(editMode) toggleEditTools(false);
   if(!editMode&&dragMode) toggleDrag();
   if(editMode){ var _c0=(liveGrupoData&&liveGrupoData.cambio)||1; window._edCi=Math.max(0,_c0-1); }
-  else { try{ allMarkers.forEach(function(m){ if(m._uno){ m._uno=false; m.setDraggable(false); } }); infoWin.close(); }catch(e){ _logErr('edSale',e); } }
+  else { try{ allMarkers.forEach(function(m){ if(m._uno){ m._uno=false; m.setDraggable(false); } }); infoWin.close(); _edMover(null); edMas(false); }catch(e){ _logErr('edSale',e); } }
   _edNavPon();
   if(editMode){
     _updateUndoButton();
@@ -4327,6 +4455,8 @@ function toggleEdit(){
   // Nazareno (ahí se mueven esos puntos); al salir, otra vez la de la Virgen.
   if(positionsW.length>=2&&cfg().t===27) calc();
   renderWPmarkers();
+  // Al entrar se abre de una vez el cambio en que va la procesión (o el primero), ya centrado.
+  if(editMode&&!editingWomen&&positions.length) openPointInfo(Math.min(window._edCi||0,positions.length-1));
 }
 function toggleDrag(){
   dragMode=!dragMode;

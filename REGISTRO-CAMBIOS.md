@@ -5,6 +5,27 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — Los nombres de los lugares van arriba y hoja nueva para editar cada cambio
+
+**Commit:** PENDIENTE
+
+**Qué cambié**
+- **Nombre primero, calle debajo** (`_displayRef()`, `_withStreet()`): manda el nombre fijado por un editor; si no, el que trae el punto; si no, el de la referencia que está a 25 m o menos (`_refEnElPunto()`). Los que no dicen qué lugar es («Poste», «Esquina», «Cruz calle», «Punto 5»: `_nombreSuelto()`) y las 48 referencias que solo describen una casa (`REF_DESCRIPTIVAS`, en `routes-data.js`) no suben: ahí la calle sigue arriba. Salida, Regreso y Cortesías quedan igual.
+- **Hoja de abajo del editor** (`_edNavPon()`): reemplaza la ventanita y el navegador en modo editor. ◀ nombre ▶; tocar el nombre lo cambia; «Mover punto» y «Más opciones» (hora oficial, agregar, ver la calle, ir a otro cambio, eliminar). Aro amarillo en el punto; el mapa se acerca y lo deja a la vista. Va fija a la pantalla: antes quedaba detrás de las pestañas cuando el letrero de arriba crecía.
+- **Cambiar nombre** (`renameChange()`): guardar sin cambios no escribe; la hora oficial del Santo Entierro se conserva.
+- «Mover punto» se puede cancelar.
+- **«Guardar y seguir»** (`_sinNombreSig()`, tercer botón de `_customDialog()`): guarda y abre el siguiente cambio sin nombre; vacío lo salta.
+- «Editar» abre de una vez la hoja en el cambio en que va la procesión, con el mapa cerca.
+- Lunes, cambio 7: «Selim» pasa a «Casa Blanca» (lo decidió Javier).
+
+**Qué NO toqué:** la base de datos (ningún nombre se reescribió), GPS, avance, avisos. En «Ruta mujeres» la hoja no sale.
+
+**Verificación** (390×844, las dos apps, con dobles): `guionHojaEditor` (nueva) 19 por día en Miércoles, Viernes y Santo Entierro, y el juego completo de repaso. `guionMapa3` se puso al día con la hoja. Corriendo tres filas a la vez fallaron por tiempo `guionMapaSigue`, `guionMensaje`, `guionD` y `guionG`; se repitieron solas.
+
+**Pendientes / notas**
+- Falla que va y viene, también en la versión anterior: en Santo Entierro el botón «Procesión» a veces no centra bien las dos andas (`guionMapa3`).
+- Sin probar en un teléfono de verdad. Punto de regreso: `c12aa20`.
+
 ## 2026-12-27 — Mapa: centrar bien la procesión, información al tocar el anda, editor punto por punto y estado del GPS
 
 **Commit:** `0349272`

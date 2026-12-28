@@ -659,11 +659,26 @@ body.se-mode [style*="color: #7c3aed"]{color:var(--accent)!important}
 body.se-mode [style*="border-color:#c084fc"],
 body.se-mode [style*="border-color: #c084fc"]{border-color:var(--accent)!important}
 
-/* Editor del mapa: navegador punto por punto */
-.ed-nav{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:none;gap:6px;align-items:stretch;padding:6px;border-radius:16px;background:rgba(20,20,28,.92);box-shadow:0 4px 14px rgba(0,0,0,.45)}
-.ed-nav button{min-width:48px;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:#33333f;color:#fff;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
-.ed-nav .ed-nav-num{min-width:136px;background:#fff;color:#14141c;font-size:16px;white-space:nowrap}
-body.big-text .ed-nav .ed-nav-num{font-size:18px}
+/* Editor del mapa: hoja de abajo con el cambio que se edita */
+.ed-nav{position:fixed;left:8px;right:8px;bottom:calc(var(--tabs-h) + 10px + env(safe-area-inset-bottom));z-index:1200;display:none;max-width:520px;margin:0 auto;padding:10px;border:1px solid var(--line-strong);border-radius:16px;background:var(--bg-2);color:var(--text);box-shadow:0 6px 22px rgba(0,0,0,.5)}
+.ed-nav button{min-height:48px;padding:6px 10px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.ed-fila{display:flex;gap:8px;align-items:stretch}
+.ed-nav .ed-paso{flex:none;width:52px;font-size:18px}
+.ed-nav .ed-nom{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--accent);font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.ed-nom.vacio #edNomTx{color:var(--text-2);font-style:italic}
+.ed-lapiz{flex:none;font-size:15px}
+.ed-calle{margin-top:8px;font-size:15px;font-weight:600;line-height:1.3;text-align:center}
+.ed-calle:empty{display:none}
+.ed-num{margin-top:2px;color:var(--text-2);font-size:14px;line-height:1.3;text-align:center}
+.ed-acc,.ed-mas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ed-mas[hidden]{display:none}
+.ed-nav .ed-borrar{grid-column:1/-1;border-color:#b91c1c;background:transparent;color:var(--danger)}
+.ed-moviendo{display:none;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.ed-moviendo>div{flex:1}
+.ed-nav.mueve .ed-ver{display:none}
+.ed-nav.mueve .ed-moviendo{display:flex}
+body.big-text .ed-nav .ed-nom{font-size:21px}
+body.big-text .ed-calle,body.big-text .ed-num{font-size:17px}
 /* Con una ventanita abierta se guardan los botones del mapa: la tapaban (y tapaban su ✕). */
 .map-wrap:has(.iw) .map-public-tools,.map-wrap:has(.iw) .map-edit{visibility:hidden}
 /* Administrador → GPS: estado de la señal de cada anda */
