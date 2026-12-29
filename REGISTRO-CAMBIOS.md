@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-29 — Santo Entierro el Viernes Santo; cada app abre en su procesión
 
-**Commit:** `PENDIENTE`
+**Commit:** `baa9f9c`
 
 **Pedido:** «Dale» a corregir la fecha del Santo Entierro de 2027 (viernes 26 de marzo, no sábado 27) y a que la app de Jesús Nazareno no abra en el Santo Entierro.
 
