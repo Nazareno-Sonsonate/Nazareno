@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — «Alertas»: un solo interruptor
 
-**Commit:** PENDIENTE
+**Commit:** `573c929`
 
 **Pedido:** Javier dijo «Dale» a dejar «Alertas» en un solo aviso, más sencillo.
 
