@@ -940,9 +940,140 @@ async function changeGroupCount(cual,val){
   }
   _logAdmin('Grupos de '+(cual==='m'?'mujeres':'hombres')+': '+antes+' → '+n);
   _alCambiarGrupos();
+  if(k==='jnH') _ordenaGrupos(0); // con otra cantidad, cada día asienta otro grupo
+}
+// ===== Orden de los grupos de un día a otro (Jesús Nazareno) =====
+// El que levanta un día es el que sigue después del que asentó el día anterior. Si un administrador
+// cambia el recorrido, la cantidad de grupos o quién levanta un día, los días que faltan se acomodan
+// solos en la base (config/dayN/s). El que se puso a mano porque así lo dijo la hermandad
+// (config/sacaFija/dayN) manda y de ahí sigue la cuenta. El día que ya salió no se toca.
+// El Santo Entierro es un solo día: no arrastra a ninguno.
+var _DIA_NOM=['Lunes','Martes','Miércoles','Viernes','Santo Entierro'];
+// Quién levanta cada día según la base; se guarda para cuando no hay señal.
+var _sacaBase={};
+try{ var _sbLS=JSON.parse(localStorage.getItem('sacaBase')||'null'); if(_sbLS&&typeof _sbLS==='object') _sacaBase=_sbLS; }catch(e){ _sacaBase={}; }
+function _sacaBasePon(){ for(var k=0;k<5;k++){ var v=_nGruposOk(_sacaBase[k])||(+_sacaBase[k]===1?1:0); if(v) daySaca[k]=v; } }
+function _sacaBaseOir(){
+  if(window._sacaBaseRefs) return;
+  window._sacaBaseRefs=[0,1,2,3,4].filter(function(k){ return (window._forceSE===true)?k===4:k<4; }).map(function(k){
+    var ref=_dbref('config/day'+k+'/s');
+    ref.on('value',function(snap){
+      var v=+snap.val(); if(!(v>=1&&v<=60)) return;
+      _sacaBase[k]=v;
+      if(k!==currentDay) daySaca[k]=v; // el día que se está viendo lo pone su propio oyente
+      try{ localStorage.setItem('sacaBase',JSON.stringify(_sacaBase)); }catch(e){_logErr("swallow",e);}
+    });
+    return ref;
+  });
+}
+function _ultimoGrupo(saca,tot,n){ return tot>0?((saca-1+tot-1)%n)+1:0; }
+// ¿Ese día ya salió (o ya pasó)?
+function _diaYaSalio(k,cfgD){
+  var f=dayDates[k]||(cfgD&&cfgD.date); if(!f) return false;
+  var h=(cfgD&&cfgD.h!==undefined)?+cfgD.h:15, m=(cfgD&&+cfgD.hm)||0;
+  return Date.now()>=new Date(f+'T'+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':00').getTime();
+}
+// Lo que hay en la base de los cuatro días; del que se está viendo vale lo de la pantalla.
+async function _ordenLeer(){
+  var pide=[_dbref('config/sacaFija').once('value')];
+  for(var k=0;k<4;k++){ pide.push(_dbref('config/day'+k).once('value')); pide.push(_dbref('positions/day'+k).once('value')); }
+  var x=(await Promise.all(pide)).map(function(q){ return q.val(); });
+  var o={n:_nGrupos('jnH'),fija:{},dias:[]};
+  for(var d=0;d<4;d++){
+    var c=x[1+d*2]||{}, pts=x[2+d*2]||[];
+    var tot=(Array.isArray(pts)?pts:Object.keys(pts).map(function(q){return pts[q];})).filter(function(p){return p&&p.lat&&p.lng;}).length;
+    // Un recorrido que nadie ha movido no está en la base: vale el que trae la app.
+    if(!tot) tot=([LUN_PTS,MART_PTS,MIER_PTS,VIER_PTS][d]||[]).length;
+    var s=+c.s||0;
+    if(d===currentDay&&!isSEMode){ if(positions.length>1) tot=positions.length; s=+daySaca[d]||s; }
+    var fj=x[0]?+x[0]['day'+d]||0:0;
+    if(fj) o.fija[d]=fj;
+    o.dias.push({s:s,tot:tot,salio:_diaYaSalio(d,c)});
+  }
+  return o;
+}
+// Acomoda los días que siguen a «desde». Devuelve lo que cambió: [{d,antes,ahora}].
+function _ordenCalcula(o,desde){
+  var cambios=[];
+  for(var k=desde+1;k<4;k++){
+    var a=o.dias[k-1], b=o.dias[k];
+    // Sin el recorrido o el grupo del día anterior no se sabe quién sigue: no se adivina.
+    if(!a.s||!a.tot){ continue; }
+    var sig=(_ultimoGrupo(a.s,a.tot,o.n)%o.n)+1;
+    b.cuenta=sig;
+    if(b.salio||o.fija[k]) continue;
+    if(b.s!==sig){ cambios.push({d:k,antes:b.s,ahora:sig}); b.s=sig; }
+  }
+  return cambios;
+}
+var _ordenTurno=0;
+async function _ordenaGrupos(desde){
+  if(isShared||_isolated()||isSEMode) return [];
+  var mio=++_ordenTurno;
+  try{
+    var o=await _ordenLeer();
+    if(mio!==_ordenTurno||isShared||isSEMode) return []; // llegó otro cambio después: ese lo acomoda
+    var cs=_ordenCalcula(o,Math.max(0,+desde||0));
+    if(cs.length){
+      var up={}; cs.forEach(function(c){ up['day'+c.d+'/s']=c.ahora; });
+      await _dbref('config').update(up);
+      cs.forEach(function(c){ if(c.d!==currentDay) daySaca[c.d]=c.ahora; });
+      var tx=cs.map(function(c){ return _DIA_NOM[c.d]+' el '+c.ahora; }).join(', ');
+      _logAdmin('Orden acomodado, levanta: '+tx);
+      _ordenAviso('Se acomodó quién levanta: '+tx);
+    }
+    _ordenNota(o);
+    return cs;
+  }catch(e){ _logErr('ordenaGrupos',e); return []; }
+}
+// Un administrador puso a mano quién levanta: si no es el que toca por la cuenta, ese queda fijo.
+async function _sacaAMano(v){
+  if(isShared||_isolated()||isSEMode||+$('cType').value===27||!(+v>=1)) return;
+  var d=currentDay;
+  try{
+    if(d>0){
+      var o=await _ordenLeer();
+      _ordenCalcula(o,d-1);
+      if(currentDay!==d) return;
+      await _dbref('config/sacaFija/day'+d).set(o.dias[d].cuenta===+v?null:+v);
+    }
+    await _ordenaGrupos(d);
+  }catch(e){ _logErr('sacaAMano',e); }
+}
+// Quita el grupo puesto a mano: ese día vuelve a seguir al anterior.
+async function volverALaCuenta(){
+  if(isShared||_isolated()||isSEMode||currentDay<1) return;
+  var d=currentDay;
+  try{
+    await _dbref('config/sacaFija/day'+d).set(null);
+    await _ordenaGrupos(d-1);
+  }catch(e){ _logErr('volverALaCuenta',e); }
+}
+// Debajo de «Grupo que saca»: de dónde sale ese número.
+async function _ordenNota(o){
+  var el=$('sacaNota'); if(!el) return;
+  if(isShared||isSEMode||+$('cType').value===27){ el.innerHTML=''; return; }
+  try{
+    if(!o){ var d0=currentDay; o=await _ordenLeer(); if(currentDay!==d0||isSEMode) return; }
+    var d=currentDay, h='';
+    if(d===0) h='De aquí sigue la cuenta de los otros días.';
+    else{
+      var a=o.dias[d-1], ult=(a.s&&a.tot)?_ultimoGrupo(a.s,a.tot,o.n):0, sig=ult?(ult%o.n)+1:0;
+      if(!sig) h='';
+      else if(o.fija[d]&&o.fija[d]!==sig) h='Puesto a mano. El '+_DIA_NOM[d-1].toLowerCase()+' asienta el '+ult+': por la cuenta levantaría el '+sig+'.'+(o.dias[d].salio?'':'<button type="button" class="btn-ghost adm-mt" onclick="volverALaCuenta()">Volver al '+sig+'</button>');
+      else h='El '+_DIA_NOM[d-1].toLowerCase()+' asienta el '+ult+': sigue el '+sig+'.';
+    }
+    el.innerHTML=h;
+  }catch(e){ _logErr('ordenNota',e); }
+}
+function _ordenAviso(tx){
+  var t=$('ordenAviso');
+  if(!t){ t=document.createElement('div'); t.id='ordenAviso'; t.setAttribute('role','status'); document.body.appendChild(t); }
+  t.textContent=tx; t.classList.add('on');
+  clearTimeout(t._timer); t._timer=setTimeout(function(){ t.classList.remove('on'); },6000);
 }
 // Default sacas: [lun, mar, mie, vie] per type
-const defaultSacaH = [19, 17, 13, 16, 5]; // hombres 21 grupos
+const defaultSacaH = [18, 16, 12, 15, 20]; // hombres 21 grupos
 const defaultSacaM = [19, 27, 13, 22, 6]; // mujeres 27 grupos
 function localDateStr(dt){var y=dt.getFullYear();var m=String(dt.getMonth()+1).padStart(2,'0');var d=String(dt.getDate()).padStart(2,'0');return y+'-'+m+'-'+d;}
 function getStartTime(){
@@ -1080,6 +1211,7 @@ async function changeDayDate(val){
   var okF=false;
   try{ okF=await customConfirm('¿Cambiar la fecha de este día?\n\nSe acomodan las fechas de los otros días. El avance y la distancia de la Virgen de este día vuelven a cero.'); }catch(eF){_logErr('confirmFecha',eF);}
   if(!okF){ if($('cDate')) $('cDate').value=dayDates[currentDay]||''; return; }
+  var otroAnio=String(dayDates[currentDay]||'').slice(0,4)!==String(val).slice(0,4);
   dayDates[currentDay]=val;
   // Any saved Auto offset was anchored to the OLD date — drop it so the auto
   // clock realigns with the new date instead of carrying over a stale shift.
@@ -1097,20 +1229,6 @@ async function changeDayDate(val){
     d.setDate(d.getDate()+gaps[j]);
     dayDates[j]=localDateStr(d);
     d=new Date(dayDates[j]+'T12:00:00');
-  }
-  // Auto-calculate sacas: each day's saca = previous day's last group + 1
-  for(var k=1;k<5;k++){
-    if(k===4) continue;
-    // El orden de las mujeres no se encadena de un día a otro: no se recalcula.
-    if(+$('cType').value===27) continue;
-    var prevLast=getLastGroup(k-1);
-    if(prevLast>0){
-      var isM=(+$('cType').value===27);
-      var grpCount=isM?getMujCount():getHomCount();
-      var nextSaca=(prevLast%grpCount)+1;
-      if(isM){daySacaMuj[k]=nextSaca;}
-      else{daySaca[k]=nextSaca;}
-    }
   }
   // Auto-complete past days in Firebase
   var now=new Date();
@@ -1144,6 +1262,11 @@ async function changeDayDate(val){
   saveAll();
   syncConfig();
   _logAdmin('Fecha del día: '+val);
+  // Los días que siguen se acomodan; lo puesto a mano era de ese año.
+  if(!isSEMode){
+    if(otroAnio) _dbref('config/sacaFija').remove().then(function(){ _ordenaGrupos(0); }).catch(function(e){_logErr('fechaOrden',e);});
+    else _ordenaGrupos(0);
+  }
   if(typeof updateAdminLiveControls==='function') updateAdminLiveControls();
 }
 // Cortesías del Viernes: solo se ven ese día (van en Administrador → «Antes de salir»).
@@ -1540,7 +1663,7 @@ function admVista(v){
   var vg=$('admVGps'); if(vg) vg.style.display=(v==='gps')?'':'none';
   if(v==='mensaje') _admMsgPon();
   if(v==='gps') _gpsEstadoPon();
-  if(v==='antes') _cortesiasPrep();
+  if(v==='antes'){ _cortesiasPrep(); _ordenNota(); }
   _admPinta();
   if(v==='registro') verRegistroAdmin();
   if(p) p.scrollTop=0;
@@ -2131,6 +2254,7 @@ function initMap(_stubBoot) {
       if(optsInit[oii].value==='27') optsInit[oii].textContent='Mujeres ('+_nGrupos('seM')+' grupos)';
     }
   }
+  _sacaBasePon();
   $('cS').value = (+$('cType').value===27)?daySacaMuj[currentDay]:daySaca[currentDay];
   var _st1=parseTimeStr(dayHours[currentDay]);setStartTimeUI(_st1.h,_st1.m);
   if($('cDate')) $('cDate').value=dayDates[currentDay]||'';
@@ -2213,7 +2337,7 @@ function switchDay(d) {
   window._autoTimeOffset=0;
 
   // Auto-calculate saca for the new day if not manually set
-  if(d>0 && !daySacaManual[d]){
+  if(d>0 && !daySacaManual[d] && !_sacaBase[d]){
     const prevDay=d-1;
     const lastGrp=getLastGroup(prevDay);
     const t=_cantGruposTipo();
@@ -7067,8 +7191,10 @@ function syncPositions(){
   if(isShared) return;
   clearTimeout(syncTimer);
   syncTimer=setTimeout(function(){
-    var pts=positions.map(_serPt);
+    var pts=positions.map(_serPt), eran=window._puntosBase&&window._puntosBase[currentDay];
     _dbref('positions/day'+currentDay).set(pts);
+    // Un cambio más o uno menos en el recorrido: asienta otro grupo y los días que siguen se acomodan.
+    if(!isSEMode&&pts.length>1&&eran!==pts.length) _ordenaGrupos(currentDay);
   },500);
 }
 
@@ -7187,6 +7313,7 @@ function startDayListeners(){
       var el=document.getElementById(id);
       if(el) el.addEventListener('change',function(){setTimeout(function(){ if(!window._horaEnDuda) syncConfig(); },100);});
     });
+    if($('cS')&&!window._sacaOye){ window._sacaOye=true; $('cS').addEventListener('change',function(){ var v=+this.value; setTimeout(function(){ _sacaAMano(v); },150); }); }
   }
   // Config sync - ALL users listen (not just shared)
   var cfgRef=_dbref('config/day'+currentDay);
@@ -7194,7 +7321,7 @@ function startDayListeners(){
   cfgRef.on('value',function(snap){
     var d=snap.val();
     if(!d) return;
-    var changed=false;
+    var changed=false, sacaAntes=daySaca[currentDay];
     // «s» es el grupo que saca de los HOMBRES. A quien está viendo a las mujeres no se le
     // cambia su orden: el de ellas llega con el avance («sacaMuj»).
     if(d.s&&+document.getElementById('cType').value===27){ if(daySaca[currentDay]!==d.s){daySaca[currentDay]=d.s;changed=true;} }
@@ -7216,7 +7343,10 @@ function startDayListeners(){
     if(d.cortM) VIER_CORTESIAS_CHANGE_M=d.cortM;
     if(d.cortMin) VIER_CORTESIAS_MIN=d.cortMin;
     if(changed) calc();
+    // El aviso con la app cerrada lleva las cargadas ya contadas: con otro orden se vuelve a registrar.
+    if(daySaca[currentDay]!==sacaAntes&&typeof _pushRegKey==='string'&&_pushRegKey&&_pushRegDay===currentDay){ _pushRegKey='-'; _pushResync(); }
   });
+  _sacaBaseOir();
   // Pausa de la procesión: les llega a todos.
   window._pausaDesde=0; window._pausaSabida=false; window._pausaIniT=Date.now();
   var pauRef=_dbref('config/pausa/day'+currentDay);
@@ -7260,6 +7390,7 @@ function startDayListeners(){
     var d=snap.val();
     if(!d||!d.length) return;
     var newPos=d.filter(function(p){return p&&p.lat&&p.lng;}).map(_serPt);
+    (window._puntosBase=window._puntosBase||{})[currentDay]=newPos.length;
     // Only update if different
     if(JSON.stringify(newPos)!==JSON.stringify(positions)){
       var wasEmpty=positions.length<2;

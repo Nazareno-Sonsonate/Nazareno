@@ -307,7 +307,7 @@ var allMarkers = [], wpMarkers = [], showAll = true, dragMode = false;
 var dayNames = ['Lunes Santo','Martes Santo','Miércoles Santo','Viernes Mañana','Santo Entierro'];
 var dayDates = ['2026-03-30','2026-03-31','2026-04-01','2026-04-03','2026-04-03']; // Semana Santa 2026
 var dayHours = [15, 15, 15, 6, 17];
-var daySaca = [19, 17, 13, 16, 5];
+var daySaca = [18, 16, 12, 15, 20];
 var daySacaManual = [true, true, false, false, true];
 
 function isDayPast(dayIdx){

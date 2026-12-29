@@ -5,6 +5,19 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — Orden de los grupos: los días que siguen se acomodan solos
+
+**Pedido:** «Cada año puede variar la cantidad de grupos o algún cambio en el recorrido, a eso tiene que estar adaptada la app».
+
+**Qué cambié:** en `app.js`, si un administrador agrega o quita un cambio, cambia la cantidad de grupos de hombres, la fecha o quién levanta un día, se escribe `config/dayN/s` de los días que faltan (Lunes → Viernes). El puesto a mano queda en `config/sacaFija/dayN` y manda; «Volver al N» lo quita. Al cambiar de año se borran los puestos a mano. El día que ya salió no se toca. El teléfono recuerda quién levanta cada día (`sacaBase`) para cuando no hay señal; los valores de fábrica son los de 2027. Nota `sacaNota` en los dos `index.html`, aviso `ordenAviso` en `app.css`.
+
+**Qué NO toqué:** el orden de las mujeres. El Santo Entierro es un solo día: no arrastra a otros.
+
+**Verificación:** `guionOrden` (con base de mentira), `guionC`, `guionCantGrupos`, `guionAlerta` y `guionMenuSencillo` sin fallas.
+
+**Pendientes / notas:** el servidor de avisos lleva su cambio aparte (`functions/avisos.js`). Punto de regreso `a926a8e`.
+
+
 ## 2026-12-29 — Aviso del grupo vigilado: cuenta desde el grupo que saca
 
 **Pedido:** «Si y con Nazareno», a corregir el aviso y publicar.

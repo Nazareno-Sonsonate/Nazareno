@@ -726,3 +726,7 @@ body.big-text #verCalleTx,body.big-text #verNum,body.big-text #verTag{font-size:
 .gps-nom{font-weight:800}
 .gps-txt{margin-left:auto;opacity:.85}
 .gps-fila.ok .gps-txt{opacity:1;font-weight:700}
+/* Aviso corto al administrador: qué días se acomodaron solos. */
+#ordenAviso{position:fixed;left:16px;right:16px;bottom:88px;margin:0 auto;max-width:420px;padding:12px 16px;border-radius:var(--r);background:#1c1c1e;color:#fff;font-size:var(--fs-3);font-weight:700;text-align:center;z-index:100000;opacity:0;pointer-events:none;transition:opacity .2s}
+#ordenAviso.on{opacity:1}
+#sacaNota:empty{display:none}
