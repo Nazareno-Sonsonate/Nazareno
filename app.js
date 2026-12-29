@@ -3340,13 +3340,31 @@ function openPointInfo(ci){
 }
 
 // ---- Hoja de abajo para la gente: ◀ lugar ▶, calle, hora, cómo llegar y ver la calle ----
-// En una cargada propia las flechas pasan a la anterior o siguiente cargada de la persona;
-// en cualquier otro punto, al cambio de al lado.
+// Las flechas obedecen «Solo cargadas del grupo»: encendido, van de cargada en cargada del
+// grupo; apagado, de cambio en cambio.
 window._verCi=null;
 function _verVecino(d){
-  var ci=window._verCi, ch=changes&&changes[ci], n=ci+d;
-  if(ch&&ch.mine){ var k=myCarries.indexOf(ch)+d; n=(k>=0&&k<myCarries.length)?changes.indexOf(myCarries[k]):-1; }
-  return (n>=0&&n<_edTotal())?n:-1;
+  var n=window._verCi+d, tot=_edTotal();
+  if(!showAll) while(n>=0&&n<tot&&!(changes[n]&&changes[n].mine)) n+=d;
+  return (n>=0&&n<tot)?n:-1;
+}
+// Al elegir una cargada de la lista se enciende solo, y al cerrar la hoja vuelve a como estaba
+// (si la persona toca el botón, queda como lo dejó).
+window._soloLista=false;
+function _soloDesdeLista(){ if(showAll&&!editMode&&!(isShared&&_spectatorMode)){ window._soloLista=true; _soloPon(true); } }
+// Hojas de abajo achicadas: un solo renglón, para ver más mapa. Queda guardado en el teléfono.
+var _hojaMini=(function(){ try{ return localStorage.getItem('hojaMini')==='1'; }catch(e){ return false; } })();
+function _hojaMiniPon(b,boton){
+  b.classList.toggle('mini',_hojaMini);
+  var x=document.getElementById(boton); x.textContent=_hojaMini?'▴':'▾';
+  x.setAttribute('aria-label',_hojaMini?'Ver todo':'Achicar'); x.setAttribute('aria-expanded',String(!_hojaMini));
+}
+function hojaMini(v){
+  _hojaMini=(typeof v==='boolean')?v:!_hojaMini;
+  try{ localStorage.setItem('hojaMini',_hojaMini?'1':'0'); }catch(e){}
+  _edNavPon();
+  var p=_rutaLista(cfg())[window._verCi!==null?window._verCi:(+window._edCi||0)];
+  if(p&&gmap&&!window._gmapsStubbed) gmap.panTo(_edCentro(p));
 }
 function verIr(d){ var n=_verVecino(d); if(n>=0) openPointInfo(n); }
 function verCerrar(){ if(window._verCi===null) return; window._verCi=null; if(_svAbierta()) closeStreetView(); _edNavPon(); }
@@ -3355,12 +3373,12 @@ function verLlegar(){ var p=_rutaLista(cfg())[window._verCi]; if(p) comoLlegar(p
 function _verPon(){
   var b=document.getElementById('verNav'), ci=window._verCi, R=_rutaLista(cfg());
   if(ci!==null&&(window._verDia!==currentDay||!R[ci]||(editMode&&!editingWomen))) ci=window._verCi=null;
-  if(ci===null){ if(b) b.style.display='none'; document.body.classList.remove('viendo-punto'); if(!editMode) _edMarcaPon(null); return; }
+  if(ci===null){ if(b) b.style.display='none'; document.body.classList.remove('viendo-punto'); if(window._soloLista){ window._soloLista=false; _soloPon(false); } if(!editMode) _edMarcaPon(null); return; }
   if(!b){
     b=document.createElement('div'); b.id='verNav'; b.className='ed-nav ver-nav';
-    b.innerHTML='<div class="ver-top"><span id="verTag"></span><button type="button" class="ver-x" onclick="verCerrar()" aria-label="Cerrar">✕</button></div>'
+    b.innerHTML='<div class="ver-top"><span id="verTag"></span><button type="button" id="verMini" class="ver-x" onclick="hojaMini()"></button><button type="button" class="ver-x" onclick="verCerrar()" aria-label="Cerrar">✕</button></div>'
       +'<div class="ed-fila"><button type="button" id="verAnt" class="ed-paso" onclick="verIr(-1)">◀</button>'
-      +'<div class="ver-lugar" aria-live="polite"><div id="verNom"></div><div id="verCalleTx"></div></div>'
+      +'<div class="ver-lugar" aria-live="polite"><div id="verNom"></div><div id="verCorto"></div><div id="verCalleTx"></div></div>'
       +'<button type="button" id="verSig" class="ed-paso" onclick="verIr(1)">▶</button></div>'
       +'<div class="ver-dato"><b id="verHora"></b><span id="verNum"></span></div>'
       +'<div class="ed-acc"><button type="button" onclick="verLlegar()">Cómo llegar</button><button type="button" id="verCalleB" onclick="verCalle()"></button>'
@@ -3373,11 +3391,13 @@ function _verPon(){
   $t('verNom',m?m[1]:(ref||'Cambio #'+(ci+1)));
   $t('verCalleTx',m?m[2].replace(/\)\s*\(/g,' · '):'');
   $t('verHora',ch?'~'+ch.time:'');
+  $t('verCorto',(ch?'~'+ch.time+' · ':'')+(mia?'Cargada '+(myCarries.indexOf(ch)+1)+'/'+myCarries.length:'Cambio #'+(ch?ch.num:ci+1)));
   $t('verNum','Cambio #'+(ch?ch.num:ci+1)+(mia&&ch.santoColorIcon?' · 👑'+ch.santoColorIcon:''));
   $t('verCalleB',_svAbierta()?'Ver el mapa':'Ver la calle');
   document.getElementById('verEd').style.display=(isAdmin&&!isShared&&R===positions)?'':'none';
-  [['verAnt',-1,'anterior'],['verSig',1,'siguiente']].forEach(function(x){ var e=document.getElementById(x[0]); e.disabled=_verVecino(x[1])<0; e.setAttribute('aria-label',(mia?'Su cargada ':'Cambio ')+x[2]); });
-  b.style.display='block'; document.body.classList.add('viendo-punto');
+  [['verAnt',-1,'anterior'],['verSig',1,'siguiente']].forEach(function(x){ var e=document.getElementById(x[0]); e.disabled=_verVecino(x[1])<0; e.setAttribute('aria-label',(!showAll?'Cargada ':'Cambio ')+x[2]); });
+  _hojaMiniPon(b,'verMini'); b.style.display=_hojaMini?'flex':'block';
+  document.body.classList.add('viendo-punto'); document.body.classList.toggle('viendo-calle',_svAbierta());
   _edMarcaPon(p);
 }
 
@@ -3398,7 +3418,7 @@ function _edNavPon(){
       b.innerHTML='<div class="ed-ver">'
         +'<div class="ed-fila"><button type="button" class="ed-paso" onclick="edIr(-1)" aria-label="Cambio anterior">◀</button>'
         +'<button type="button" id="edNavNom" class="ed-nom" onclick="renameChange(window._edCi)"><span id="edNomTx"></span><span class="ed-lapiz" aria-hidden="true">✏️</span></button>'
-        +'<button type="button" class="ed-paso" onclick="edIr(1)" aria-label="Cambio siguiente">▶</button></div>'
+        +'<button type="button" class="ed-paso" onclick="edIr(1)" aria-label="Cambio siguiente">▶</button><button type="button" id="edMini" class="ver-x" onclick="hojaMini()"></button></div>'
         +'<div id="edCalle" class="ed-calle"></div><div id="edNavNum" class="ed-num"></div>'
         +'<div class="ed-acc"><button type="button" onclick="moverPunto(window._edCi)">Mover punto</button>'
         +'<button type="button" id="edMasB" aria-expanded="false" aria-controls="edMas" onclick="edMas()">Más opciones</button></div>'
@@ -3412,7 +3432,7 @@ function _edNavPon(){
       w.appendChild(b);
     }
     var ver=editMode&&!editingWomen&&positions.length>0;
-    b.style.display=ver?'block':'none';
+    b.style.display=ver?'block':'none'; _hojaMiniPon(b,'edMini');
     _verPon();
     if(!ver){ if(editMode) _edMarcaPon(null); return; }
     var tot=positions.length, ci=Math.max(0,Math.min(tot-1,+window._edCi||0));
@@ -3586,7 +3606,15 @@ function _circImg(o){
   }
   return _circCache[k]={url:c.toDataURL('image/png'),scaledSize:new google.maps.Size(t,t),anchor:new google.maps.Point(t/2,t/2)};
 }
+// El espectador no tiene grupo: no ve el botón «Solo cargadas del grupo» y ve todos los grupos.
+function _botonDelGrupo(){
+  var b=$('bAll'); if(!b) return;
+  var esp=isShared&&_spectatorMode;
+  b.style.display=esp?'none':'';
+  if(esp&&!showAll){ showAll=true; window._soloLista=false; b.classList.remove('on'); b.setAttribute('aria-pressed','false'); }
+}
 function renderMarkers() {
+  _botonDelGrupo();
   if(window._mapsGap) return;
   const zoom=gmap?gmap.getZoom():15;
   // Mobile gets tighter rules: hide other-group markers until zoom 16,
@@ -4460,7 +4488,7 @@ function zoomTo(i){
   gmap.setCenter({lat:mc.lat,lng:mc.lng});
   gmap.setZoom(20);
   setTimeout(function(){
-    openPointInfo(changes.indexOf(mc)); // el cambio exacto: por la misma esquina se pasa dos veces
+    _soloDesdeLista(); openPointInfo(changes.indexOf(mc)); // el cambio exacto: por la misma esquina se pasa dos veces
   },300);
 }
 
@@ -4523,7 +4551,9 @@ function toggleDrag(){
   if(editingWomen){renderMarkersW();}else{renderMarkers();}
   renderWPmarkers();
 }
-function toggleAll(){showAll=!showAll;$('bAll').textContent=showAll?'Ver otros grupos':'Solo cargadas del grupo';$('bAll').classList.toggle('on',!showAll);renderMarkers();}
+// El botón dice siempre lo mismo; azul = encendido (solo se ven las cargadas del grupo).
+function _soloPon(solo){showAll=!solo;$('bAll').classList.toggle('on',solo);$('bAll').setAttribute('aria-pressed',String(solo));renderMarkers();if(window._verCi!==null) _verPon();}
+function toggleAll(){window._soloLista=false;_soloPon(showAll);}
 function showView(n){document.querySelectorAll('.vtab').forEach((t,i)=>t.classList.toggle('a',i===n));document.querySelectorAll('.pnl').forEach((p,i)=>p.classList.toggle('a',i===n));if(n===0){try{localStorage.setItem('mapUsed','1');}catch(e){}_needMap();_fitLater();}}
 
 // ========== GPS TRACKING ==========
@@ -5569,8 +5599,9 @@ let urnaActive={jesus:false,virgen:false};
 let urnaWatchIds={jesus:null,virgen:null};
 let wakeLock=null;
 
+// Los botones «Anda Jesús / Anda Virgen» salieron del mapa: el GPS del anda lo manda la aplicación aparte.
 function showUrnaButton(){
-  if(!isShared){
+  if(!isShared&&document.getElementById('bUrna')){
     document.getElementById('bUrna').style.display='block';
     document.getElementById('bUrnaV').style.display='block';
   }
@@ -5585,6 +5616,7 @@ function releaseWakeLock(){
 
 function toggleUrna(tipo){
   const btnId=tipo==='jesus'?'bUrna':'bUrnaV';
+  if(!document.getElementById(btnId)) return;
   const label=tipo==='jesus'?'Anda Jesús':'Anda Virgen';
   const activeLabel=tipo==='jesus'?'Jesús ACTIVA':'Virgen ACTIVA';
   const bgOff=tipo==='jesus'?'rgba(220,38,38,.8)':'rgba(59,130,246,.8)';
@@ -5642,6 +5674,8 @@ function saveUrnaState(){
 
 function restoreUrnaState(){
   try{
+    // Sin botón no habría cómo apagarlo: un teléfono que quedó mandando su GPS de antes no se reanuda.
+    if(!document.getElementById('bUrna')){ localStorage.removeItem('urnaActive'); return; }
     var saved=localStorage.getItem('urnaActive');
     if(!saved) return;
     var state=JSON.parse(saved);

@@ -5,6 +5,28 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — Mapa: sin el menú «Opciones del mapa»
+
+**Commit:** PENDIENTE
+
+**Pedido:** «Dale con lo tuyo», sobre los botones repetidos del mapa. Después: que ese cambio «se aplique en el navegador también cuando estás pasando grupo por grupo» y que las opciones que salen se puedan minimizar.
+
+**Qué cambié** (las dos apps):
+- Se quitó el menú. Queda un botón directo, «Solo cargadas del grupo» (`#bAll`), azul cuando está encendido. Antes decía «Ver otros grupos» cuando los otros grupos ya se veían.
+- El espectador no lo ve, porque no tiene grupo (`_botonDelGrupo()`).
+- «Ver la calle» salió del menú: ya está al tocar un punto.
+- Salieron «Anda Jesús» y «Anda Virgen», que nunca aparecían; el GPS del anda lo manda la aplicación aparte. Las funciones siguen en el código. Un teléfono que hubiera quedado mandando su GPS de antes ya no se reanuda, porque no habría botón para apagarlo.
+- Las flechas ◀ ▶ de la hoja del punto obedecen ese botón (`_verVecino()`): encendido, van de cargada en cargada del grupo; apagado, de cambio en cambio. Con la hoja abierta el botón sigue a la vista.
+- Al elegir una cargada de la lista se enciende solo y al cerrar la hoja vuelve a como estaba (`_soloDesdeLista()`, `_soloPon()`).
+- La hoja de la gente y la del editor se achican a un renglón con ▾ y vuelven con ▴ (`hojaMini()`); queda guardado en el teléfono (`hojaMini`).
+- `app.css`: fuera las reglas de `.map-options`; nuevas `.mini`.
+
+**Qué NO toqué:** «Ubicación», «Procesión», las herramientas de edición; en el editor las flechas siguen de cambio en cambio.
+
+**Verificación:** `guionOpciones` y `guionFlechas` (nuevas), `guionNombres`, `guionHojaVer`, `guionMenuSencillo`, `guionC`, `guionGpsVirgen` y `guionHojaEditor`.
+
+**Pendientes / notas:** punto de regreso `3c5008f`.
+
 ## 2026-12-29 — Alertas: un solo registro por teléfono
 
 **Commit:** `a2fde4d`

@@ -206,15 +206,7 @@ window._forceSE = true;
     <div class="map-public-tools">
       <button id="bGps" onclick="toggleGps()" class="mapbtn map-primary"><svg class="ui-icon"><use href="#ui-gps"/></svg><span>Ubicación</span></button>
       <button id="bProc" onclick="centrarProcesion()" class="mapbtn map-ir"><svg class="ui-icon"><use href="#ui-location"/></svg><span>Procesión</span></button>
-      <details class="map-options">
-        <summary class="mapbtn"><svg class="ui-icon"><use href="#ui-settings"/></svg><span>Opciones del mapa</span></summary>
-        <div class="map-options-sheet">
-          <button id="bAll" onclick="toggleAll()" class="mapbtn">Ver otros grupos</button>
-          <button onclick="openStreetView(gmap.getCenter().lat(),gmap.getCenter().lng())" class="mapbtn">Ver la calle</button>
-          <button id="bUrna" onclick="toggleUrna('jesus')" class="mapbtn" style="display:none">Anda Jesús</button>
-          <button id="bUrnaV" onclick="toggleUrna('virgen')" class="mapbtn" style="display:none">Anda Virgen</button>
-        </div>
-      </details>
+      <button id="bAll" onclick="toggleAll()" class="mapbtn" aria-pressed="false"><svg class="ui-icon"><use href="#ui-procession"/></svg><span>Solo cargadas del grupo</span></button>
     </div>
   </div>
 </div>
