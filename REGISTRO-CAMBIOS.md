@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-29 — Alertas: un solo registro por teléfono
 
-**Commit:** PENDIENTE
+**Commit:** `a2fde4d`
 
 **Pedido:** al probar una alerta real, el teléfono de Javier salió dos veces en la lista de avisos. «Dale» a corregirlo.
 
