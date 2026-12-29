@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — Santo Entierro: un punto viejo del GPS oficial ya no mueve las imágenes
 
-**Commit:** PENDIENTE
+**Commit:** `143bafa`
 
 **Qué encontré:** el botón «Procesión» parecía centrar mal a veces en Santo Entierro. El mapa sí centraba exacto: cada 10 segundos `fetchAHSECGPS()` ponía las imágenes en el último punto del GPS de la hermandad, aunque el aparato llevara meses quieto (ese GPS no trae la hora). El día de la procesión, con el aparato apagado, brincarían entre ese punto y donde van por la hora.
 
