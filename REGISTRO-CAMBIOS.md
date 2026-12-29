@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-29 — En vivo: sin la fila de botones repetida
 
-**Commit:** `PENDIENTE`
+**Commit:** `4265439`
 
 **Pedido:** «Tenés dos menús repetido». La fila «Ver mapa · Alertas · Compartir» repetía la pestaña «Mapa» y el menú ☰.
 
