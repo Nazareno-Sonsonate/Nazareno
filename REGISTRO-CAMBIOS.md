@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-29 — La conexión que vuelve muda se reconecta sola
 
-**Commit:** PENDIENTE
+**Commit:** `168577e`
 
 **Pedido:** «Dale» a arreglar dos fallas viejas: «Últimos cambios» pegado en «Cargando…» y el espectador que veía «Su cargada 2 de 5».
 
