@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-29 — El Santo Entierro no se da por terminado antes de su hora
 
-**Commit:** `PENDIENTE`
+**Commit:** `d4496e4`
 
 **Pedido:** «Dale dale» a que la app no diga «ASENTÓ» desde las 3:30 a. m. del sábado, cuando el Santo Entierro llega cerca de las 7:00.
 
