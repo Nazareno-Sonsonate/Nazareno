@@ -2046,7 +2046,7 @@ function _createMap(){
     styles:_mapStyles()
   });
   infoWin = new google.maps.InfoWindow();
-  gmap.addListener('click',function(){ infoWin.close(); }); // tocar el mapa cierra la ventanita
+  gmap.addListener('click',function(){ infoWin.close(); verCerrar(); }); // tocar el mapa cierra la ventanita o la hoja
   // Los circulitos son imágenes que Google pinta todas juntas (ver _circImg), así
   // que se quedan en el mapa mientras se acerca o se aleja; antes se quitaban todos
   // y volvían al soltar. Cuando el mapa queda quieto ('idle') se acomodan al
@@ -2873,7 +2873,7 @@ function calc() {
     return {num,grp,time:fmt(timeMin),lat:p.lat,lng:p.lng,n:p.n||'',lk:!!p.lk,mine:grp===c.g,cortesia:isCortesia,w:esW};
   });
   myCarries=changes.filter(ch=>ch.mine);
-  if(document.getElementById('edNav')) _edNavPon(); // la hoja del editor sigue a los datos
+  if(document.getElementById('edNav')||document.getElementById('verNav')) _edNavPon(); // las hojas de abajo siguen a los datos
   // Los puntos del mapa guardan el grupo y «es mi cargada» de cuando se crearon: si eso cambió
   // (otro grupo, otro tipo, otra saca, turnos corridos), se vuelven a hacer.
   var _firmaM=changes.map(function(ch){return ch.grp+(ch.mine?'*':'');}).join(',')+'|'+(c.t===27?c.color:'');
@@ -3298,29 +3298,53 @@ function openPointInfo(ci){
     if(_svAbierta()) edCalleVer(); // viendo la calle, la foto pasa al mismo cambio
     return;
   }
-  var ch=(changes&&changes[ci])?changes[ci]:null;
-  var p=rutaPI[ci];
-  var grp=ch?ch.grp:'';
-  var num=ch?ch.num:(ci+1);
-  // La ventanita abre con el LUGAR (lo que se busca en la calle); debajo van
-  // el grupo, el cambio y la hora. Los estilos están en app.css (.iw-*).
-  var timeTxt=ch?('<div class="iw-time">~'+ch.time+'</div>'):'';
-  var mc3=(ch&&ch.mine)?myCarries.find(function(x){return x.num===ch.num;}):null;
-  var tag=(ch&&ch.mine)?'<div class="iw-tag">Su cargada'+(mc3?(' #'+mc3.ci):'')+'</div>':'';
-  var colorTag=(mc3&&mc3.carryLabel)?'<div class="iw-note">'+_escapeHtml(mc3.carryLabel)+'</div>':'';
-  var refName=ch?_displayRef(ch.n||'',ch):(p.n||'');
-  var who='Grupo #'+grp+' · Cambio #'+num;
-  var head=refName
-    ?('<div class="iw-title">'+((p&&p.lk)?'📌 ':'')+_refHtml(refName)+'</div><div class="iw-sub">'+who+'</div>')
-    :('<div class="iw-title">Grupo #'+grp+'</div><div class="iw-sub">Cambio #'+num+'</div>');
-  var sv='<button class="iw-btn" onclick="openStreetView('+p.lat+','+p.lng+')">Ver la calle</button>';
-  var ir=editMode?'':'<button class="iw-btn" onclick="comoLlegar('+p.lat+','+p.lng+')">Cómo llegar</button>';
-  // Administrador: del cuadro se pasa directo a editar ese cambio (con la lista de la Virgen no: es otra ruta).
-  var ed=(isAdmin&&!isShared&&rutaPI===positions)?'<button class="iw-btn alt" onclick="editarCambio('+ci+')">Editar este cambio</button>':'';
-  infoWin.setContent('<div class="iw">'+tag+head+timeTxt+colorTag+ed+ir+sv+'</div>');
-  if(gmap) gmap.panTo({lat:p.lat,lng:p.lng});
-  infoWin.setPosition({lat:p.lat,lng:p.lng});
-  infoWin.open(gmap);
+  // Para la gente: la misma hoja de abajo, sin nada de editar.
+  infoWin.close(); _sigueAndaPon(null);
+  window._verCi=ci; window._verDia=currentDay; _edNavPon();
+  if(gmap&&!window._gmapsStubbed){ if((gmap.getZoom()||0)<17) gmap.setZoom(17); gmap.panTo(_edCentro(rutaPI[ci])); }
+  if(_svAbierta()) openStreetView(rutaPI[ci].lat,rutaPI[ci].lng);
+}
+
+// ---- Hoja de abajo para la gente: ◀ lugar ▶, calle, hora, cómo llegar y ver la calle ----
+// En una cargada propia las flechas pasan a la anterior o siguiente cargada de la persona;
+// en cualquier otro punto, al cambio de al lado.
+window._verCi=null;
+function _verVecino(d){
+  var ci=window._verCi, ch=changes&&changes[ci], n=ci+d;
+  if(ch&&ch.mine){ var k=myCarries.indexOf(ch)+d; n=(k>=0&&k<myCarries.length)?changes.indexOf(myCarries[k]):-1; }
+  return (n>=0&&n<_edTotal())?n:-1;
+}
+function verIr(d){ var n=_verVecino(d); if(n>=0) openPointInfo(n); }
+function verCerrar(){ if(window._verCi===null) return; window._verCi=null; if(_svAbierta()) closeStreetView(); _edNavPon(); }
+function verCalle(){ var p=_rutaLista(cfg())[window._verCi]; if(_svAbierta()) closeStreetView(); else if(p) openStreetView(p.lat,p.lng); }
+function verLlegar(){ var p=_rutaLista(cfg())[window._verCi]; if(p) comoLlegar(p.lat,p.lng); }
+function _verPon(){
+  var b=document.getElementById('verNav'), ci=window._verCi, R=_rutaLista(cfg());
+  if(ci!==null&&(window._verDia!==currentDay||!R[ci]||(editMode&&!editingWomen))) ci=window._verCi=null;
+  if(ci===null){ if(b) b.style.display='none'; document.body.classList.remove('viendo-punto'); if(!editMode) _edMarcaPon(null); return; }
+  if(!b){
+    b=document.createElement('div'); b.id='verNav'; b.className='ed-nav ver-nav';
+    b.innerHTML='<div class="ver-top"><span id="verTag"></span><button type="button" class="ver-x" onclick="verCerrar()" aria-label="Cerrar">✕</button></div>'
+      +'<div class="ed-fila"><button type="button" id="verAnt" class="ed-paso" onclick="verIr(-1)">◀</button>'
+      +'<div class="ver-lugar" aria-live="polite"><div id="verNom"></div><div id="verCalleTx"></div></div>'
+      +'<button type="button" id="verSig" class="ed-paso" onclick="verIr(1)">▶</button></div>'
+      +'<div class="ver-dato"><b id="verHora"></b><span id="verNum"></span></div>'
+      +'<div class="ed-acc"><button type="button" onclick="verLlegar()">Cómo llegar</button><button type="button" id="verCalleB" onclick="verCalle()"></button>'
+      +'<button type="button" id="verEd" class="ver-ed" onclick="editarCambio(window._verCi)">Editar este cambio</button></div>';
+    document.querySelector('.map-wrap').appendChild(b);
+  }
+  var p=R[ci], ch=(changes&&changes[ci])||null, mia=!!(ch&&ch.mine), $t=function(id,t){ document.getElementById(id).textContent=t; };
+  var ref=(ch?_displayRef(ch.n||'',ch):(p.n||'')).replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,'').trim(), m=ref.match(/^([^(]+?)\s*\((.*)\)$/);
+  $t('verTag',mia?('Su cargada '+(myCarries.indexOf(ch)+1)+' de '+myCarries.length):(ch?'Grupo #'+ch.grp:''));
+  $t('verNom',m?m[1]:(ref||'Cambio #'+(ci+1)));
+  $t('verCalleTx',m?m[2].replace(/\)\s*\(/g,' · '):'');
+  $t('verHora',ch?'~'+ch.time:'');
+  $t('verNum','Cambio #'+(ch?ch.num:ci+1)+(mia&&ch.santoColorIcon?' · 👑'+ch.santoColorIcon:''));
+  $t('verCalleB',_svAbierta()?'Ver el mapa':'Ver la calle');
+  document.getElementById('verEd').style.display=(isAdmin&&!isShared&&R===positions)?'':'none';
+  [['verAnt',-1,'anterior'],['verSig',1,'siguiente']].forEach(function(x){ var e=document.getElementById(x[0]); e.disabled=_verVecino(x[1])<0; e.setAttribute('aria-label',(mia?'Su cargada ':'Cambio ')+x[2]); });
+  b.style.display='block'; document.body.classList.add('viendo-punto');
+  _edMarcaPon(p);
 }
 
 function editarCambio(ci){ infoWin.close(); if(!editMode) toggleEdit(); if(editMode) openPointInfo(ci); }
@@ -3335,7 +3359,7 @@ function _edNavPon(){
     var w=document.querySelector('.map-wrap'); if(!w) return;
     var b=document.getElementById('edNav');
     if(!b){
-      if(!editMode) return;
+      if(!editMode){ _verPon(); return; }
       b=document.createElement('div'); b.id='edNav'; b.className='ed-nav';
       b.innerHTML='<div class="ed-ver">'
         +'<div class="ed-fila"><button type="button" class="ed-paso" onclick="edIr(-1)" aria-label="Cambio anterior">◀</button>'
@@ -3355,7 +3379,8 @@ function _edNavPon(){
     }
     var ver=editMode&&!editingWomen&&positions.length>0;
     b.style.display=ver?'block':'none';
-    if(!ver){ _edMarcaPon(null); return; }
+    _verPon();
+    if(!ver){ if(editMode) _edMarcaPon(null); return; }
     var tot=positions.length, ci=Math.max(0,Math.min(tot-1,+window._edCi||0));
     window._edCi=ci;
     var p=positions[ci], ch=(changes&&changes[ci])||null, mc={lat:p.lat,lng:p.lng,num:ci+1,lk:p.lk};
@@ -3388,7 +3413,7 @@ function _edMarcaPon(p){
 // Centro del mapa para que ese punto quede a la vista, entre los botones de arriba y la hoja.
 function _edCentro(p){
   try{
-    var m=document.getElementById('map').getBoundingClientRect(), h=document.getElementById('edNav').getBoundingClientRect(), t=document.getElementById('mapEditTools').getBoundingClientRect();
+    var m=document.getElementById('map').getBoundingClientRect(), h=document.getElementById(window._verCi!==null?'verNav':'edNav').getBoundingClientRect(), t=window._verCi!==null?{}:document.getElementById('mapEditTools').getBoundingClientRect();
     if(!h.height) return {lat:p.lat,lng:p.lng};
     var arriba=Math.max(m.top,Math.min(t.bottom||m.top,h.top-90)), y=(arriba+h.top)/2, dy=(m.top+m.height/2)-y;
     var mpp=156543.03392*Math.cos(p.lat*Math.PI/180)/Math.pow(2,gmap.getZoom()||17);
@@ -4065,7 +4090,7 @@ function zoomChange(i){
   if(_mapPend(function(){ zoomChange(i); })) return;
   showView(0); _fitPend=false;
   var c=changes[i];
-  if(typeof gmap!=='undefined'&&gmap){ gmap.setCenter({lat:c.lat,lng:c.lng}); gmap.setZoom(19); }
+  if(typeof gmap!=='undefined'&&gmap){ gmap.setCenter({lat:c.lat,lng:c.lng}); gmap.setZoom(19); setTimeout(function(){ openPointInfo(i); },300); }
 }
 
 // Spectator view: read-only, procession-centric. No personal group, no
@@ -4283,8 +4308,7 @@ function renderLiveImpl(){
     // Mientras falten días para la procesión no se avisa «muy pronto» ni se
     // cuentan cambios: eso solo tiene sentido el propio día.
     const daysLeft=_daysToProcession();
-    const turnStatus=daysLeft>0?(daysLeft===1?'Falta 1 día':'Faltan '+daysLeft+' días'):(changesAway<=1?'MUY PRONTO':(changesAway<=3?'PREPARATE':''));
-    const turnDetail=daysLeft>0?'':(changesAway===0?'Es su turno':(changesAway===1?'Falta 1 cambio':'Faltan '+changesAway+' cambios'));
+    const turnStatus=daysLeft>0?(daysLeft===1?'Falta 1 día':'Faltan '+daysLeft+' días'):(changesAway===0?'Es su turno':(changesAway===1?'Falta 1 cambio':'Faltan '+changesAway+' cambios'));
 
     // Tarjeta principal: dónde y a qué hora le toca, con el botón de registrar
     // adentro. El color en línea es solo para las cargadoras, que se guían por
@@ -4293,9 +4317,9 @@ function renderLiveImpl(){
     h+='<div class="live-next-card'+(nextColor?' has-color" style="border-color:'+nextColor:'')+'">';
     h+='<div class="live-next" onclick="zoomTo('+(nextCarry.ci-1)+')">';
     h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Próxima cargada · '+nextCarry.ci+' de '+total+'</div>'+(turnStatus?'<div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div>':'')+'</div>';
-    h+='<div class="ln-ref">'+_refHtml(ref)+'</div>';
+    h+='<div class="ln-ref">'+_refHtml(ref.replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,''))+'</div>';
     h+='<div class="ln-fila"><div class="ln-time">~'+estTime+'</div><div class="ln-map-hint"><svg class="ui-icon"><use href="#ui-location"/></svg>Mapa</div></div>';
-    h+='<div class="ln-turn-detail">'+(turnDetail?turnDetail+' · ':'')+'Cambio #'+nextCarry.num+(nextCarry.carryLabel?' · <span class="ln-carga">'+nextCarry.carryLabel+'</span>':'')+'</div>';
+    h+='<div class="ln-turn-detail">Cambio #'+nextCarry.num+(nextCarry.carryLabel?' · <span class="ln-carga">'+nextCarry.carryLabel+'</span>':'')+'</div>';
     h+='<div id="countdownText" class="ln-countdown"></div>';
     if(realAvg) h+='<div class="ln-rhythm">Ritmo actual: '+realAvg.toFixed(1)+' min por cambio</div>';
     h+='</div>';
@@ -4335,7 +4359,7 @@ function renderLiveImpl(){
     const borderColor=mc.colorHex&&isCurrent?' style="border-color:'+colorHexSafe+'"':'';
     // El color en línea de la hora es solo para cargadoras (su color de turno).
     const timeColor=(mc.colorHex&&!mcDone)?' style="color:'+colorHexSafe+'"':'';
-    h+='<div class="live-carry '+cls+(isCurrent&&done===0?' en-tarjeta':'')+'"'+borderColor+' onclick="zoomTo('+(mc.ci-1)+')">';
+    h+='<div class="live-carry '+cls+(isCurrent&&!procComplete?' en-tarjeta':'')+'"'+borderColor+' onclick="zoomTo('+(mc.ci-1)+')">';
     // En el círculo el número de cargada (o el visto bueno si ya pasó); arriba
     // el lugar y abajo el cambio. La hora, real si ya la registró, va a la derecha.
     h+='<div class="lc-num">'+(cls==='done'?'<svg class="ui-icon"><use href="#ui-check"/></svg>':mc.ci)+'</div>';
@@ -4398,8 +4422,7 @@ function zoomTo(i){
   gmap.setCenter({lat:mc.lat,lng:mc.lng});
   gmap.setZoom(20);
   setTimeout(function(){
-    const t=allMarkers.find(m=>{const p=m.getPosition();return Math.abs(p.lat()-mc.lat)<.0001&&Math.abs(p.lng()-mc.lng)<.0001;});
-    if(t){ google.maps.event.trigger(t,'click'); _ventanaSinTapar(); }
+    openPointInfo(changes.indexOf(mc)); // el cambio exacto: por la misma esquina se pasa dos veces
   },300);
 }
 
@@ -4589,7 +4612,7 @@ function updateCountdown(){
     el.innerHTML='<span class="cd-soon">¡Faltan ~'+diffMin+' min! Prepárese</span>';
     if(navigator.vibrate&&lastAlertCi!==next.ci){navigator.vibrate([200,100,200]);lastAlertCi=next.ci;}
   } else if(diffMin<=60){
-    el.innerHTML='<span>Faltan <b>~'+diffMin+' min</b> para su cargada</span>';
+    el.innerHTML='<span>Faltan <b>~'+diffMin+' min</b></span>';
 
   } else {
     const hrs=Math.floor(diffMin/60),mins=diffMin%60;
@@ -5653,6 +5676,7 @@ function _andaLugar(n,R){
 function andaInfo(tipo){
   try{
     var mk=urnaMarkers[tipo]; if(!mk||!infoWin||!gmap) return;
+    verCerrar();
     if(typeof updateBanners==='function') updateBanners();
     var esV=(tipo==='virgen');
     var nom=esV?(isSEMode?'Virgen Dolorosa':'María Santísima'):(isSEMode?'Santo Entierro':'Jesús Nazareno');
@@ -6472,13 +6496,7 @@ function updateCrono(){
   var min=Math.floor(elapsed/60);
   var sec=elapsed%60;
   el.textContent=min+':'+(sec<10?'0':'')+sec;
-  if(upEl){
-    var d=new Date(liveGrupoData.t);
-    var h=d.getHours(),m=d.getMinutes();
-    var h12=((h-1)%12)+1;if(h12<=0)h12+=12;
-    var ampm=h>=12&&h<24?'PM':'AM';
-    upEl.textContent='Última actualización: '+h12+':'+(m<10?'0':'')+m+' '+ampm;
-  }
+  if(upEl) upEl.textContent=''; // la hora de la última actualización repetía el contador
 }
 
 function startCrono(){
@@ -6704,8 +6722,8 @@ function updateBanners(){
   function _setProg(el,where,viejo,parts){
     var rest=(where?parts:[viejo].concat(parts)).filter(Boolean).join(' · ');
     if(!where){ el.textContent=rest||'En recorrido'; return; }
-    if(el.closest&&el.closest('.gb-sec')){ el.textContent=rest||'En recorrido'; return; }
-    el.innerHTML='<span class="gb-where">Va por: '+_escapeHtml(where)+'</span>'+(rest?'<span class="gb-rest">'+_escapeHtml(rest)+'</span>':'');
+    if(el.closest&&el.closest('.gb-sec')){ el.textContent=parts[0]||'En recorrido'; el.title=rest; return; }
+    el.innerHTML='<span class="gb-where">Va por: '+_escapeHtml(where.replace(/\s*\(.*\)$/,''))+'</span>'+(rest?'<span class="gb-rest">'+_escapeHtml(rest)+'</span>':'');
   }
   // Es la hora del próximo cambio de Jesús. Con la lista de la Virgen en pantalla sale del
   // horario de él (el de ella puede llevar la pausa de las cortesías en otro cambio).
@@ -6778,8 +6796,8 @@ function updateBanners(){
       } else {
         var grpM=(((sacaM-1+vCambioGrp-1)%getMujCount())+getMujCount())%getMujCount()+1;
         _animNum(vEl,'Grupo #'+grpM);
-        if(vProg2) _setProg(vProg2,_whereNow(Math.min(vCambio,vTot),vRt),'',['Posición estimada']);
-        _setPill(vState,_enPausa()?'EN PAUSA':'EST.',_enPausa()?'soon':'est');
+        if(vProg2) _setProg(vProg2,_whereNow(Math.min(vCambio,vTot),vRt),'',[]);
+        _setPill(vState,_enPausa()?'EN PAUSA':'ESTIMADO',_enPausa()?'soon':'est');
         if(vBanner) vBanner.classList.remove('is-done');
       }
     } else {
@@ -6834,6 +6852,7 @@ function openStreetView(lat,lng){
       mapEl.style.display='none';
       sv.style.display='block';
       if(btn) btn.style.display='block';
+      if(window._verCi!==null) _verPon();
       if(!streetViewPano){
         streetViewPano=new google.maps.StreetViewPanorama(sv,{
           addressControl:false,fullscreenControl:true,
@@ -6866,6 +6885,7 @@ function closeStreetView(){
   if(mapEl) mapEl.style.display='block';
   if(btn) btn.style.display='none';
   // El mapa vuelve en el cambio que se estaba viendo.
+  if(window._verCi!==null&&gmap&&!window._gmapsStubbed){ _verPon(); var pv=_rutaLista(cfg())[window._verCi]; if(pv) gmap.panTo(_edCentro(pv)); return; }
   if(editMode&&!editingWomen&&gmap&&!window._gmapsStubbed){ _edNavPon(); var p=positions[+window._edCi||0]; if(p) gmap.panTo(_edCentro(p)); }
 }
 
@@ -7881,6 +7901,7 @@ function closeMainMenu(){ var ov=document.getElementById('mainMenuOverlay'); if(
 // y al tocar una allá el mapa se va a ese cambio (zoomTo). La otra anda se toca en «En vivo».
 var _sigueAnda=null; // 'jesus' | 'virgen' | null
 function _sigueAndaPon(tipo){
+  if(tipo) verCerrar(); // buscar el anda cierra la hoja del punto
   _sigueAnda=tipo||null;
   try{
     var lab=document.querySelector('.map-ir'), sp=lab&&lab.querySelector('span');

@@ -5,6 +5,23 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — Hoja de abajo para la gente y «En vivo» corta también caminando
+
+**Commit:** PENDIENTE
+
+**Qué cambié** (pedidos de Javier con captura)
+- **Mapa:** al tocar un punto o elegir una cargada (menú, «En vivo», lista del espectador) ya no sale el cuadro blanco: sale abajo una hoja como la del editor (`#verNav`, `_verPon()`), con lugar, calle, hora, ◀ ▶, «Cómo llegar», «Ver la calle» y ✕. El administrador tiene además «Editar este cambio». El punto queda a la vista, con aro amarillo; mientras tanto se guardan los botones del mapa (`body.viendo-punto`).
+- En una cargada propia ◀ ▶ pasan a sus otras cargadas; en otro punto, al cambio de al lado. Con la foto de la calle abierta, la foto también pasa y el botón dice «Ver el mapa».
+- `zoomTo()` abre el cambio exacto; antes abría el primer punto cercano, que podía ser otro donde el recorrido pasa dos veces.
+- Abrir la hoja deja de seguir al anda (si no, el mapa se iba). Las andas y las referencias siguen con su ventanita.
+- **«En vivo» caminando:** «Faltan N cambios» va en la esquina de la tarjeta (en ámbar con 3 o menos; reemplaza «PREPARATE» y «MUY PRONTO»). Se quitó «Posición estimada» (la pastilla dice «ESTIMADO»), «Última actualización», la calle entre paréntesis en «Va por» y el texto cortado de la fila chica. La próxima cargada no se repite en la lista. Tampoco se repite la hora en «Salida (5:00 p.m.)».
+
+**Qué NO toqué:** cálculo de turnos y horas, GPS, base de datos, hoja del editor.
+
+**Verificación:** `guionHojaVer` (nueva) y `guionSimple`, en las dos apps, cargador y cargadora, tema claro y oscuro, letra normal y grande.
+
+**Pendientes / notas:** falta verla en un teléfono real. Punto de regreso `5be1b6d`.
+
 ## 2026-12-28 — «En vivo» más sencilla, sin datos repetidos
 
 **Commit:** `13a99b5`

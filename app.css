@@ -692,12 +692,27 @@ body.se-mode [style*="border-color: #c084fc"]{border-color:var(--accent)!importa
 .ed-nav.mueve .ed-moviendo{display:flex}
 body.big-text .ed-nav .ed-nom{font-size:21px}
 body.big-text .ed-calle,body.big-text .ed-num{font-size:17px}
+/* La misma hoja para la gente, sin nada de editar */
+.ver-top{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding-left:6px}
+#verTag{color:var(--accent);font-size:16px;font-weight:800}
+.ver-nav .ver-x{width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--text-2);font-size:20px}
+.ver-lugar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow-wrap:anywhere}
+#verNom{font-size:20px;font-weight:800;line-height:1.2}
+#verCalleTx{margin-top:2px;color:var(--text-2);font-size:15px;font-weight:600;line-height:1.3}
+#verCalleTx:empty{display:none}
+.ver-dato{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 12px;margin-top:8px}
+#verHora{color:var(--accent);font-size:26px;font-weight:800;line-height:1.2}
+#verNum{color:var(--text-2);font-size:15px}
+.ver-nav .ed-paso:disabled{opacity:.3}
+.ver-nav .ver-ed{grid-column:1/-1}
+body.big-text #verNom{font-size:23px}
+body.big-text #verCalleTx,body.big-text #verNum,body.big-text #verTag{font-size:17px}
 /* La ventanita siempre es blanca: en tema oscuro la ✕ de Google y la calle salían claras y no se veían. */
 .gm-style .gm-style-iw{color-scheme:light}
 .gm-style .gm-style-iw .gm-ui-hover-effect>span{background-color:#1d1522!important}
 .iw .ref-lm{color:#4f4558}
 /* Con una ventanita abierta se guardan los botones del mapa: la tapaban (y tapaban su ✕). */
-.map-wrap:has(.iw) .map-public-tools,.map-wrap:has(.iw) .map-edit{visibility:hidden}
+.map-wrap:has(.iw) .map-public-tools,.map-wrap:has(.iw) .map-edit,.viendo-punto .map-public-tools,.viendo-punto .map-edit{visibility:hidden}
 /* Administrador → GPS: estado de la señal de cada anda */
 .gps-estado{margin:0 0 14px;border:1px solid rgba(128,128,128,.35);border-radius:14px;overflow:hidden}
 .gps-fila{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;flex-wrap:wrap}
