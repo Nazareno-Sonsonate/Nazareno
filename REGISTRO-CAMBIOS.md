@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — Hoja de abajo para la gente y «En vivo» corta también caminando
 
-**Commit:** PENDIENTE
+**Commit:** `c6846c7`
 
 **Qué cambié** (pedidos de Javier con captura)
 - **Mapa:** al tocar un punto o elegir una cargada (menú, «En vivo», lista del espectador) ya no sale el cuadro blanco: sale abajo una hoja como la del editor (`#verNav`, `_verPon()`), con lugar, calle, hora, ◀ ▶, «Cómo llegar», «Ver la calle» y ✕. El administrador tiene además «Editar este cambio». El punto queda a la vista, con aro amarillo; mientras tanto se guardan los botones del mapa (`body.viendo-punto`).
