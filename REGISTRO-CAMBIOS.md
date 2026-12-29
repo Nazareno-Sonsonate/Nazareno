@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — Viernes: la Virgen y Jesús llegan al encuentro a la misma hora
 
-**Commit:** PENDIENTE
+**Commit:** `42ac46b`
 
 **Lo que dijo Javier (28-dic):** la Virgen no llega después; ella es quien espera, porque Jesús lleva un ritmo muy lento. Llegan a la Alcaldía a las 12:00.
 
