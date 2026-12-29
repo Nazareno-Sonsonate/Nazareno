@@ -6245,7 +6245,7 @@ function checkVibrate(cambio){
   // 2. Watch group alert
   var watchGrp=+(localStorage.getItem('watchGroup')||0);
   if(watchGrp>0&&changes.length>0){
-    var saca=isSEMode?5:(window.daySaca?window.daySaca[window.currentDay]:16);
+    var saca=daySaca[currentDay]||defaultSacaH[currentDay];
     var grupoCnt=isSEMode?getHomCount():getHomCount();
     var currentGrp=((saca-1+cambio-1)%grupoCnt)+1;
     // How many cambios until watchGrp appears

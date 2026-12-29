@@ -5,6 +5,17 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — Aviso del grupo vigilado: cuenta desde el grupo que saca
+
+**Pedido:** «Si y con Nazareno», a corregir el aviso y publicar.
+
+**Causa:** en el Santo Entierro el aviso contaba siempre desde el 5, escrito fijo.
+
+**Qué cambié:** en `app.js` (`checkVibrate`) las dos apps leen el grupo que saca del día. En la base, `config/day4/s` pasó de 5 a 20 (copia del valor anterior guardada).
+
+**Pendientes / notas:** punto de regreso `369c441`.
+
+
 ## 2026-12-29 — En vivo: sin la fila de botones repetida
 
 **Commit:** `4265439`
