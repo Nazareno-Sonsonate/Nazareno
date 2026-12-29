@@ -5296,11 +5296,35 @@ function getPushToken(modo){
     if(!token){ if(!modo) fallo('sin registro'); return; }
     pushSubscribed=true;
     _alertaEspera(false);
+    _quitaRegistroViejo(token);
     try{localStorage.setItem('pushToken',token);localStorage.removeItem('pushOff');}catch(e){_logErr("swallow",e);}
     updatePushToken();
     updatePushUI();
     if(modo==='aviso'){ closePushPreDialog(); _pushNote('Alertas activadas','La app le avisará cuando su grupo esté por cargar.'); }
   }).catch(fallo);
+}
+// El teléfono puede renovar su registro: el anterior se borra para que no quede dos veces.
+function _quitaRegistroViejo(nuevo){
+  try{
+    var v=localStorage.getItem('pushToken');
+    if(v&&v!==nuevo) _dbref('pushTokens/'+_tokenToKey(v)).remove().catch(function(e){_logErr('registro viejo',e);});
+  }catch(e){_logErr('registro viejo',e);}
+}
+// Al abrir con las alertas puestas: si el registro cambió, se guarda el nuevo (con el viejo no llegaría nada).
+function _renuevaRegistro(){
+  try{
+    if(!_conPush()||!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator)) return;
+    if(!fcmMessaging) initPush();
+    if(!fcmMessaging) return;
+    navigator.serviceWorker.ready.then(function(reg){
+      return fcmMessaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+    }).then(function(token){
+      if(!token||!_conPush()||token===localStorage.getItem('pushToken')) return;
+      _quitaRegistroViejo(token);
+      localStorage.setItem('pushToken',token);
+      if(_pushRegKey) updatePushToken(); else _pushResync();
+    }).catch(function(e){console.log('registro',e);});
+  }catch(e){_logErr('renuevaRegistro',e);}
 }
 // Aviso corto arriba de la pantalla (el mismo recuadro de los avisos que llegan
 // con la app abierta); se quita solo.
@@ -5516,7 +5540,7 @@ setTimeout(function(){
   // Con la app ya cargada: si están activadas, refrescar el registro (queda para
   // la procesión de hoy); si solo está dado el permiso, terminar de activar.
   setTimeout(function(){
-    try{ if(localStorage.getItem('pushToken')) _pushResync(); else _pushAuto('callado'); }catch(e){_logErr('push al abrir',e);}
+    try{ if(localStorage.getItem('pushToken')){ _pushResync(); _renuevaRegistro(); } else _pushAuto('callado'); }catch(e){_logErr('push al abrir',e);}
   },4000);
 },2000);
 // El botón «Alertas» sale marcado desde que abre la app.

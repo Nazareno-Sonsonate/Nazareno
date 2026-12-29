@@ -5,6 +5,22 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — Alertas: un solo registro por teléfono
+
+**Commit:** PENDIENTE
+
+**Pedido:** al probar una alerta real, el teléfono de Javier salió dos veces en la lista de avisos. «Dale» a corregirlo.
+
+**Qué cambié** (`app.js`): al recibir un registro nuevo se borra el anterior (`_quitaRegistroViejo()`), y al abrir la app con las alertas puestas se revisa si el teléfono lo renovó (`_renuevaRegistro()`); antes se seguía usando el viejo y las alertas podían dejar de llegar.
+
+**Servidor** (`procesion-sonsonate-app/functions/avisos.js`): si un teléfono está repetido en el mismo día, avisa solo al registro más reciente (`unoPorTelefono()`). Se sube aparte.
+
+**Qué NO toqué:** la ventana de alertas, qué se guarda ni cuándo avisa.
+
+**Verificación:** `guionRegistro` (nueva), `guionAlerta`, `guionC` y `probar-avisos.js`.
+
+**Pendientes / notas:** punto de regreso `f1063fd`.
+
 ## 2026-12-28 — «Alertas»: un solo interruptor
 
 **Commit:** `573c929`
