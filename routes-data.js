@@ -347,26 +347,31 @@ function isDayPast(dayIdx){
     var endDate=new Date(dayDates[dayIdx]+'T'+String(endH).padStart(2,'0')+':'+String(endM).padStart(2,'0')+':00');
     return now>endDate&&now.getTime()>finAv;
   } else {
-    // Goes past midnight — past after 3:30 AM next day
+    // Pasa de medianoche: termina a la hora en que llega el último cambio más media hora
+    // (el Santo Entierro, ya de día), y nunca antes de las 3:30 a. m.
     var nextDay=new Date(dayDates[dayIdx]+'T03:30:00');
     nextDay.setDate(nextDay.getDate()+1);
-    return now>nextDay&&now.getTime()>finAv;
+    var finRuta=new Date(dayDates[dayIdx]+'T00:00:00').getTime()+endMin*60000;
+    return now.getTime()>Math.max(nextDay.getTime(),finRuta,finAv);
   }
+}
+// ¿Hoy es la procesión de ese día? De madrugada sigue siendo la de ayer: hasta las 5 a. m., o
+// hasta que termine si llega ya de día (el Santo Entierro).
+function _esSuDia(dayIdx){
+  if(!dayDates[dayIdx]) return false;
+  var n=new Date(), hoy=localDateStr(n), a=new Date(n);
+  a.setDate(a.getDate()-1);
+  var esAyer=dayDates[dayIdx]===localDateStr(a);
+  if(n.getHours()<5) return esAyer;
+  return dayDates[dayIdx]===hoy||(esAyer&&n.getHours()<12&&!isDayPast(dayIdx));
 }
 
 function detectToday(){
-  const now=new Date();
-  let checkDate=new Date(now);
-  if(now.getHours()<5) checkDate.setDate(checkDate.getDate()-1);
-  var y=checkDate.getFullYear();
-  var m=String(checkDate.getMonth()+1).padStart(2,'0');
-  var dd=String(checkDate.getDate()).padStart(2,'0');
-  const today=y+'-'+m+'-'+dd;
   let todayIdx=-1;
   // Viernes y Santo Entierro son el mismo día: cada app mira solo su procesión.
   var esDeEsta=function(i){return isSEMode?i===4:i<=3;};
   for(var ii=dayDates.length-1;ii>=0;ii--){
-    if(esDeEsta(ii)&&dayDates[ii]===today&&!isDayPast(ii)){
+    if(esDeEsta(ii)&&_esSuDia(ii)&&!isDayPast(ii)){
       todayIdx=ii;
       break; // take the latest non-past match
     }
@@ -374,7 +379,7 @@ function detectToday(){
   // If no active day, find the latest matching date
   if(todayIdx===-1){
     for(var jj=dayDates.length-1;jj>=0;jj--){
-      if(esDeEsta(jj)&&dayDates[jj]===today){todayIdx=jj;break;}
+      if(esDeEsta(jj)&&_esSuDia(jj)){todayIdx=jj;break;}
     }
   }
   // Mark labels in dropdown
@@ -383,15 +388,15 @@ function detectToday(){
   if(ds){
     for(var j=0;j<ds.options.length;j++){
       var idx=+ds.options[j].value;
-      var isToday=(dayDates[idx]===today&&!isDayPast(idx));
-      var isPast=(dayDates[idx]===today&&isDayPast(idx));
+      var isToday=(_esSuDia(idx)&&!isDayPast(idx));
+      var isPast=(_esSuDia(idx)&&isDayPast(idx));
       ds.options[j].textContent=labels[idx]+(isToday?' ← HOY':(isPast?' ✅':''));
     }
     if(todayIdx>=0) ds.value=todayIdx;
   }
   document.querySelectorAll('.day').forEach(function(btn,i){
     btn.classList.remove('today','past');
-    if(dayDates[i]===today) btn.classList.add('today');
+    if(_esSuDia(i)) btn.classList.add('today');
   });
   return todayIdx;
 }

@@ -979,11 +979,7 @@ async function updateStartTime(){
   calc();
   
   // Only auto-position if this day is TODAY
-  var now=new Date();
-  var checkDate=new Date(now);
-  if(now.getHours()<5) checkDate.setDate(checkDate.getDate()-1);
-  var todayStr=localDateStr(checkDate);
-  var isToday=(dayDates[currentDay]===todayStr)||_ensayoAqui();
+  var isToday=_esSuDia(currentDay)||_ensayoAqui();
   
   if(positions.length>0&&!isShared&&isToday){
     var mn=+$('cMn').value||6;
@@ -4645,7 +4641,7 @@ function startCountdown(){
 // Días que faltan para la procesión del día elegido (0 = es hoy). La madrugada
 // hasta las 5 a. m. cuenta como el día anterior, igual que en el resto de la app.
 function _daysToProcession(){
-  if(_ensayoAqui()) return 0;
+  if(_ensayoAqui()||_esSuDia(currentDay)) return 0;
   var p=(dayDates[currentDay]||'').split('-');
   if(p.length!==3) return 0;
   var now=new Date();
@@ -7408,9 +7404,7 @@ function _syncCambioShown(){
 }
 function _esHoyLaProcesion(){
   if(_ensayoAqui()) return true;
-  var ahora=new Date(), dia=new Date(ahora);
-  if(ahora.getHours()<5) dia.setDate(dia.getDate()-1);
-  return dayDates[currentDay]===localDateStr(dia);
+  return _esSuDia(currentDay);
 }
 function _procesionEnCurso(){
   return _esHoyLaProcesion()&&!!liveGrupoData&&liveGrupoData.cambio>0;
@@ -7586,13 +7580,9 @@ setInterval(function(){
 function startAutoIfNeeded(){
   if(isShared) return;
   if(window._autoTimeRunning) return;
-  // Consider past midnight: before 5 AM = still previous day
   var now=new Date();
-  var checkDate=new Date(now);
-  if(now.getHours()<5) checkDate.setDate(checkDate.getDate()-1);
-  var todayStr=localDateStr(checkDate);
-  if(dayDates[currentDay]!==todayStr&&!_ensayoAqui()) return;
-  // Don't start if procession already finished (past 3:30 AM next day)
+  if(!_esSuDia(currentDay)&&!_ensayoAqui()) return;
+  // Don't start if procession already finished
   if(isDayPast(currentDay)) return;
   var _stA=getStartTime();
   var startMs=new Date(dayDates[currentDay]+'T'+String(_stA.h).padStart(2,'0')+':'+String(_stA.m).padStart(2,'0')+':00').getTime();

@@ -5,6 +5,24 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — El Santo Entierro no se da por terminado antes de su hora
+
+**Commit:** `PENDIENTE`
+
+**Pedido:** «Dale dale» a que la app no diga «ASENTÓ» desde las 3:30 a. m. del sábado, cuando el Santo Entierro llega cerca de las 7:00.
+
+**Causa:** las procesiones que pasan de medianoche terminaban siempre a las 3:30 a. m., y desde las 5:00 a. m. la app ya contaba otro día.
+
+**Qué cambié:**
+- `routes-data.js`, `isDayPast()`: termina cuando llega el último cambio más media hora, nunca antes de las 3:30 a. m.
+- `routes-data.js`, `_esSuDia()` (nueva): una sola respuesta a «¿hoy es la procesión?»; de día sigue siendo la de ayer hasta que termine. La usan `detectToday()`, `_esHoyLaProcesion()`, `_daysToProcession()`, el arranque del reloj y el cambio de hora de salida.
+
+**Qué NO toqué:** horas, rutas, ni el servidor de avisos.
+
+**Verificación:** `guionTermina` (nueva) simula de las 12:30 a. m. a las 2:00 p. m. del sábado 27 de marzo, y la madrugada de Lunes, Martes y Miércoles. Repaso sin fallas: `guionEnsayo` 117, `guionF` 71, `guionC`, `guionMenuSencillo` 78 en cada app, `guionAlerta`.
+
+**Pendientes / notas:** punto de regreso `e476cb8`. El servidor de avisos deja de avisar 14 horas después de la salida (7:00 a. m.): si el Santo Entierro va atrasado, los últimos grupos se quedan sin alerta.
+
 ## 2026-12-29 — Santo Entierro el Viernes Santo; cada app abre en su procesión
 
 **Commit:** `baa9f9c`
