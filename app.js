@@ -5203,8 +5203,35 @@ function initPush(){
   }catch(e){console.log('FCM init error',e);}
 }
 
+// ---- Una sola alerta ----
+// Un botón la enciende y la apaga. Llega con la app cerrada; si el teléfono no lo permite, queda
+// con la app abierta (vibrateBeforeN). Las dos usan lo mismo: cuántos cambios antes y qué grupo.
+function _conPush(){ try{ return !!localStorage.getItem('pushToken'); }catch(e){ return false; } }
+function _alertaAntes(){
+  var n=0; try{ n=+localStorage.getItem('pushAlertBefore')||0; }catch(e){}
+  n=n||(+vibrateBeforeN||0)||3;
+  return n>=5?5:(n===4?3:n);
+}
+// La alerta va con el grupo elegido al entrar. Solo el espectador, que no tiene grupo, escoge uno aquí.
+function _alertaGrupo(){ if(!_spectatorMode) return 0; try{ return +localStorage.getItem('pushWatchGrp')||0; }catch(e){ return 0; } }
+function alertasGuarda(){
+  var a=document.getElementById('pushAlertBefore'), g=document.getElementById('pushWatchGrp');
+  try{ if(a) localStorage.setItem('pushAlertBefore',+a.value||3); if(g&&_spectatorMode) localStorage.setItem('pushWatchGrp',+g.value||0); }catch(e){_logErr('alertasGuarda',e);}
+  if(_conPush()) updatePushToken(); else if(vibrateBeforeN) setVibrateN(_alertaAntes());
+  updatePushUI();
+}
+function _alertaSoloAbierta(){
+  try{localStorage.removeItem('pushOff');}catch(e){_logErr('swallow',e);}
+  setVibrateN(_alertaAntes()); updatePushUI();
+}
+function _alertaEspera(si){
+  var b=document.getElementById('pushSubBtn'); if(!b) return;
+  b.disabled=!!si;
+  if(si){ b.setAttribute('aria-checked','true'); var e=document.getElementById('alertEstado'); if(e) e.textContent='Activando…'; }
+}
+
 function subscribePush(){
-  if(!('Notification' in window)){alert('Este navegador no soporta notificaciones');return;}
+  if(!('Notification' in window)||!('serviceWorker' in navigator)){ _alertaSoloAbierta(); return; }
   // Already denied by browser - show instructions
   if(Notification.permission==='denied'){
     showPermissionHelp();
@@ -5215,8 +5242,8 @@ function subscribePush(){
     getPushToken();
     return;
   }
-  // Never asked - show custom dialog first
-  showPushPreDialog();
+  // La ventana de alertas ya explica para qué son: se pasa directo al permiso del navegador.
+  requestBrowserPush();
 }
 
 function showPushPreDialog(){
@@ -5251,23 +5278,28 @@ function requestBrowserPush(){
 function getPushToken(modo){
   var fallo=function(err){
     console.log('Push token error',err);
+    _alertaEspera(false); updatePushUI();
     if(!modo) alert('No se pudieron activar las alertas. Revise su señal y pruebe de nuevo.');
   };
   if(!fcmMessaging) initPush();
   if(!fcmMessaging||!('serviceWorker' in navigator)){
-    if(!modo) alert('Este navegador no permite alertas con la app cerrada. Abra la app en Chrome o instálela en su pantalla de inicio.');
+    if(!modo) _alertaSoloAbierta();
     return;
   }
-  navigator.serviceWorker.ready.then(function(reg){
+  if(!modo) _alertaEspera(true);
+  var pide=navigator.serviceWorker.ready.then(function(reg){
     return fcmMessaging.getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
-  }).then(function(token){
-    if(!token) return;
+  });
+  // Con mala señal puede no contestar nunca: a los 25 s se avisa y el interruptor vuelve a apagado.
+  if(!modo) pide=Promise.race([pide,new Promise(function(_,no){setTimeout(function(){no(new Error('sin respuesta'));},window._alertaTope||25000);})]);
+  pide.then(function(token){
+    if(!token){ if(!modo) fallo('sin registro'); return; }
     pushSubscribed=true;
+    _alertaEspera(false);
     try{localStorage.setItem('pushToken',token);localStorage.removeItem('pushOff');}catch(e){_logErr("swallow",e);}
     updatePushToken();
     updatePushUI();
-    if(!modo) alert('¡Notificaciones activadas! La app le avisará cuando su grupo esté por cargar.');
-    else if(modo==='aviso'){ closePushPreDialog(); _pushNote('Alertas activadas','La app le avisará cuando su grupo esté por cargar.'); }
+    if(modo==='aviso'){ closePushPreDialog(); _pushNote('Alertas activadas','La app le avisará cuando su grupo esté por cargar.'); }
   }).catch(fallo);
 }
 // Aviso corto arriba de la pantalla (el mismo recuadro de los avisos que llegan
@@ -5324,7 +5356,7 @@ function _pushResync(){
     if(!(positions&&positions.length>1)) return;
     var tp=+document.getElementById('cType').value||21;
     // Cargadoras: si los encargados cambian la distancia de la Virgen, el registro se rehace.
-    var base=tp+'|'+(+document.getElementById('cG').value||5);
+    var base=tp+'|'+(+document.getElementById('cG').value||5)+'|'+_alertaGrupo();
     var k=base+(tp===27?'|'+_virgenDesf()+'|'+_virgenMov():'');
     if(k===_pushRegKey) return;
     // Si solo cambió la distancia o el orden de las mujeres, se rehace estando en el día
@@ -5370,11 +5402,10 @@ function updatePushToken(){
   // Cargadoras: el orden es el de las mujeres, no el de los hombres.
   var esMuj=(tipo===27);
   var saca=esMuj?(daySacaMuj[currentDay]||19):(daySaca[currentDay]||19);
-  var watchSel=document.getElementById('pushWatchGrp');
-  var watchGrp=watchSel?(+watchSel.value||0):0;
+  var watchGrp=_alertaGrupo();
   var actualWatch=watchGrp||grupo;
   var grpCount=(tipo===27)?getMujCount():getHomCount();
-  var alertBefore=+(document.getElementById('pushAlertBefore')?document.getElementById('pushAlertBefore').value:3);
+  var alertBefore=_alertaAntes();
   var tot=positions.length||44;
   
   // El servidor avisa contando los cambios de Jesús. La Virgen va «desf» cambios
@@ -5421,8 +5452,7 @@ function updatePushToken(){
     day:currentDay,
     t:Date.now()
   });
-  try{localStorage.setItem('pushWatchGrp',watchGrp);localStorage.setItem('pushAlertBefore',alertBefore);}catch(e){_logErr("swallow",e);}
-  _pushRegBase=tipo+'|'+grupo;
+  _pushRegBase=tipo+'|'+grupo+'|'+watchGrp;
   _pushRegKey=_pushRegBase+(esMuj?'|'+desf+'|'+_virgenMov():'');
   _pushRegDay=currentDay;
 }
@@ -5431,35 +5461,27 @@ function updatePushUI(){
   _alertsMark();
   var btn=document.getElementById('pushSubBtn');
   if(!btn) return;
-  if(pushSubscribed||localStorage.getItem('pushToken')){
-    btn.textContent='Desactivar notificaciones';
-    btn.className='btn-ghost';
-    btn.onclick=unsubscribePush;
-    pushSubscribed=true;
-    var ps=document.getElementById('pushSettings');
-    if(ps) ps.style.display='block';
-    // Populate watch group selector
-    var sel=document.getElementById('pushWatchGrp');
-    if(sel&&sel.options.length<=1){
-      var grpCount=(+document.getElementById('cType').value===27)?getMujCount():getHomCount();
-      for(var g=1;g<=grpCount;g++){
-        var opt=document.createElement('option');
-        opt.value=g;opt.textContent='Grupo #'+g;
-        sel.appendChild(opt);
-      }
-      var saved=localStorage.getItem('pushWatchGrp');
-      if(saved) sel.value=saved;
-    }
-    var abSel=document.getElementById('pushAlertBefore');
-    var savedAb=localStorage.getItem('pushAlertBefore');
-    if(abSel&&savedAb) abSel.value=savedAb;
-  } else {
-    btn.innerHTML='<svg class="ui-icon ui-icon-inline"><use href="#ui-bell"/></svg>Activar notificaciones';
-    btn.className='btn-tonal';
-    btn.onclick=subscribePush;
-    var ps2=document.getElementById('pushSettings');
-    if(ps2) ps2.style.display='none';
+  var con=_conPush(), on=con||vibrateBeforeN>0;
+  if(con) pushSubscribed=true;
+  // Un interruptor; encendido, abre abajo cuántos cambios antes.
+  var mio=+document.getElementById('cG').value||5, ps=document.getElementById('pushSettings'), est=document.getElementById('alertEstado');
+  if(ps) ps.style.display=on?'block':'none';
+  btn.disabled=false;
+  btn.setAttribute('aria-checked',on?'true':'false');
+  btn.onclick=on?unsubscribePush:subscribePush;
+  if(est) est.textContent=(!on&&_spectatorMode)?'Apagado':'Grupo #'+(_alertaGrupo()||mio);
+  if(!on) return;
+  var sel=document.getElementById('pushWatchGrp'), ab=document.getElementById('pushAlertBefore');
+  if(sel){
+    var n=(+document.getElementById('cType').value===27)?getMujCount():getHomCount(), h='<option value="0">Grupo #'+mio+'</option>';
+    for(var g=1;g<=n;g++) if(g!==mio) h+='<option value="'+g+'">Grupo #'+g+'</option>';
+    sel.innerHTML=h;
+    var w=_alertaGrupo(); sel.value=(w>0&&w!==mio&&w<=n)?w:0;
   }
+  var cg=document.getElementById('alertGrupo'); if(cg) cg.style.display=_spectatorMode?'block':'none';
+  if(ab) ab.value=_alertaAntes();
+  var solo=document.getElementById('alertSolo');
+  if(solo) solo.style.display=con?'none':'block';
 }
 
 function unsubscribePush(){
@@ -5479,8 +5501,8 @@ function unsubscribePush(){
   }catch(e){_logErr("swallow",e);}
   _pushRegKey='';
   pushSubscribed=false;
+  setVibrateN(0);
   updatePushUI();
-  alert('Notificaciones desactivadas');
 }
 
 function syncPushPrefs(){updatePushToken();}
@@ -6119,19 +6141,23 @@ function populateAlertSelects(){
 }
 function checkVibrate(cambio){
   if(!window.myCarries||!myCarries.length) return;
-  // 1. Carry alert
-  if(vibrateBeforeN){
+  // 1. Carry alert. Con las alertas de app cerrada puestas, avisa el servidor: aquí no se repite.
+  if(vibrateBeforeN&&!_conPush()){
+    var wA=_alertaGrupo(), misA=wA?changes.filter(function(x){return x.grp===wA;}).map(function(x,i){return {num:x.num,ci:i+1,grp:x.grp};}):myCarries;
     var effC=cambio;
     // Cargadoras: sus cargadas se cuentan con los cambios de la Virgen, que va atrás de Jesús.
     if(cfg().t===27) effC=_vDeJ(cambio,_virgenDesf());
-    for(var i=0;i<myCarries.length;i++){
-      if(myCarries[i].num>effC){
-        var diff=myCarries[i].num-effC;
-        if(diff<=vibrateBeforeN){
+    for(var i=0;i<misA.length;i++){
+      if(misA[i].num>effC){
+        var diff=misA[i].num-effC;
+        var claveA=currentDay+'|'+cfg().t+'|'+misA[i].num;
+        if(diff<=vibrateBeforeN&&window._avisada!==claveA){
+          window._avisada=claveA; // una vez por cargada
+          _pushNote('¡Prepárese!','Grupo #'+misA[i].grp+' carga en '+diff+' cambio'+(diff>1?'s':''));
           if(navigator.vibrate) navigator.vibrate([300,100,300,100,500]);
           if('Notification' in window){
             if(Notification.permission==='granted'){
-              try{new Notification('¡Prepárese!',{body:'Su cargada #'+myCarries[i].ci+' está a '+diff+' cambio'+(diff>1?'s':'')+' · Grupo #'+myCarries[i].grp,icon:_asset(isSEMode?'se-icon-192.png':'icon-192.png'),tag:'cargada-'+myCarries[i].ci,renotify:true});}catch(e){_logErr("swallow",e);}
+              try{new Notification('¡Prepárese!',{body:'Su cargada #'+misA[i].ci+' está a '+diff+' cambio'+(diff>1?'s':'')+' · Grupo #'+misA[i].grp,icon:_asset(isSEMode?'se-icon-192.png':'icon-192.png'),tag:'cargada-'+misA[i].ci,renotify:true});}catch(e){_logErr("swallow",e);}
             } else if(Notification.permission!=='denied'){
               Notification.requestPermission();
             }
@@ -7462,6 +7488,8 @@ function _deriveLiveTick(){
     };
     if(typeof updateBanners==='function') updateBanners();
     if(typeof renderLive==='function') renderLive();
+    // La alerta con la app abierta también sigue el avance que calcula este teléfono.
+    if(cur>=0&&derived>cur) checkVibrate(derived);
   }catch(e){_logErr('deriveLiveTick',e);}
 }
 // Run every 10s on every client — light, battery-friendly.
@@ -7937,7 +7965,7 @@ function openMainMenu(){
     +((isAdmin&&!isShared)?row('ui-key','Administrador','Cambio en que van, pausa, ensayo','openAdmin()'):'')
     +row('ui-book','Vía Crucis y oraciones','Estaciones, significado del día, 7 Palabras','openSpiritual()')
     +row('ui-settings','Configuración','Grupo, apariencia, tamaño de letra','openCfg()')
-    +row('ui-bell','Alertas y avisos',alOn?'Activadas para su grupo':'Notificaciones cuando se acerca su grupo','openAlerts()',alOn)
+    +row('ui-bell','Alertas',alOn?'Activadas':'Aviso cuando se acerca su grupo','openAlerts()',alOn)
     +row('ui-share','Compartir','Enviar la app por WhatsApp','shareWhatsApp()')
     +adminRow
     +'</div>';

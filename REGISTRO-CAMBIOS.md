@@ -5,6 +5,26 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — «Alertas»: un solo interruptor
+
+**Commit:** PENDIENTE
+
+**Pedido:** Javier dijo «Dale» a dejar «Alertas» en un solo aviso, más sencillo.
+
+**Qué cambié**
+- La ventana tenía dos alertas (app abierta y app cerrada), cada una con su «cuántos cambios antes». Queda un interruptor, «Avisar antes de cargar», con su grupo debajo; encendido, enseña «Cuántos cambios antes» (1, 2, 3 o 5). Idea de Javier: «un simple interruptor sería lo ideal, y con una ventana que diga cuántos cambios antes». El grupo no se vuelve a preguntar (Javier: ya se eligió al entrar); solo el espectador, que no tiene, escoge uno. Un «Vigilar grupo» guardado de antes deja de contar para los cargadores. Se quitó `#vibrateCfg`.
+- Sin ventanas de más: el botón pasa directo al permiso del navegador y el interruptor queda encendido (`subscribePush()`, `updatePushUI()`). `showPushPreDialog()` queda sin uso, no se borró.
+- Si el navegador no permite avisos con la app cerrada, queda con la app abierta y lo dice (`_alertaSoloAbierta()`). Ese aviso ahora también sigue el avance que calcula el teléfono (`_deriveLiveTick()`), sale una vez por cargada, y no se repite si ya avisa el servidor (`checkVibrate()`).
+- **Falla corregida:** al reabrir la app se perdían los cambios antes elegidos (volvían a 3). Ahora mandan los guardados (`_alertaAntes()`, `_alertaGrupo()`, `alertasGuarda()`).
+- Si el registro no contesta en 25 s, avisa y el interruptor vuelve a apagado (antes no había límite).
+- Menú: la fila dice «Alertas».
+
+**Qué NO toqué:** el servidor de avisos, el registro en la base (mismos campos) y el permiso que el navegador pide al primer toque.
+
+**Verificación:** `guionAlerta` (nueva), las dos apps, claro y oscuro, y el repaso. Con dobles: falta probar un aviso real en un teléfono.
+
+**Pendientes / notas:** punto de regreso `4d094ae`.
+
 ## 2026-12-28 — Viernes: la Virgen y Jesús llegan al encuentro a la misma hora
 
 **Commit:** `42ac46b`

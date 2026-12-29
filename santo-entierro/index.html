@@ -163,19 +163,14 @@ window._forceSE = true;
 
 <div id="alertPanel" class="modal" style="display:none">
   <div class="modal-hd">
-    <span class="modal-title"><svg class="ui-icon ui-icon-inline"><use href="#ui-bell"/></svg>Alertas y notificaciones</span>
+    <span class="modal-title"><svg class="ui-icon ui-icon-inline"><use href="#ui-bell"/></svg>Alertas</span>
     <button class="modal-x" onclick="document.getElementById('alertPanel').style.display='none';document.getElementById('alertOverlay').style.display='none'" aria-label="Cerrar">✕</button>
   </div>
-  <div class="field"><label for="vibrateCfg">Alerta de cargada</label><select id="vibrateCfg" class="input" onchange="setVibrateN(+this.value)"><option value="0">Desactivada</option></select></div>
-  <div class="modal-sec">
-    <div class="sec-title">Avisos con la app cerrada</div>
-    <button id="pushSubBtn" class="btn-tonal" onclick="subscribePush()"><svg class="ui-icon ui-icon-inline"><use href="#ui-bell"/></svg>Activar notificaciones</button>
-    <div id="pushSettings" style="display:none">
-      <div class="field"><label for="pushWatchGrp">Vigilar grupo</label><select id="pushWatchGrp" class="input" onchange="updatePushToken()"><option value="0">Grupo elegido</option></select></div>
-      <div class="field"><label for="pushAlertBefore">Avisar antes</label><select id="pushAlertBefore" class="input" onchange="updatePushToken()"><option value="1">1 cambio antes</option><option value="2">2 cambios antes</option><option value="3" selected>3 cambios antes</option><option value="5">5 cambios antes</option></select></div>
-      <div class="box-ok"><svg class="ui-icon ui-icon-inline"><use href="#ui-check"/></svg>Alertas activadas · La app le avisa cuando su grupo se acerque</div>
-    </div>
-    <div class="hint" style="text-align:center">Reciba alertas aunque la app esté cerrada</div>
+  <button type="button" id="pushSubBtn" class="alert-sw" role="switch" aria-checked="false" onclick="subscribePush()"><span class="as-tx"><b>Avisar antes de cargar</b><small id="alertEstado">Grupo elegido</small></span><span class="as-ic" aria-hidden="true"></span></button>
+  <div id="pushSettings" style="display:none">
+    <div class="field" id="alertGrupo" style="display:none"><label for="pushWatchGrp">Grupo</label><select id="pushWatchGrp" class="input" onchange="alertasGuarda()"><option value="0">Grupo elegido</option></select></div>
+    <div class="field"><label for="pushAlertBefore">Cuántos cambios antes</label><select id="pushAlertBefore" class="input" onchange="alertasGuarda()"><option value="1">1 cambio antes</option><option value="2">2 cambios antes</option><option value="3" selected>3 cambios antes</option><option value="5">5 cambios antes</option></select></div>
+    <div id="alertSolo" class="hint" style="display:none">Solo avisa con la app abierta. Para recibirlas con la app cerrada, instálela en la pantalla de inicio.</div>
   </div>
 </div>
 <div id="alertOverlay" class="modal-overlay" style="display:none" onclick="document.getElementById('alertPanel').style.display='none';this.style.display='none'"></div>
