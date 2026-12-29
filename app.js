@@ -177,9 +177,10 @@ function _isInSemanaSanta(d){
   return d>=ss.domingoRamos && d<=new Date(ss.sabadoSanto.getFullYear(), ss.sabadoSanto.getMonth(), ss.sabadoSanto.getDate(), 23, 59, 59);
 }
 // Map a year's Semana Santa to the 5 day-date strings the app uses.
+// El Santo Entierro sale el mismo Viernes Santo, a las 5 p. m., y termina el sábado en la mañana.
 function _semanaSantaDayDates(year){
   var ss=semanaSanta(year);
-  return [_ymd(ss.lunesSanto), _ymd(ss.martesSanto), _ymd(ss.miercolesSanto), _ymd(ss.viernesSanto), _ymd(ss.sabadoSanto)];
+  return [_ymd(ss.lunesSanto), _ymd(ss.martesSanto), _ymd(ss.miercolesSanto), _ymd(ss.viernesSanto), _ymd(ss.viernesSanto)];
 }
 
 // Mode preference: 'auto' (follow calendar), 'procesion' (forced real),
@@ -2079,6 +2080,9 @@ function initMap(_stubBoot) {
     var _useY=(new Date() > _easter1mo) ? _nowY+1 : _nowY;
     var _haveY=(dayDates&&dayDates[0])?parseInt(dayDates[0].slice(0,4)):0;
     if(_haveY!==_useY){ dayDates=_semanaSantaDayDates(_useY); }
+    // Teléfonos que guardaron el Santo Entierro en sábado: sin esto, un editor lo devolvería a la base.
+    var _ssUse=semanaSanta(_useY);
+    if(dayDates[4]===_ymd(_ssUse.sabadoSanto)) dayDates[4]=_ymd(_ssUse.viernesSanto);
   }catch(e){_logErr('semanaSanta-init',e);}
   // Con las fechas de este año ya puestas: quitar las horas anotadas en otra fecha.
   window._datesReady=true;

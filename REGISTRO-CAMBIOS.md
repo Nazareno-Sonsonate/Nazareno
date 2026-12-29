@@ -5,6 +5,24 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — Santo Entierro el Viernes Santo; cada app abre en su procesión
+
+**Commit:** `PENDIENTE`
+
+**Pedido:** «Dale» a corregir la fecha del Santo Entierro de 2027 (viernes 26 de marzo, no sábado 27) y a que la app de Jesús Nazareno no abra en el Santo Entierro.
+
+**Causa:** el cálculo de fechas de la app ponía el Santo Entierro en Sábado Santo, y un editor, al abrirla, guarda esas fechas en la base. Con las dos procesiones el mismo día, `detectToday()` prefería siempre el Santo Entierro.
+
+**Qué cambié:**
+- `app.js`, `_semanaSantaDayDates()`: Santo Entierro = Viernes Santo. Al arrancar, un teléfono que guardó el sábado se corrige solo.
+- `routes-data.js`, `detectToday()`: la app de Jesús Nazareno mira solo los días 0 a 3 y la del Santo Entierro solo el 4.
+
+**Qué NO toqué:** horas, rutas, sacas ni avisos.
+
+**Verificación:** `guionMismaFecha` (nueva) simula el 26 de marzo a las 6:30 a. m., 2:30, 6:00 y 11:00 p. m., y el sábado 27, en las dos apps. Repaso: `guionF`, `guionC`, `guionMenuSencillo` y `guionAlerta` sin fallas; `guionEnsayo`, 114 bien y 3 de la propia prueba (dos comparan con la base, que aún decía 27; otra leyó los minutos antes de que llegaran).
+
+**Pendientes / notas:** punto de regreso `3f467b3`. Si nadie lleva el avance, la app da por terminado el Santo Entierro a las 3:30 a. m. del sábado, aunque termina cerca de las 7:00 (ya pasaba antes).
+
 ## 2026-12-29 — La conexión que vuelve muda se reconecta sola
 
 **Commit:** `168577e`

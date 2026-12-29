@@ -363,9 +363,10 @@ function detectToday(){
   var dd=String(checkDate.getDate()).padStart(2,'0');
   const today=y+'-'+m+'-'+dd;
   let todayIdx=-1;
-  // Find the LATEST active day that matches today (SE over Viernes)
+  // Viernes y Santo Entierro son el mismo día: cada app mira solo su procesión.
+  var esDeEsta=function(i){return isSEMode?i===4:i<=3;};
   for(var ii=dayDates.length-1;ii>=0;ii--){
-    if(dayDates[ii]===today&&!isDayPast(ii)){
+    if(esDeEsta(ii)&&dayDates[ii]===today&&!isDayPast(ii)){
       todayIdx=ii;
       break; // take the latest non-past match
     }
@@ -373,7 +374,7 @@ function detectToday(){
   // If no active day, find the latest matching date
   if(todayIdx===-1){
     for(var jj=dayDates.length-1;jj>=0;jj--){
-      if(dayDates[jj]===today){todayIdx=jj;break;}
+      if(esDeEsta(jj)&&dayDates[jj]===today){todayIdx=jj;break;}
     }
   }
   // Mark labels in dropdown
