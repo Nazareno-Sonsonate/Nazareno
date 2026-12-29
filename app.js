@@ -1060,7 +1060,7 @@ function forceAndaPosition(){
   _ponerAnda('jesus',{lat:jLat,lng:jLng,t:Date.now(),sim:1});
   // Interpolate Virgen
   var vRoute=(positionsW.length>=2)?positionsW:positions;
-  var vExact=Math.max(0,exactPos-virgenDesfase);
+  var vExact=Math.max(0,_vDeJx(exactPos+1,virgenDesfase)-1);
   var vC=Math.floor(vExact);
   var vF=vExact-vC;
   var vA=Math.min(vC,vRoute.length-1);
@@ -2769,7 +2769,7 @@ function getEffCambio(){
   var cc=cfg();
   if(cc.t===27){
     var desf=(window.liveGrupoData&&window.liveGrupoData.desfase!==undefined)?window.liveGrupoData.desfase:virgenDesfase;
-    c=Math.max(0,c-desf);
+    c=_vDeJ(c,desf);
   }
   return c;
 }
@@ -2821,8 +2821,42 @@ function getCortesiasChange(){
 }
 const VIER_LAST_EXTRA = 0.10;     // last change 10% longer
 
+// ---- El Viernes, la Virgen con ruta propia ----
+// Caminan igual hasta donde se separan (cambio S). De ahí ella hace más cambios que Jesús, más
+// rápido, para llegar los dos a la misma hora al encuentro (su cambio M, el H de él). Esperan la
+// misma pausa y salen juntos, así que también terminan juntos.
+function _vProp(){
+  if(currentDay!==3||!positionsW||positionsW.length<2||!positions||positions.length<2) return null;
+  var S=0, H=VIER_CORTESIAS_CHANGE, M=VIER_CORTESIAS_CHANGE_M;
+  while(S<positions.length&&S<positionsW.length&&hd(positions[S],positionsW[S])<5) S++;
+  return (S>=1&&S<H-1&&S<M-1&&H<=positions.length&&M<=positionsW.length)?{S:S,H:H,M:M,n:positionsW.length}:null;
+}
+// En qué cambio de ella va la Virgen cuando Jesús va en el x (con decimales: a medio camino).
+// d: cuántos cambios va atrás; en el tramo aparte esa distancia se va cerrando.
+function _vDeJx(x,d){
+  var P=_vProp(); d=+d||0;
+  if(!P||x<=P.S) return x-d;
+  if(x>=P.H-1) return Math.min(P.n,P.M+x-P.H);
+  var v0=P.S-d; return v0+(x-P.S)*(P.M-1-v0)/(P.H-1-P.S);
+}
+function _vDeJ(c,d){ return c>0?Math.max(0,Math.round(_vDeJx(c,d))):0; }
+// Al revés: en qué cambio de Jesús le toca a ella su cambio v.
+function _jDeV(v,d){
+  if(!_vProp()) return v+(+d||0);
+  for(var c=1;c<positions.length;c++) if(_vDeJ(c,d)>=v) return c;
+  return positions.length;
+}
+// Minuto, desde la salida, en que empieza el cambio v de ella.
+function _minDeV(v,mn,d){
+  var P=_vProp();
+  if(!P||v<=P.S-(+d||0)) return _minDeCambio(v+(+d||0),mn);
+  if(v>=P.M) return _minDeCambio(P.H+v-P.M,mn);
+  var v0=P.S-(+d||0), t0=(P.S-1)*mn; return t0+(v-v0)*((P.H-1)*mn-t0)/(P.M-v0);
+}
+
 function calcTime(num, tot, c) {
   var departMin=c.h * 60 + (c.hm||0);
+  if(_listaEsMuj&&_vProp()) return departMin+_minDeV(num,c.mn,0);
   if(currentDay !== 3) {
     return departMin + (num-1) * c.mn;
   }
@@ -4028,8 +4062,12 @@ function getEstimate(mc){
                 &&(_tiempoProc()-liveGrupoData.t<30*60*1000); // en pausa el dato sigue valiendo
   var recorded=myCarries.filter(x=>isDone(x.ci)).map(x=>({num:x.num,t:getEntry(x.ci).t})).sort((a,b)=>b.num-a.num);
   if(liveFresh && (!recorded.length || liveGrupoData.cambio>=recorded[0].num)){
-    if(mc.num<=liveGrupoData.cambio) return fmtClock(Date.now());
-    return fmtClock(Date.now()+(mc.num-liveGrupoData.cambio)*avg*60000);
+    // Las cargadas de las mujeres se cuentan por donde va la Virgen; el Viernes cuenta la pausa.
+    var esM=cfg().t===27, dM=esM?_virgenDesf():0;
+    if((esM?_jDeV(mc.num,dM):mc.num)<=liveGrupoData.cambio) return fmtClock(Date.now());
+    if(esM&&_vProp()) avg=+$('cMn').value||6; // el ritmo de ella en el tramo aparte no es el de Jesús
+    var faltaE=(esM?_minDeV(mc.num,avg,dM):_minDeCambio(mc.num,avg))-_minDeCambio(liveGrupoData.cambio,avg);
+    return fmtClock(Date.now()+Math.max(0,faltaE)*60000);
   }
   // Last registered carry projection
   if(recorded.length>0&&avg){
@@ -5347,9 +5385,10 @@ function updatePushToken(){
   var topeV=tot+(alertBefore>0?alertBefore:3);
   // Find ALL cambios where this grupo carries
   var misCambios=[];
-  for(var c=1;c<=tot;c++){
+  var propia=esMuj&&!!_vProp(), totC=propia?positionsW.length:tot;
+  for(var c=1;c<=totC;c++){
     var grpAtC=esMuj?_grupoMujEn(c,saca):((saca-1+c-1)%grpCount)+1;
-    if(grpAtC===actualWatch) misCambios.push(esMuj?Math.min(c+desf,topeV):c);
+    if(grpAtC===actualWatch) misCambios.push(esMuj?Math.min(_jDeV(c,desf),topeV):c);
   }
   
   // Find the NEXT cambio that hasn't passed yet
@@ -5377,7 +5416,7 @@ function updatePushToken(){
     // Para que el servidor rehaga las cargadas si corren los turnos o la distancia con la app cerrada.
     mov:esMuj?_virgenMov():0,
     saca:saca,
-    nGrp:grpCount,
+    nGrp:propia?0:grpCount, // con ruta propia (Viernes) el servidor usa allCambios tal cual
     tot:tot,
     day:currentDay,
     t:Date.now()
@@ -5686,7 +5725,7 @@ function andaInfo(tipo){
     if(cam>0){
       if(esV){
         var RW=(positionsW.length>=2)?positionsW:null, vt=RW?RW.length:tot;
-        var vc=Math.min(Math.max(1,cam-(liveGrupoData.desfase||0)),vt);
+        var vc=Math.min(Math.max(1,_vDeJ(cam,liveGrupoData.desfase||0)),vt);
         lugar=_andaLugar(vc,RW); cuenta='Cambio '+vc+' de '+vt;
       } else {
         var cj=Math.min(cam,tot); lugar=_andaLugar(cj); cuenta='Cambio '+cj+' de '+tot;
@@ -5782,7 +5821,7 @@ function projectOnRail(lat,lng){
 window._lastRealGPSV=0;
 var gpsReadingsV=[], aheadCountV=0;
 function _gpsVViva(){ return autoAdvanceGPS&&window._lastRealGPSV>0&&Date.now()-window._lastRealGPSV<GPS_TIMEOUT; }
-function _cambioVirgenAhora(){ return Math.max(0,(+currentGrupoActual||0)-(+virgenDesfase||0)); }
+function _cambioVirgenAhora(){ return _vDeJ(+currentGrupoActual||0,+virgenDesfase||0); }
 function findNearestCambioV(lat,lng){
   var ruta=(positionsW.length>=2)?positionsW:positions;
   if(ruta.length<2) return -1;
@@ -5809,6 +5848,9 @@ function _virgenPorGps(nv){
   var j=+currentGrupoActual||0;
   if(j<=0) return false;
   var d=Math.max(0,Math.min(30,j-Math.min(nv,j)));
+  // En el tramo aparte del Viernes: la distancia con que la cuenta queda más cerca de su GPS.
+  var P=_vProp();
+  if(P&&j>P.S){ if(j>=P.H-1) return false; d=0; for(var k=1;k<=30;k++) if(Math.abs(_vDeJ(j,k)-nv)<Math.abs(_vDeJ(j,d)-nv)) d=k; }
   if(d===(+virgenDesfase||0)) return false;
   _ponerDesfase(d,true);
   return true;
@@ -6081,7 +6123,7 @@ function checkVibrate(cambio){
   if(vibrateBeforeN){
     var effC=cambio;
     // Cargadoras: sus cargadas se cuentan con los cambios de la Virgen, que va atrás de Jesús.
-    if(cfg().t===27) effC=Math.max(0,cambio-_virgenDesf());
+    if(cfg().t===27) effC=_vDeJ(cambio,_virgenDesf());
     for(var i=0;i<myCarries.length;i++){
       if(myCarries[i].num>effC){
         var diff=myCarries[i].num-effC;
@@ -6777,7 +6819,8 @@ function updateBanners(){
     if(procDone){
       var sacaM2=liveGrupoData?liveGrupoData.sacaMuj||daySacaMuj[currentDay]:daySacaMuj[currentDay]||22;
       var mov2=liveGrupoData?liveGrupoData.movidos||0:0;
-      var lastM2=(((sacaM2-1+Math.min(cambio,tot)-1-mov2)%getMujCount())+getMujCount())%getMujCount()+1;
+      var totM2=_vProp()?positionsW.length:Math.min(cambio,tot);
+      var lastM2=(((sacaM2-1+totM2-1-mov2)%getMujCount())+getMujCount())%getMujCount()+1;
       _animNum(vEl,'Grupo #'+lastM2);
       if(vProg2) vProg2.textContent=(currentDay>=3)?'Hasta el próximo año':'Procesión completada';
       _setPill(vState,'ASENTÓ','done');
@@ -6786,7 +6829,7 @@ function updateBanners(){
       var desf=liveGrupoData.desfase||0;
       var sacaM=liveGrupoData.sacaMuj||daySacaMuj[currentDay]||6;
       var mov=liveGrupoData.movidos||0;
-      var vCambio=Math.max(1,cambio-desf);
+      var vCambio=Math.max(1,_vDeJ(cambio,desf));
       var vCambioGrp=vCambio-mov;
       // Con ruta propia, la Virgen tiene sus propios cambios (pueden ser más que los de Jesús).
       var vRt=(positionsW.length>=2)?positionsW:null;
@@ -7635,7 +7678,7 @@ function autoTimeStep(){
     }
     // Wait for virgen to finish too
     var vRoute2=(positionsW.length>=2)?positionsW:positions;
-    var vExact2=Math.max(0,exactPos-virgenDesfase);
+    var vExact2=_vProp()?vRoute2.length:Math.max(0,exactPos-virgenDesfase);
     if(vExact2>=vRoute2.length){
       window._autoTimeRunning=false;
       if(window._autoTimeTimer){clearInterval(window._autoTimeTimer);window._autoTimeTimer=null;}
@@ -7681,6 +7724,7 @@ function autoTimeStep(){
     var vStartDelay=vDesfaseMin*mnMs; // she starts desfase*jesus_mn later
     var vElapsed=exactPos*mnMs-vStartDelay;
     var vExactPos=vElapsed>0?(vElapsed/vMnMs):0;
+    if(_vProp()){ vExactPos=Math.max(0,_vDeJx(exactPos+1,virgenDesfase)-1); vElapsed=Math.max(0,vElapsed); }
     var vCambio=Math.floor(vExactPos);
     var vFrac=vExactPos-vCambio;
     var vFinished=(vCambio>=vTot-1);

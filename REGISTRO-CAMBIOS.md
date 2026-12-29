@@ -5,6 +5,27 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — Viernes: la Virgen y Jesús llegan al encuentro a la misma hora
+
+**Commit:** PENDIENTE
+
+**Lo que dijo Javier (28-dic):** la Virgen no llega después; ella es quien espera, porque Jesús lleva un ritmo muy lento. Llegan a la Alcaldía a las 12:00.
+
+**Qué estaba mal:** la lista de las cargadoras usaba los minutos por cambio de Jesús. Como ella hace 6 cambios más, su salida del encuentro quedaba a la 1:30 y la de él a las 12:36. Y en vivo la cuenta de ella acababa en el 44 de 50.
+
+**Qué cambié** (solo Viernes y solo si la Virgen tiene ruta propia: `_vProp()`)
+- Igual que Jesús hasta donde se separan (cambio 32, Ermita). De ahí el tiempo se reparte entre sus cambios para llegar cuando él llega; misma pausa, salen y terminan juntos (`_minDeV()`, `calcTime()`).
+- En vivo, el cambio de ella sale del de Jesús por esa misma tabla (`_vDeJ()`, `_vDeJx()`, `_jDeV()`): tarjeta, lista, vibración, GPS, imagen en el mapa y registro del aviso. Si va atrás, la distancia se cierra antes del encuentro.
+- Aviso con la app cerrada: el registro va sin `nGrp` y el servidor usa `allCambios` (no hizo falta desplegar).
+- `getEstimate()`: la hora estimada en vivo cuenta la pausa del Viernes (también para los hombres) y, para las cargadoras de cualquier día, la distancia de la Virgen.
+- Dato: `config/day3/mn` de 9 a 9.23 para que Jesús llegue a las 12:00 (con 9 llegaba a las 11:51).
+
+**Qué NO toqué:** los otros días (salvo la distancia en la hora estimada), Santo Entierro, servidor, rutas.
+
+**Verificación:** `guionEncuentro` (nueva), `guionListaVirgen` con las horas nuevas y el repaso.
+
+**Pendientes / notas:** supuesto sin confirmar: ella va al paso de Jesús hasta la Ermita. Punto de regreso `28abb34` y `mn`=9.
+
 ## 2026-12-28 — Santo Entierro: un punto viejo del GPS oficial ya no mueve las imágenes
 
 **Commit:** `143bafa`
