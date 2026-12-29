@@ -5390,7 +5390,7 @@ function _alertsOn(){
   try{ tk=!!localStorage.getItem('pushToken'); }catch(e){}
   return tk||pushSubscribed||(typeof vibrateBeforeN==='number'&&vibrateBeforeN>0);
 }
-// Deja marcado el botón «Alertas» de la pantalla En vivo cuando hay alguna encendida.
+// Marca el botón «Alertas» que hubiera en pantalla. En vivo ya no tiene: el menú ☰ dice «Activadas».
 function _alertsMark(){
   try{
     var on=_alertsOn();

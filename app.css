@@ -407,18 +407,6 @@ body.antes-salida .gb .gb-num{font-size:var(--fs-4);line-height:1.2;letter-spaci
 .live-btn-undo{border:1px solid var(--line-strong);background:var(--surface);color:var(--text-2);font-size:var(--fs-2);font-weight:700}
 .live-reset{display:block;min-height:44px;margin:0 auto;padding:0 16px;border:0;background:none;color:var(--danger);font-size:var(--fs-1);text-decoration:underline;cursor:pointer}
 
-/* 9 · Accesos rápidos */
-.live-quick-actions{order:9;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:solid var(--line);border-width:1px 0;background:var(--surface)}
-.lqa-btn+.lqa-btn{border-left:1px solid var(--line)}
-.lqa-ic{display:flex}
-.lqa-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:4px;border:0;border-radius:0;background:none;color:var(--text);font-size:var(--fs-2);font-weight:700;cursor:pointer}
-.lqa-ic .ui-icon{width:20px;height:20px;color:var(--accent)}
-.lqa-tx{white-space:nowrap}
-/* Alertas encendidas: el botón queda marcado */
-.lqa-btn.on{background:var(--accent-soft);color:var(--accent)}
-.lqa-btn.on .lqa-ic{position:relative;margin-right:5px}
-.lqa-btn.on .lqa-ic::after{content:"\2713";position:absolute;top:-6px;right:-9px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:var(--accent-strong);color:var(--on-accent);font-size:10px;font-weight:900;line-height:1}
-
 /* Mientras llegan los datos */
 @keyframes shimmer{0%{background-position:-800px 0}100%{background-position:800px 0}}
 .skel{display:block;border-radius:6px;background:linear-gradient(90deg,var(--surface-2) 0%,var(--line) 50%,var(--surface-2) 100%);background-size:800px 100%;animation:shimmer 1.4s infinite linear}

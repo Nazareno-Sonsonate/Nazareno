@@ -5,6 +5,20 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — En vivo: sin la fila de botones repetida
+
+**Commit:** `PENDIENTE`
+
+**Pedido:** «Tenés dos menús repetido». La fila «Ver mapa · Alertas · Compartir» repetía la pestaña «Mapa» y el menú ☰.
+
+**Qué cambié:** se quitó esa fila en los dos `index.html` y sus estilos en `app.css`. En `app.js` solo un comentario.
+
+**Qué NO toqué:** el menú ☰ (ahí «Alertas» dice «Activadas» con su ✓) ni el «Mapa» de la próxima cargada, que lleva a ese punto.
+
+**Verificación:** `guionAlerta`, `guionC`, `guionMenuSencillo` (78 en cada app) y `guionF` (71) sin fallas. `guionF` fallaba a ratos porque la fecha de la base pisaba la que finge la prueba; quedó corregida la prueba.
+
+**Pendientes / notas:** punto de regreso `d592c69`.
+
 ## 2026-12-29 — El Santo Entierro no se da por terminado antes de su hora
 
 **Commit:** `d4496e4`
