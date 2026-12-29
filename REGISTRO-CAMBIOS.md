@@ -5,6 +5,23 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — Santo Entierro: un punto viejo del GPS oficial ya no mueve las imágenes
+
+**Commit:** PENDIENTE
+
+**Qué encontré:** el botón «Procesión» parecía centrar mal a veces en Santo Entierro. El mapa sí centraba exacto: cada 10 segundos `fetchAHSECGPS()` ponía las imágenes en el último punto del GPS de la hermandad, aunque el aparato llevara meses quieto (ese GPS no trae la hora). El día de la procesión, con el aparato apagado, brincarían entre ese punto y donde van por la hora.
+
+**Qué cambié**
+- `_ahsecViva(tipo)` (nueva): el GPS oficial solo cuenta si este teléfono lo vio moverse hace menos de 2 minutos, y nunca en un ensayo privado. Sin eso no dibuja ni mueve la imagen, ni alimenta la cuenta de la Virgen.
+- Cuando sí se mueve, manda él: la posición por la hora ya no lo contradice (`listenAnda()`).
+- Al abrir la app con el GPS oficial en marcha, la imagen puede tardar unos 10 a 20 segundos en pasar al GPS (hacen falta dos lecturas); mientras, va por la hora.
+
+**Qué NO toqué:** Jesús Nazareno, GPS de la aplicación del teléfono, cuentas, base de datos.
+
+**Verificación:** `guionCentraMide` (antes, de 1 a 2 de cada 10 corridos, hasta 471 px; ahora 20 de 20 exactos), `guionGpsOficial` (nueva) y el repaso de GPS, mapa y ensayo.
+
+**Pendientes / notas:** no se puede probar con el GPS oficial de verdad en marcha hasta que la hermandad lo encienda. Punto de regreso `caed27b`.
+
 ## 2026-12-28 — Hoja de abajo para la gente y «En vivo» corta también caminando
 
 **Commit:** `c6846c7`

@@ -5935,6 +5935,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
       if(rawGpsDots[tipo]){rawGpsDots[tipo].setMap(null);rawGpsDots[tipo]=null;}
       return;
     }
+    if(d.sim&&isSEMode&&_ahsecViva(tipo)) return; // el GPS oficial manda sobre la posición por la hora
     const raw={lat:d.lat,lng:d.lng};
     var isRealGPS=(Date.now()-window._lastRealGPS<GPS_TIMEOUT);
     // GPS de verdad: pasa por el filtro (pegado al recorrido, sin brincos ni retrocesos). El reloj simulado, no.
@@ -6209,7 +6210,7 @@ if(_isSE){
           if(_pj&&(_pj.lat!==+lat||_pj.lng!==+lng)) window._ahsecJMov=Date.now();
           window._ahsecJ={lat:+lat,lng:+lng};
           statusParts.push('Jesús '+(jLive?'🟢 en vivo':'⚪ inactivo'));
-          if(gmap&&!window._mapsGap){
+          if(gmap&&!window._mapsGap&&_ahsecViva('jesus')){
             if(!urnaMarkers.jesus){
               urnaMarkers.jesus=new google.maps.Marker({position:ll,map:gmap,zIndex:10000,icon:{url:_asset('se-entierro-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}}); urnaMarkers.jesus.addListener('click',function(){ andaInfo('jesus'); });
               urnaMarkers.jesus._ring=new google.maps.Circle({center:ll,map:gmap,radius:15,fillColor:'#e8e8e8',fillOpacity:0.25,strokeColor:'#e8e8e8',strokeWeight:5,strokeOpacity:0.9,zIndex:9999});
@@ -6291,8 +6292,11 @@ if(_isSE){
         if(lngV != null){
           var llV = {lat:+latV, lng:+lngV};
           var vLive = _ahsecLive('v', +latV, +lngV);
+          var _pv=window._ahsecV;
+          if(_pv&&(_pv.lat!==+latV||_pv.lng!==+lngV)) window._ahsecVMov=Date.now();
+          window._ahsecV={lat:+latV,lng:+lngV};
           statusParts.push('Virgen '+(vLive?'🟢 en vivo':'⚪ inactivo'));
-          if(gmap&&!window._mapsGap){
+          if(gmap&&!window._mapsGap&&_ahsecViva('virgen')){
             if(!urnaMarkers.virgen){
               urnaMarkers.virgen=new google.maps.Marker({position:llV,map:gmap,zIndex:9998,icon:{url:_asset('se-virgen-marker.png'),scaledSize:new google.maps.Size(54,66),anchor:new google.maps.Point(27,66)}}); urnaMarkers.virgen.addListener('click',function(){ andaInfo('virgen'); });
               urnaMarkers.virgen._ring=new google.maps.Circle({center:llV,map:gmap,radius:15,fillColor:'#3b82f6',fillOpacity:0.25,strokeColor:'#3b82f6',strokeWeight:5,strokeOpacity:0.9,zIndex:9997});
@@ -6301,7 +6305,7 @@ if(_isSE){
               if(urnaMarkers.virgen._ring) urnaMarkers.virgen._ring.setCenter(llV);
             }
           }
-          if(positions.length>2){
+          if(positions.length>2&&_ahsecViva('virgen')){
             virgenGpsReadings.push({lat:llV.lat,lng:llV.lng});
             if(virgenGpsReadings.length>20) virgenGpsReadings.shift();
             var vRecent2=virgenGpsReadings.slice(-3);
@@ -7151,6 +7155,9 @@ window._autoTimeRunning=false;
 window._autoTimeTimer=null;
 window._autoTimeOffset=0;
 window._lastRealGPS=0;
+// GPS oficial de la hermandad (Santo Entierro): no trae la hora, así que solo cuenta si este teléfono
+// lo vio moverse hace menos de 2 minutos. Un punto quieto puede llevar meses guardado.
+function _ahsecViva(tipo){ if(_ensayoSolo()) return false; var m=tipo==='virgen'?window._ahsecVMov:window._ahsecJMov; return m>0&&Date.now()-m<GPS_TIMEOUT; }
 var GPS_TIMEOUT=120000; // 2 min — GPS can drop briefly between buildings
 
 // ========== CLIENT-SIDE LIVE CAMBIO DERIVATION ==========
