@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-28 — «En vivo» más sencilla, sin datos repetidos
 
-**Commit:** PENDIENTE
+**Commit:** `13a99b5`
 
 **Qué cambié** (pedido de Javier con captura)
 - **Cabecera:** el administrador ve la misma línea que la gente («24 de marzo · Sale 3:00 PM · Grupo #5», con su color si es cargadora). Los minutos y la saca siguen en «Configuración». Los conectados pasan a la derecha de esa línea («👥 2»).
