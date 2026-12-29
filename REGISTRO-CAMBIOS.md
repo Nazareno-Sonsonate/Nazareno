@@ -7,7 +7,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ## 2026-12-29 — Mapa: sin el menú «Opciones del mapa»
 
-**Commit:** PENDIENTE
+**Commit:** `80163d9`
 
 **Pedido:** «Dale con lo tuyo», sobre los botones repetidos del mapa. Después: que ese cambio «se aplique en el navegador también cuando estás pasando grupo por grupo» y que las opciones que salen se puedan minimizar.
 
