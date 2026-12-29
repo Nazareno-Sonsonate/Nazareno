@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — Faltas de letra en los nombres de los puntos
+
+**Pedido:** «Dale» a la lista de 13 faltas (Vía Férrea, Direct English, Iglesia Evangélica, El Pilar, Paúl…).
+
+**Qué cambié:** solo la letra, en `routes-data.js` y en 22 nombres de la base (`positions`, `positions_w` y `refsGlobal`). Ningún punto se movió.
+
+**Pendientes / notas:** copia de antes en `respaldos/positions*-antes-faltas-29dic.json`. Punto de regreso `0a1d5b0`.
+
+
 ## 2026-12-29 — Orden de los grupos: los días que siguen se acomodan solos
 
 **Pedido:** «Cada año puede variar la cantidad de grupos o algún cambio en el recorrido, a eso tiene que estar adaptada la app».
