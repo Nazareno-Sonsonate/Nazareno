@@ -5,6 +5,24 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — La conexión que vuelve muda se reconecta sola
+
+**Commit:** PENDIENTE
+
+**Pedido:** «Dale» a arreglar dos fallas viejas: «Últimos cambios» pegado en «Cargando…» y el espectador que veía «Su cargada 2 de 5».
+
+**Causa de la primera:** tras un corte, Firebase puede decir que está conectado sin que llegue ningún dato. No era de esa lista: ninguna lectura contestaba, hasta cortar y volver a conectar.
+
+**Qué cambié** (`app.js`):
+- `_pulso()`: al conectar se lee `config/pulso` (no existe; solo importa que contesten). Si no hay respuesta en 8 s, se reconecta; los intentos siguientes esperan 12, 18, 25 y 40 s para no cortar a quien tiene la señal lenta.
+- `_verPon()`: al espectador le dice «Grupo #…», no «Su cargada».
+
+**Qué NO toqué:** lo que se guarda ni las reglas de la base. No detecta una conexión que se queda muda sin haberse cortado antes.
+
+**Verificación:** `guionMudo` (nueva): conexión muda, la publicada no recibió nada en 45 s y la corregida se recuperó en 10 s (28 s si queda muda dos veces); con 5 s de atraso por mensaje no se reconecta de más. `guionCorte` (nueva), `guionFlechas`, `guionC`, `guionF`, `guionMenuSencillo`, `guionEnsayo` y `guionAlerta`.
+
+**Pendientes / notas:** punto de regreso `cc87b96`.
+
 ## 2026-12-29 — Mapa: sin el menú «Opciones del mapa»
 
 **Commit:** `80163d9`

@@ -3385,7 +3385,7 @@ function _verPon(){
       +'<button type="button" id="verEd" class="ver-ed" onclick="editarCambio(window._verCi)">Editar este cambio</button></div>';
     document.querySelector('.map-wrap').appendChild(b);
   }
-  var p=R[ci], ch=(changes&&changes[ci])||null, mia=!!(ch&&ch.mine), $t=function(id,t){ document.getElementById(id).textContent=t; };
+  var p=R[ci], ch=(changes&&changes[ci])||null, mia=!!(ch&&ch.mine)&&!(isShared&&_spectatorMode), $t=function(id,t){ document.getElementById(id).textContent=t; };
   var ref=(ch?_displayRef(ch.n||'',ch):(p.n||'')).replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,'').trim(), m=ref.match(/^([^(]+?)\s*\((.*)\)$/);
   $t('verTag',mia?('Su cargada '+(myCarries.indexOf(ch)+1)+' de '+myCarries.length):(ch?'Grupo #'+ch.grp:''));
   $t('verNom',m?m[1]:(ref||'Cambio #'+(ci+1)));
@@ -5776,6 +5776,23 @@ document.addEventListener('visibilitychange',function(){
 
 // Same fix path when the device regains network after being offline.
 window.addEventListener('online',function(){ try{ db.goOffline(); db.goOnline(); }catch(e){} });
+
+// Después de un corte de señal la conexión puede volver «conectada» sin que llegue ningún dato.
+// Al conectar se hace una lectura mínima; si nadie contesta, se reconecta. Cada intento espera
+// más, para no cortar a quien solo tiene la señal lenta.
+var _pulsoT=null, _pulsoN=0, _pulsoId=0, _PULSO_ESPERA=[8000,12000,18000,25000,40000];
+function _pulsoPara(){ _pulsoId++; clearTimeout(_pulsoT); _pulsoT=null; }
+function _pulso(){
+  _pulsoPara();
+  var id=_pulsoId, bien=function(){ if(id===_pulsoId){ _pulsoPara(); _pulsoN=0; } };
+  _pulsoT=setTimeout(function(){
+    if(id!==_pulsoId) return;
+    _pulsoPara(); _pulsoN++;
+    try{ db.goOffline(); db.goOnline(); }catch(e){ _logErr('pulso',e); }
+  },_PULSO_ESPERA[Math.min(_pulsoN,_PULSO_ESPERA.length-1)]);
+  db.ref('config/pulso').once('value',bien,bien); // no existe: solo importa que contesten
+}
+db.ref('.info/connected').on('value',function(s){ if(s.val()===true) _pulso(); else _pulsoPara(); });
 
 // Auto-restore GPS on page load
 setTimeout(function(){if(typeof restoreUrnaState==='function')restoreUrnaState();},3000);
