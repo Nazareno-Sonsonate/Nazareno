@@ -730,3 +730,5 @@ body.big-text #verCalleTx,body.big-text #verNum,body.big-text #verTag{font-size:
 #ordenAviso{position:fixed;left:16px;right:16px;bottom:88px;margin:0 auto;max-width:420px;padding:12px 16px;border-radius:var(--r);background:#1c1c1e;color:#fff;font-size:var(--fs-3);font-weight:700;text-align:center;z-index:100000;opacity:0;pointer-events:none;transition:opacity .2s}
 #ordenAviso.on{opacity:1}
 #sacaNota:empty{display:none}
+/* «Levanta #22» cabe junto a la foto en teléfonos angostos. */
+body .gb .gb-num.gb-levanta,body.antes-salida .gb .gb-num.gb-levanta{font-size:clamp(13px,4.6vw,20px)}

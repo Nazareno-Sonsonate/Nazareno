@@ -1751,7 +1751,7 @@ function updateAdminLiveControls(){
     var cerrado=_procesionEnCurso()&&!window._antesAbierto;
     res.style.display=cerrado?'':'none';
     cuerpo.style.display=cerrado?'none':'';
-    if(cerrado&&$('cfgAntesTxt')) $('cfgAntesTxt').textContent='Salida '+t0+' · saca el grupo '+sacaDef+' · '+mnTxt+' min por cambio';
+    if(cerrado&&$('cfgAntesTxt')) $('cfgAntesTxt').textContent='Salida '+t0+' · levanta el grupo '+sacaDef+' · '+mnTxt+' min por cambio';
   }
   _gpsSenalVista=_gpsFirma();
   // Últimos cambios: la lista se pide una vez al abrirla; un dato nuevo no la borra.
@@ -1770,7 +1770,7 @@ function _admInicioHtml(tot,cam,sacaDef,t0){
   }
   // Cambio en que van: el número es el cambio; abajo, el grupo que carga.
   var camTxt, quien;
-  if(!cam){ camTxt='Por salir'; quien='Saca el grupo '+sacaDef; }
+  if(!cam){ camTxt='Por salir'; quien='Levanta el grupo '+sacaDef; }
   else if(tot&&cam>=tot){ camTxt=tot+' de '+tot; quien='Último cambio · grupo '+(((sacaDef-1+tot-1)%getHomCount())+1); }
   else { camTxt=cam+' de '+tot; quien='Carga el grupo '+(((sacaDef-1+cam-1)%getHomCount())+1); }
   // Con GPS el cambio avanza solo y − y + se guardan en «Mover a mano». Sin señal van a la vista.
@@ -1808,7 +1808,7 @@ function _admInicioHtml(tot,cam,sacaDef,t0){
     return '<button class="mm-row" onclick="admVista(\''+vista+'\')"><span class="mm-tx"><b>'+tit+'</b><small>'+desc+'</small></span><span class="mm-arrow">›</span></button>';
   };
   h+='<div class="adm-filas">';
-  h+=fila('antes','Antes de salir','Sale '+t0+' · saca el grupo '+sacaDef);
+  h+=fila('antes','Antes de salir','Sale '+t0+' · levanta el grupo '+sacaDef);
   h+=fila('virgen','La Virgen',(_gpsVViva()?'Va con GPS · ':'')+vd+(vd===1?' cambio':' cambios')+' atrás de Jesús');
   var mT=window._msgTodos||'';
   h+=fila('mensaje','Mensaje para todos',mT?('Puesto: «'+_escapeHtml(mT.length>34?mT.slice(0,33)+'…':mT)+'»'):'Sin mensaje puesto');
@@ -7002,7 +7002,9 @@ function updateBanners(){
     if(_listaEsMuj){ var cJ=cfg(); return (n>=0&&n<positions.length)?('Próximo cambio ~'+fmt(cJ.h*60+(cJ.hm||0)+_minDeCambio(n+1,cJ.mn))):''; }
     var nx=(changes&&changes[n])?changes[n]:null; return nx?('Próximo cambio ~'+nx.time):'';
   }
-  function _animNum(el,val){ if(!el||el.textContent===val)return; el.textContent=val; el.classList.remove('gb-num-flip'); void el.offsetWidth; el.classList.add('gb-num-flip'); }
+  function _animNum(el,val){
+  if(el&&el.classList) el.classList.toggle('gb-levanta',/^Levanta/.test(val)); // palabra más larga: letra según el ancho
+    if(!el||el.textContent===val)return; el.textContent=val; el.classList.remove('gb-num-flip'); void el.offsetWidth; el.classList.add('gb-num-flip'); }
   // "Asentó" tint: green for Jesús, muted gold for the Santo Entierro mourning theme
   var _doneBg=isSEMode?'rgba(180,153,99,.14)':'rgba(124,58,237,.2)';
   var _doneBorder=isSEMode?'rgba(180,153,99,.45)':'rgba(124,58,237,.5)';
@@ -7029,7 +7031,7 @@ function updateBanners(){
       _setPill(jState,_enPausa()?'EN PAUSA':'EN VIVO',_enPausa()?'soon':'live');
       if(jBanner) jBanner.classList.remove('is-done');
     } else {
-      _animNum(jEl,'Saca #'+sacaJ);
+      _animNum(jEl,'Levanta #'+sacaJ);
       if(jProg) jProg.textContent='';
       _setPill(jState,'POR SALIR','soon');
       if(jBanner) jBanner.classList.remove('is-done');
@@ -7073,7 +7075,7 @@ function updateBanners(){
         if(vBanner) vBanner.classList.remove('is-done');
       }
     } else {
-      _animNum(vEl,'Saca #'+(daySacaMuj[currentDay]||22));
+      _animNum(vEl,'Levanta #'+(daySacaMuj[currentDay]||22));
       if(vProg2) vProg2.textContent='';
       _setPill(vState,'POR SALIR','soon');
       if(vBanner) vBanner.classList.remove('is-done');

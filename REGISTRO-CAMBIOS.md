@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — «Levanta» en vez de «Saca»
+
+**Pedido:** «Levantar cuando inicia», «Asentar cuando termina la procesión»; «Dale» a cambiar la palabra.
+
+**Qué cambié:** solo el texto que se ve, en `app.js` (en vivo y administrador) y en los dos `index.html` («Grupo que levanta»). Los nombres de funciones y datos (`daySaca`, `sacaFija`…) siguen igual.
+
+**Pendientes / notas:** punto de regreso `459dc2c`.
+
+
 ## 2026-12-29 — Faltas de letra en los nombres de los puntos
 
 **Pedido:** «Dale» a la lista de 13 faltas (Vía Férrea, Direct English, Iglesia Evangélica, El Pilar, Paúl…).
