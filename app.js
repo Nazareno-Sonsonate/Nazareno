@@ -2917,11 +2917,6 @@ function calc() {
       endLabel='Asienta (real)';
     }
   }
-  // Last group that enters
-  const lastGrpCnt=(c.t===27)?getMujCount():getHomCount();
-  const lastGrp=(c.t===27)?_grupoMujEn(tot,c.s):((c.s-1+tot-1)%lastGrpCnt)+1;
-
-  let extra=currentDay===3?' · ✝️ Cortesías ~11:30-12:00':'';
   // Fecha como se dice aquí («22 de marzo»). Las líneas largas (espectador y
   // editor) llevan la corta («22 mar») para que quepan en 390 px.
   const _dp=dayDates[currentDay]?dayDates[currentDay].split('-'):[];
@@ -2935,10 +2930,9 @@ function calc() {
   if(_spectatorMode){
     var totGrp=(c.t===27)?getMujCount():getHomCount();
     $('hSub').textContent=dateShort+' · Sale '+depTimeStr+' · '+totGrp+' grupos · Modo espectador';
-  } else if(isShared){
-    $('hSub').textContent=dateStr+' · Sale '+depTimeStr+' · Grupo #'+c.g;
   } else {
-    $('hSub').textContent=dateShort+' · Sale '+depTimeStr+' · '+c.mn+'min · #'+c.g+' · Saca #'+c.s+' → #'+lastGrp+extra;
+    // Igual para todos: los minutos y la saca del administrador están en «Configuración».
+    $('hSub').textContent=dateStr+' · Sale '+depTimeStr+' · Grupo #'+c.g+(c.t===27?' '+(['🟡','🔴','🔵'][c.color]||''):'');
   }
   const isMuj=c.t===27;
 
@@ -4209,10 +4203,6 @@ function renderLiveImpl(){
 
   const lastGrpLive=changes.length>0?changes[changes.length-1].grp:'?';
   const cc=cfg();const isMuj=cc.t===27;
-  const coloresH=['🟡','🔴','🔵'];
-  const grupoInfo='#'+cc.g+(isMuj?' '+coloresH[cc.color]:'');
-  const cargaInfo=isMuj?total+'×2':total;
-  const cargaLabel=isMuj?'Cambios':'Cargadas';
 
   // Procession is over when YOUR carries are all done, the day is in the past,
   // or the procession-wide cambio reached the total. Note: liveGrupoData.cambio
@@ -4234,7 +4224,10 @@ function renderLiveImpl(){
   }
 
   // Progress
-  h+='<div class="live-progress-wrap"><div class="live-progress-meta"><span>Cargadas</span><strong>'+done+' de '+total+' · '+pct+'%</strong></div><div class="live-progress"><div class="live-progress-bar" style="width:'+pct+'%">'+done+'/'+total+'</div></div><div class="live-route-labels"><span>Primera</span><span>Última</span></div></div>';
+  // Antes de empezar no hay avance que medir, y la primera ya está completa en la
+  // tarjeta de arriba: la lista muestra solo las que siguen.
+  if(done===0){ if(total>1) h+='<div class="live-progress-wrap"><div class="live-progress-meta"><span>Después</span></div></div>'; }
+  else h+='<div class="live-progress-wrap"><div class="live-progress-meta"><span>Cargadas</span><strong>'+done+' de '+total+' · '+pct+'%</strong></div><div class="live-progress"><div class="live-progress-bar" style="width:'+pct+'%">'+done+'/'+total+'</div></div><div class="live-route-labels"><span>Primera</span><span>Última</span></div></div>';
 
   // Cortesías banner for Viernes (only when NOT complete)
   if(currentDay===3&&!procComplete){
@@ -4290,7 +4283,7 @@ function renderLiveImpl(){
     // Mientras falten días para la procesión no se avisa «muy pronto» ni se
     // cuentan cambios: eso solo tiene sentido el propio día.
     const daysLeft=_daysToProcession();
-    const turnStatus=daysLeft>0?'PRÓXIMA':(changesAway<=1?'MUY PRONTO':(changesAway<=3?'PREPARATE':'PRÓXIMA'));
+    const turnStatus=daysLeft>0?(daysLeft===1?'Falta 1 día':'Faltan '+daysLeft+' días'):(changesAway<=1?'MUY PRONTO':(changesAway<=3?'PREPARATE':''));
     const turnDetail=daysLeft>0?'':(changesAway===0?'Es su turno':(changesAway===1?'Falta 1 cambio':'Faltan '+changesAway+' cambios'));
 
     // Tarjeta principal: dónde y a qué hora le toca, con el botón de registrar
@@ -4299,14 +4292,12 @@ function renderLiveImpl(){
     const nextColor=/^#[0-9a-fA-F]{3,8}$/.test(nextCarry.colorHex||'')?nextCarry.colorHex:'';
     h+='<div class="live-next-card'+(nextColor?' has-color" style="border-color:'+nextColor:'')+'">';
     h+='<div class="live-next" onclick="zoomTo('+(nextCarry.ci-1)+')">';
-    h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Próxima cargada · '+nextCarry.ci+' de '+total+'</div><div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div></div>';
+    h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Próxima cargada · '+nextCarry.ci+' de '+total+'</div>'+(turnStatus?'<div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div>':'')+'</div>';
     h+='<div class="ln-ref">'+_refHtml(ref)+'</div>';
-    if(nextCarry.carryLabel) h+='<div class="ln-carry-label">'+nextCarry.carryLabel+'</div>';
-    h+='<div class="ln-time">~'+estTime+'</div>';
-    h+='<div class="ln-turn-detail">'+(turnDetail?turnDetail+' · ':'')+'Cambio #'+nextCarry.num+'</div>';
+    h+='<div class="ln-fila"><div class="ln-time">~'+estTime+'</div><div class="ln-map-hint"><svg class="ui-icon"><use href="#ui-location"/></svg>Mapa</div></div>';
+    h+='<div class="ln-turn-detail">'+(turnDetail?turnDetail+' · ':'')+'Cambio #'+nextCarry.num+(nextCarry.carryLabel?' · <span class="ln-carga">'+nextCarry.carryLabel+'</span>':'')+'</div>';
     h+='<div id="countdownText" class="ln-countdown"></div>';
     if(realAvg) h+='<div class="ln-rhythm">Ritmo actual: '+realAvg.toFixed(1)+' min por cambio</div>';
-    h+='<div class="ln-map-hint"><svg class="ui-icon"><use href="#ui-location"/></svg>Ver en el mapa</div>';
     h+='</div>';
     // Ya no lleva el botón grande «Registrar cargada»: las cargadas se marcan
     // solas cuando la procesión pasa por ahí. Quien quiera anotar su hora real
@@ -4321,8 +4312,8 @@ function renderLiveImpl(){
   // «Anotar hora» solo se ofrece el día de la procesión (hasta la madrugada).
   const esHoy=_daysToProcession()===0;
 
-  // Carry list
-  h+='<div class="live-list">';
+  // Carry list: solo lugar y hora. La dirección y el cambio salen al tocar (mapa) y en la tarjeta.
+  h+='<div class="live-list mias">';
   myCarries.forEach((mc,idx)=>{
     // Insert cortesías separator between carries that span the cortesías change
     if(currentDay===3 && idx>0){
@@ -4344,11 +4335,12 @@ function renderLiveImpl(){
     const borderColor=mc.colorHex&&isCurrent?' style="border-color:'+colorHexSafe+'"':'';
     // El color en línea de la hora es solo para cargadoras (su color de turno).
     const timeColor=(mc.colorHex&&!mcDone)?' style="color:'+colorHexSafe+'"':'';
-    h+='<div class="live-carry '+cls+'"'+borderColor+' onclick="zoomTo('+(mc.ci-1)+')">';
+    h+='<div class="live-carry '+cls+(isCurrent&&done===0?' en-tarjeta':'')+'"'+borderColor+' onclick="zoomTo('+(mc.ci-1)+')">';
     // En el círculo el número de cargada (o el visto bueno si ya pasó); arriba
     // el lugar y abajo el cambio. La hora, real si ya la registró, va a la derecha.
     h+='<div class="lc-num">'+(cls==='done'?'<svg class="ui-icon"><use href="#ui-check"/></svg>':mc.ci)+'</div>';
-    h+='<div class="lc-info"><div class="lc-ref">'+(ref||('Cargada #'+mc.ci))+'</div><div class="lc-sub">Cambio #'+mc.num+(label?' · '+label:'')+'</div></div>';
+    h+='<div class="lc-info"><div class="lc-ref">'+(ref||('Cargada #'+mc.ci))+'</div></div>';
+    if(mc.santoColorIcon) h+='<span class="lc-col" role="img" title="'+label+'" aria-label="'+label+'">👑'+mc.santoColorIcon+'</span>';
     // La cargada que ya pasó y no tiene hora anotada ofrece anotarla (opción chica).
     if(passedByGrupo&&esHoy) h+='<button type="button" class="lc-note" onclick="event.stopPropagation();markDoneWithTime('+mc.ci+')">Anotar hora</button>';
     else h+='<div class="lc-time"'+timeColor+'>'+estT+'</div>';
@@ -4365,10 +4357,9 @@ function renderLiveImpl(){
   // Populate sticky info panel
   var si='';
   // Stats row
-  // Mi grupo ya va en la cabecera; cargadas y avance, en «Mis cargadas». Aquí
-  // queda lo que no está en otro lado: quién asienta (y, para las cargadoras,
-  // su color y cuántos cambios lleva cada cargada).
-  si+='<div class="si-line">'+(isMuj?'Grupo <b>'+grupoInfo+'</b> · <b>'+cargaInfo+'</b> cambios · ':'')+'Asienta el grupo <b>#'+lastGrpLive+'</b></div>';
+  // Mi grupo (y su color) ya va en la cabecera; cargadas y avance, en «Mis cargadas».
+  // Aquí queda lo que no está en otro lado: quién asienta. Va debajo de la lista.
+  si+='<div class="si-line">Asienta el grupo <b>#'+lastGrpLive+'</b></div>';
   // El − y + del administrador ya no va aquí (repetía el de «Administrador»): está en openAdmin().
   // Compact próxima cargada
   if(nextCarry&&!procComplete){
@@ -4578,7 +4569,7 @@ function updateCountdown(){
   // «Cargada en curso» cualquier tarde del año): se dice cuántos días faltan.
   var daysLeft=_daysToProcession();
   if(daysLeft>0){
-    el.innerHTML='<span class="cd-far">'+(daysLeft===1?'Falta 1 día':'Faltan '+daysLeft+' días')+' para la procesión</span>';
+    el.textContent=''; // los días que faltan van arriba, en la misma tarjeta
     return;
   }
   const est=getEstimate(next);
@@ -6404,10 +6395,11 @@ function showAdminTools(){
     cleanStaleOnline();
     _dbref('online').on('value',function(snap){
       var d=snap.val();
-      if(!d){document.getElementById('onlineCounter').textContent='👥 0 conectados';return;}
+      if(!d){document.getElementById('onlineCounter').textContent='👥 0';return;}
       var now=Date.now();
       var count=Object.keys(d).filter(function(k){return now-d[k]<ONLINE_MAX_AGE_MS;}).length;
-      document.getElementById('onlineCounter').textContent='👥 '+count+' conectado'+(count!==1?'s':'')+' ahora';
+      var oc=document.getElementById('onlineCounter'); oc.textContent='👥 '+count;
+      oc.title=count+' conectado'+(count!==1?'s':'')+' ahora'; oc.setAttribute('aria-label',oc.title);
     });
   }
 }
@@ -6642,6 +6634,8 @@ function updateBanners(){
   if(isPast && tot>0) cambio=tot;
   var procDone=(cambio>=tot&&tot>0)||isPast;
   document.body.classList.toggle('procession-complete',procDone);
+  // Antes de salir las dos andas van en una sola fila, solo con el grupo que saca.
+  document.body.classList.toggle('antes-salida',!procDone&&!(cambio>0));
   var heroState=document.getElementById('processionHeroStatus');
   if(heroState){
     heroState.textContent=procDone?'Temporada finalizada':(cambio>0?'Procesión en vivo':'Próxima salida');
@@ -6746,9 +6740,8 @@ function updateBanners(){
       _setPill(jState,_enPausa()?'EN PAUSA':'EN VIVO',_enPausa()?'soon':'live');
       if(jBanner) jBanner.classList.remove('is-done');
     } else {
-      _animNum(jEl,'Grupo #'+sacaJ);
-      var depJ=(changes&&changes[0])?changes[0].time:'';
-      if(jProg) jProg.textContent=depJ?('Sale ~'+depJ):'Esperando inicio';
+      _animNum(jEl,'Saca #'+sacaJ);
+      if(jProg) jProg.textContent='';
       _setPill(jState,'POR SALIR','soon');
       if(jBanner) jBanner.classList.remove('is-done');
     }
@@ -6790,8 +6783,8 @@ function updateBanners(){
         if(vBanner) vBanner.classList.remove('is-done');
       }
     } else {
-      _animNum(vEl,'Grupo #'+(daySacaMuj[currentDay]||22));
-      if(vProg2) vProg2.textContent='Esperando inicio';
+      _animNum(vEl,'Saca #'+(daySacaMuj[currentDay]||22));
+      if(vProg2) vProg2.textContent='';
       _setPill(vState,'POR SALIR','soon');
       if(vBanner) vBanner.classList.remove('is-done');
     }

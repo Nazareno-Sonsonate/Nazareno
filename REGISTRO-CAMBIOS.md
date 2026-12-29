@@ -5,6 +5,23 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-28 — «En vivo» más sencilla, sin datos repetidos
+
+**Commit:** PENDIENTE
+
+**Qué cambié** (pedido de Javier con captura)
+- **Cabecera:** el administrador ve la misma línea que la gente («24 de marzo · Sale 3:00 PM · Grupo #5», con su color si es cargadora). Los minutos y la saca siguen en «Configuración». Los conectados pasan a la derecha de esa línea («👥 2»).
+- **Próxima cargada:** se quitó «PRÓXIMA»; en su lugar van los días que faltan (antes, en otro renglón). «Mapa» va junto a la hora y lo que carga, junto al cambio. El color de la cargadora queda en la raya izquierda, sin marco completo. El día de la procesión siguen «MUY PRONTO» y «PREPARATE».
+- **Antes de salir** (`body.antes-salida`, en `updateBanners()`): las dos andas van en una fila con «Saca #n»; sin «POR SALIR» ni «Esperando inicio». Al caminar vuelven las tarjetas completas.
+- **Lista (menos texto, segundo pedido de Javier):** cada renglón lleva solo lugar y hora; la cargadora ve 👑 y el color del Santo como dibujo. La dirección y el número de cambio salen en la tarjeta y al tocar (mapa). Sin cargadas hechas no hay barra en 0% y la primera, que ya está en la tarjeta, no se repite: la lista se titula «Después» (`.en-tarjeta`).
+- «Asienta el grupo #n» va debajo de la lista; se quitó «5×2 cambios» y el grupo repetido.
+
+**Qué NO toqué:** cálculo de turnos y horas, GPS, base de datos, avisos.
+
+**Verificación:** `guionSimple` (nueva), en las dos apps, cargador y cargadora, letra normal y grande, antes de salir y caminando; `guionMensaje`, `guionMenuSencillo`, `guionF`, `guionEnsayo`, `guionGpsVirgen`, `guionListaVirgen`.
+
+**Pendientes / notas:** punto de regreso `2690274`.
+
 ## 2026-12-28 — «Ver la calle» sigue a las flechas y mira al punto
 
 **Commit:** `b0dcdd3`
