@@ -31,6 +31,7 @@
   function hija(C,m){ C.prototype=Object.create(Base.prototype); for(var k in m) C.prototype[k]=m[k]; }
 
   // ---- El mapa ----
+  function esVieja(f){ return JSON.stringify(f).indexOf('"get"')<0&&JSON.stringify(f).indexOf('geometry-type')<0; } // filtros escritos a la manera antigua no se pueden mezclar
   function oscuro(o){ return !!(o.styles&&o.styles[0]&&o.styles[0].elementType==='geometry'); }
   function vacio(osc){ return {version:8,sources:{},layers:[{id:'fondo',type:'background',paint:{'background-color':osc?'#1c1d21':'#f3f1ea'}}]}; }
   function GMap(el,o){
@@ -65,6 +66,7 @@
         if(n!==yo._pide) return;
         // Sin edificios en 3D (más liviano), sin paradas de bus y sin el nombre de la ciudad, que se encima al recorrido.
         s.layers=s.layers.filter(function(c){ return c.type!=='fill-extrusion'&&!/^(poi_transit|(label|place)_(city|town|village|suburb|state|country|other|continent))/.test(c.id); });
+        s.layers.forEach(function(c){ if(/^poi_/.test(c.id)) c.filter=['all',c.filter&&!esVieja(c.filter)?c.filter:true,['!',['in',['get','class'],['literal',['bus','railway']]]]]; });
         yo._listo=false; yo._m.setStyle(s,{diff:false}); window._mapaCalles=true;
       }).catch(function(e){ err('calles',e); if(n===yo._pide&&(yo._int=(yo._int||0)+1)<6) setTimeout(function(){ if(n===yo._pide) yo._calles(); },8000); });
     },
@@ -115,7 +117,7 @@
   Polyline.prototype._pinta=function(M){
     var o=this._o, r=[{type:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':o.strokeColor,'line-width':o.strokeWeight||3,'line-opacity':o.strokeOpacity==null?1:o.strokeOpacity}}];
     if(o.icons&&o.icons.length){
-      if(!M.hasImage('flecha')){ var c=document.createElement('canvas'); c.width=c.height=32; var x=c.getContext('2d'); x.beginPath(); x.moveTo(27,16); x.lineTo(7,6); x.lineTo(7,26); x.closePath(); x.fillStyle='#fff'; x.fill(); x.lineWidth=2.5; x.lineJoin='round'; x.strokeStyle='#1a1a2e'; x.stroke(); M.addImage('flecha',x.getImageData(0,0,32,32),{pixelRatio:2}); }
+      if(!M.hasImage('flecha')){ var c=document.createElement('canvas'); c.width=c.height=32; var x=c.getContext('2d'); x.beginPath(); x.moveTo(30,16); x.lineTo(5,7); x.lineTo(11,16); x.lineTo(5,25); x.closePath(); x.fillStyle='#fff'; x.fill(); x.lineWidth=2.5; x.lineJoin='round'; x.strokeStyle='#1a1a2e'; x.stroke(); M.addImage('flecha',x.getImageData(0,0,32,32),{pixelRatio:2}); }
       r.push({type:'symbol',layout:{'symbol-placement':'line','symbol-spacing':parseInt(o.icons[0].repeat,10)||110,'icon-image':'flecha','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
     }
     return r;
