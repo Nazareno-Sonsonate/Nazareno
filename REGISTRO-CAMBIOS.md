@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-30 — Administrador: lo complicado queda escondido en «Avanzado»
+
+**Pedido:** esconder lo avanzado igual que el modo administrador: los ajustes a mano, el ensayo y todo lo complicado.
+
+**Qué cambié:** `app.js`: la pantalla principal deja el cambio en que van (solo para verlo), el GPS, «Pausar», «Antes de salir», «Mensaje para todos», «GPS» y «Editores» (solo el dueño). «Avanzado» aparece con 5 toques seguidos en el título «Administrador» y se esconde al cerrar la app (`_avzToque()`, `window._avzVisto`); trae Mover a mano, La Virgen, Ensayo, Mapa y Últimos cambios. Un ensayo encendido o el mapa gratis puesto para todos sí salen en la principal, para poder quitarlos. Nuevo «Mapa»: Automático o Gratis para todos (`config/mapa`, `_mapaTodosOye()`, `mapaTodosPon()`).
+
+**Pendientes / notas:** si se pierde el GPS en plena procesión, la app sigue por la hora; para corregir a mano hay que abrir «Avanzado».
+
+
 ## 2026-12-30 — Mapa gratis de respaldo (publicado con el «Sí, está bien» de Javier)
 
 **Pedido:** que un mapa gratis quede de emergencia por si se acaba la cuota de Google. «Dale».

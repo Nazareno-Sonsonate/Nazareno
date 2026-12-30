@@ -215,7 +215,8 @@
   });
 
   window._mapaGratisPiezas=function(){
-    return {version:'gratis',Map:GMap,Marker:Marker,Polyline:Polyline,Circle:Circle,InfoWindow:InfoWindow,LatLng:LatLng,LatLngBounds:Bounds,Size:Size,Point:Point,
+    return {version:'gratis',__gjsload__:function(){}, // pedazos de Google que llegan tarde: se ignoran
+      Map:GMap,Marker:Marker,Polyline:Polyline,Circle:Circle,InfoWindow:InfoWindow,LatLng:LatLng,LatLngBounds:Bounds,Size:Size,Point:Point,
       SymbolPath:{CIRCLE:0,FORWARD_CLOSED_ARROW:1,BACKWARD_CLOSED_ARROW:3},
       event:{addListener:function(o,e,f){ return o.addListener(e,f); },addListenerOnce:function(o,e,f){ var h=o.addListener(e,function(x){ h.remove(); f(x); }); return h; },removeListener:function(h){ if(h) h.remove(); },trigger:function(o,e,x){ o._da(e,x); }}};
   };

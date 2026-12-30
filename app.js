@@ -1636,7 +1636,18 @@ setInterval(function(){
 // señal, − y + y la pausa. Lo demás son renglones que abren cada uno su pantalla: Antes de
 // salir, La Virgen, Ensayo, Últimos cambios y Editores. window._admVista dice cuál se ve
 // ('' = la principal).
-var _ADM_TIT={antes:'Antes de salir',virgen:'La Virgen',mensaje:'Mensaje para todos',gps:'GPS',ensayo:'Ensayo',registro:'Últimos cambios',editores:'Editores'};
+var _ADM_TIT={antes:'Antes de salir',virgen:'La Virgen',mensaje:'Mensaje para todos',gps:'GPS',ensayo:'Ensayo',registro:'Últimos cambios',editores:'Editores',avanzado:'Avanzado',manual:'Mover a mano',mapa:'Mapa'};
+// Lo complicado va en «Avanzado», que no sale a la vista: aparece tocando 5 veces seguidas el título
+// «Administrador» y se vuelve a esconder al cerrar la app.
+var _ADM_AVZ={manual:1,virgen:1,ensayo:1,registro:1,mapa:1};
+var _avzToques=0, _avzToqueT=0;
+function _avzToque(){
+  if(window._admVista) return;
+  var ya=Date.now(); _avzToques=(ya-_avzToqueT<1500)?_avzToques+1:1; _avzToqueT=ya;
+  if(_avzToques<5||window._avzVisto) return;
+  _avzToques=0; window._avzVisto=true; admVista('');
+}
+function admAtras(){ admVista(window._avzVisto&&_ADM_AVZ[window._admVista]?'avanzado':''); }
 function openAdmin(v){
   if(isShared) return;
   var p=$('admP'), o=$('admOverlay');
@@ -1658,6 +1669,8 @@ function closeAdmin(){
 }
 function admVista(v){
   if(!_ADM_TIT[v]||(v==='editores'&&!isSuperAdmin)) v='';
+  var tt=$('admTitulo'); if(tt&&!tt._oido){ tt._oido=true; tt.addEventListener('click',_avzToque); }
+  var at=$('admAtras'); if(at) at.setAttribute('onclick','admAtras()');
   window._admVista=v; window._admPend=false;
   var t=$('admTitulo'), a=$('admAtras'), va=$('admVAntes'), ve=$('admVEditores'), p=$('admP');
   if(t) t.textContent=v?_ADM_TIT[v]:'Administrador';
@@ -1764,6 +1777,9 @@ function updateAdminLiveControls(){
   var h='';
   if(v==='virgen') h=_admVirgenHtml();
   else if(v==='ensayo') h=_admEnsayoHtml();
+  else if(v==='avanzado') h=_admAvanzadoHtml();
+  else if(v==='manual') h=_admManualHtml(tot,cam,sacaDef);
+  else if(v==='mapa') h=_admMapaHtml();
   else if(v==='') h=_admInicioHtml(tot,cam,sacaDef,t0);
   el.innerHTML=h;
 }
@@ -1773,29 +1789,11 @@ function _admInicioHtml(tot,cam,sacaDef,t0){
   if(_isolated()){
     h+='<div class="adm-warn">'+(window._ensComp?'🧪 Ensayo con otros teléfonos: lo que toque lo ven solo los que entraron al ensayo.':'🧪 Ensayo: lo que toque NO le llega a nadie.')+'</div>';
   }
-  // Cambio en que van: el número es el cambio; abajo, el grupo que carga.
-  var camTxt, quien;
-  if(!cam){ camTxt='Por salir'; quien='Levanta el grupo '+sacaDef; }
-  else if(tot&&cam>=tot){ camTxt=tot+' de '+tot; quien='Último cambio · grupo '+(((sacaDef-1+tot-1)%getHomCount())+1); }
-  else { camTxt=cam+' de '+tot; quien='Carga el grupo '+(((sacaDef-1+cam-1)%getHomCount())+1); }
-  // Con GPS el cambio avanza solo y − y + se guardan en «Mover a mano». Sin señal van a la vista.
-  var conGps=(_gpsSenal()==='viva'), abierto=!!window._manualAbierto, mano=!conGps||abierto;
-  h+='<div class="adm-cap">Cambio en que van</div>';
-  h+='<div class="adm-row">';
-  if(mano){
-    h+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn" aria-label="Cambio anterior">−</button>';
-    h+='<span onclick="setGrupoManual()" class="adm-val adm-val-big" role="button" tabindex="0">'+camTxt+'</span>';
-    h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Cambio siguiente">+</button>';
-  } else {
-    h+='<span class="adm-val adm-val-big adm-val-fijo">'+camTxt+'</span>';
-  }
-  h+='</div>';
-  h+='<div class="adm-sub">'+quien+'</div>';
-  if(conGps){
+  h+=_admCambioHtml(tot,cam,sacaDef,false);
+  if(_gpsSenal()==='viva'){
     h+='<div class="adm-note" id="admGpsEstado">📡 Va con GPS</div>';
-    if(!_esHoyLaProcesion()) h+='<div class="adm-sub">Hoy no es día de esta procesión: el cambio no se mueve. Para probar, use «Ensayo».</div>';
+    if(!_esHoyLaProcesion()) h+='<div class="adm-sub">Hoy no es día de esta procesión: el cambio no se mueve.</div>';
     else if(window._realRhythm) h+='<div class="adm-sub">Ritmo real: '+window._realRhythm+' min por cambio</div>';
-    h+='<div class="adm-row" id="admManual"><button onclick="toggleManual()" class="adm-btn adm-wide" aria-expanded="'+(abierto?'true':'false')+'">'+(abierto?'Ocultar':'Mover a mano')+'</button></div>';
   } else {
     h+='<div class="adm-sub" id="admGpsEstado"><b>Sin señal de GPS</b> · avanza por la hora</div>';
   }
@@ -1808,21 +1806,57 @@ function _admInicioHtml(tot,cam,sacaDef,t0){
     h+='<div class="adm-row"><button onclick="pausarProcesion()" class="adm-btn adm-wide">⏸ Pausar</button></div>';
   }
   // Renglones: cada uno abre su pantalla.
-  var vd=+virgenDesfase||0;
-  var fila=function(vista,tit,desc){
-    return '<button class="mm-row" onclick="admVista(\''+vista+'\')"><span class="mm-tx"><b>'+tit+'</b><small>'+desc+'</small></span><span class="mm-arrow">›</span></button>';
-  };
   h+='<div class="adm-filas">';
-  h+=fila('antes','Antes de salir','Sale '+t0+' · levanta el grupo '+sacaDef);
-  h+=fila('virgen','La Virgen',(_gpsVViva()?'Va con GPS · ':'')+vd+(vd===1?' cambio':' cambios')+' atrás de Jesús');
+  h+=_admFila('antes','Antes de salir','Sale '+t0+' · levanta el grupo '+sacaDef);
   var mT=window._msgTodos||'';
-  h+=fila('mensaje','Mensaje para todos',mT?('Puesto: «'+_escapeHtml(mT.length>34?mT.slice(0,33)+'…':mT)+'»'):'Sin mensaje puesto');
-  h+=fila('gps','GPS',_gpsResumen());
-  h+=fila('ensayo','Ensayo',_ensayoOn()?'Encendido':(window._ensHay?'Hay uno en marcha':'Apagado'));
-  h+=fila('registro','Últimos cambios','Registro de ajustes');
-  if(isSuperAdmin) h+=fila('editores','Editores','Cuentas autorizadas');
+  h+=_admFila('mensaje','Mensaje para todos',mT?('Puesto: «'+_escapeHtml(mT.length>34?mT.slice(0,33)+'…':mT)+'»'):'Sin mensaje puesto');
+  h+=_admFila('gps','GPS',_gpsResumen());
+  // Un ensayo encendido o el mapa gratis puesto para todos no se esconden: hay que poder quitarlos.
+  if(!window._avzVisto&&(_ensayoOn()||window._ensHay)) h+=_admFila('ensayo','Ensayo',_ensayoOn()?'Encendido':'Hay uno en marcha');
+  if(!window._avzVisto&&window._mapaTodos) h+=_admFila('mapa','Mapa','Gratis para todos');
+  if(isSuperAdmin) h+=_admFila('editores','Editores','Cuentas autorizadas');
+  if(window._avzVisto) h+=_admFila('avanzado','Avanzado','Mover a mano, la Virgen, ensayo, mapa');
   h+='</div>';
   return h;
+}
+function _admFila(vista,tit,desc){
+  return '<button class="mm-row" onclick="admVista(\''+vista+'\')"><span class="mm-tx"><b>'+tit+'</b><small>'+desc+'</small></span><span class="mm-arrow">›</span></button>';
+}
+// Cambio en que van: el número es el cambio; abajo, el grupo que carga. mano: con − y +.
+function _admCambioHtml(tot,cam,sacaDef,mano){
+  var camTxt, quien, h='<div class="adm-cap">Cambio en que van</div><div class="adm-row">';
+  if(!cam){ camTxt='Por salir'; quien='Levanta el grupo '+sacaDef; }
+  else if(tot&&cam>=tot){ camTxt=tot+' de '+tot; quien='Último cambio · grupo '+(((sacaDef-1+tot-1)%getHomCount())+1); }
+  else { camTxt=cam+' de '+tot; quien='Carga el grupo '+(((sacaDef-1+cam-1)%getHomCount())+1); }
+  if(mano){
+    h+='<button onclick="advanceGrupo(-1);updateAdminLiveControls()" class="adm-btn" aria-label="Cambio anterior">−</button>';
+    h+='<span onclick="setGrupoManual()" class="adm-val adm-val-big" role="button" tabindex="0">'+camTxt+'</span>';
+    h+='<button onclick="advanceGrupo(1);updateAdminLiveControls()" class="adm-btn plus" aria-label="Cambio siguiente">+</button>';
+  } else h+='<span class="adm-val adm-val-big adm-val-fijo">'+camTxt+'</span>';
+  return h+'</div><div class="adm-sub">'+quien+'</div>';
+}
+function _admAvanzadoHtml(){
+  var vd=+virgenDesfase||0, h='<div class="adm-filas">';
+  h+=_admFila('manual','Mover a mano','Cambio en que van, con − y +');
+  h+=_admFila('virgen','La Virgen',(_gpsVViva()?'Va con GPS · ':'')+vd+(vd===1?' cambio':' cambios')+' atrás de Jesús');
+  h+=_admFila('ensayo','Ensayo',_ensayoOn()?'Encendido':(window._ensHay?'Hay uno en marcha':'Apagado'));
+  h+=_admFila('mapa','Mapa',window._mapaTodos?'Gratis para todos':'Automático');
+  h+=_admFila('registro','Últimos cambios','Registro de ajustes');
+  return h+'</div>';
+}
+function _admManualHtml(tot,cam,sacaDef){
+  return _admCambioHtml(tot,cam,sacaDef,true)+'<div class="adm-sub" id="admGpsEstado">'+(_gpsSenal()==='viva'?'📡 Va con GPS: el cambio avanza solo':'<b>Sin señal de GPS</b> · avanza por la hora')+'</div><div class="hint">Lo que mueva aquí les cambia a todos los teléfonos.</div>';
+}
+function _admMapaHtml(){
+  var g=!!window._mapaTodos;
+  return '<div class="adm-cap">Mapa para todos</div><div class="seg"><button onclick="mapaTodosPon(false)"'+(g?'':' class="on"')+'>Automático</button><button onclick="mapaTodosPon(true)"'+(g?' class="on"':'')+'>Gratis</button></div>'
+    +'<div class="hint">'+(g?'Todos los teléfonos usan el mapa gratis hasta que se regrese a «Automático».':'Sale el de Google y, si falla o se acaba la cuota, entra solo el gratis.')+'</div>';
+}
+// Se guarda en la base y les llega a todos. Al regresar a «Automático», cada teléfono usa Google al volver a abrir la app.
+function mapaTodosPon(g){
+  if(isShared||!!window._mapaTodos===!!g) return;
+  _dbref('config/mapa').set(g?'gratis':null).then(function(){ _logAdmin(g?'Puso el mapa gratis para todos':'Regresó el mapa a automático'); })
+    .catch(function(e){ _logErr('mapaTodos',e); customAlert('No se pudo guardar. Revise la señal y pruebe de nuevo.'); });
 }
 // La Virgen: si va con GPS o sin señal, y sus ajustes a mano.
 function _admVirgenHtml(){
@@ -2075,7 +2109,7 @@ window._mapaLibre=null;      // null · 'cargando' · 'puesto'
 var _mapUltima=null;         // última acción hecha al llegar el mapa, por si hay que repetirla en el otro
 function _tocaGratis(){
   try{
-    if(/[?&]mapa=gratis\b/.test(location.search)) return true;
+    if(window._mapaTodos||/[?&]mapa=gratis\b/.test(location.search)) return true;
     var h=+localStorage.getItem('mapaGratisHasta')||0; return h>Date.now()&&h-Date.now()<=10800000;
   }catch(e){ return false; }
 }
@@ -2116,6 +2150,19 @@ function _mapaGratis(quitaGoogle){
     if(quitaGoogle){ _mapMsg('El mapa no está disponible ahora. La pestaña «En vivo» sigue funcionando.','Reintentar mapa'); window._mapsGap=true; _mapLazy='failed'; return; }
     _mapLoadFailed(true);
   });
+}
+// Mapa gratis para todos, puesto por un administrador (config/mapa). El teléfono lo recuerda para no
+// pedir el de Google mientras llega el dato.
+window._mapaTodos=(function(){ try{ return localStorage.getItem('mapaTodos')==='1'; }catch(e){ return false; } })();
+function _mapaTodosOye(){
+  if(window._mapaTodosRef) return;
+  window._mapaTodosRef=_dbref('config/mapa');
+  window._mapaTodosRef.on('value',function(s){
+    var g=s.val()==='gratis'; window._mapaTodos=g;
+    try{ if(g) localStorage.setItem('mapaTodos','1'); else localStorage.removeItem('mapaTodos'); }catch(e){}
+    if(g&&!window._mapaLibre){ if(_mapLazy==='ready') _mapaGratis(true); else if(_mapLazy==='loading') _mapaGratis(); }
+    if(!isShared&&typeof updateAdminLiveControls==='function') updateAdminLiveControls();
+  },function(e){ _logErr('config/mapa',e); });
 }
 // Google avisa sus fallas solo en la consola o tapando el mapa con un letrero.
 function _mapaFallo(cod){
@@ -2379,6 +2426,7 @@ function initMap(_stubBoot) {
     window._gruposRef=_dbref('config/grupos');
     window._gruposRef.on('value',function(snap){ if(_ensayoSolo()) return; _takeGrupos(snap.val()); });
   }
+  try{ _mapaTodosOye(); }catch(e){ _logErr('mapaTodos',e); }
   _pintaCantGrupos();
   // Ensure grupo actual displays after everything loads
   if(typeof updateGrupoUI==='function') setTimeout(updateGrupoUI,500);
@@ -8400,7 +8448,7 @@ function openMainMenu(){
   ov.innerHTML='<div class="mm-sheet">'
     +'<div class="mm-handle"></div>'
     +'<div class="mm-title" onclick="_menuTitulo()">MENÚ</div>'
-    +((isAdmin&&!isShared)?row('ui-key','Administrador','Cambio en que van, pausa, ensayo','openAdmin()'):'')
+    +((isAdmin&&!isShared)?row('ui-key','Administrador','Cambio en que van, pausa, mensaje','openAdmin()'):'')
     +row('ui-book','Vía Crucis y oraciones','Estaciones, significado del día, 7 Palabras','openSpiritual()')
     +row('ui-settings','Configuración','Grupo, apariencia, tamaño de letra','openCfg()')
     +row('ui-bell','Alertas',alOn?'Activadas':'Aviso cuando se acerca su grupo','openAlerts()',alOn)
