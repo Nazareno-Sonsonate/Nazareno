@@ -1638,7 +1638,7 @@ setInterval(function(){
 // ('' = la principal).
 var _ADM_TIT={antes:'Antes de salir',virgen:'La Virgen',mensaje:'Mensaje para todos',gps:'GPS',ensayo:'Ensayo',registro:'Últimos cambios',editores:'Editores',avanzado:'Avanzado',manual:'Mover a mano',mapa:'Mapa'};
 // Lo complicado va en «Avanzado», que no sale a la vista: aparece tocando 5 veces seguidas el título
-// «Administrador» y se vuelve a esconder al cerrar la app.
+// «Administrador» y se vuelve a esconder al cerrar esa pantalla: hay que activarlo cada vez.
 var _ADM_AVZ={manual:1,virgen:1,ensayo:1,registro:1,mapa:1};
 var _avzToques=0, _avzToqueT=0;
 function _avzToque(){
@@ -1666,6 +1666,7 @@ function closeAdmin(){
   var p=$('admP'), o=$('admOverlay');
   if(p) p.style.display='none';
   if(o) o.style.display='none';
+  window._avzVisto=false; _avzToques=0;
 }
 function admVista(v){
   if(!_ADM_TIT[v]||(v==='editores'&&!isSuperAdmin)) v='';
@@ -5493,7 +5494,6 @@ function applyAuthMode(){
   if(isAdmin){
     // El administrador que entra en un teléfono nuevo no se queda de espectador.
     if(window._espAuto){ window._espAuto=false; if(_spectatorMode){ _spectatorMode=false; _vg=null; _vgL=null; if(window._mapReady) try{ calc(); }catch(e){ _logErr('espAuto',e); } } }
-    _accesoVisto(true); // este teléfono ya entró: le sigue saliendo aunque cierre sesión
     if(eb) eb.style.display='flex';
     document.querySelectorAll('.adminOnly').forEach(function(el){el.style.display='';});
     document.querySelectorAll('.superAdminOnly').forEach(function(el){el.style.display=isSuperAdmin?'':'none';});
@@ -8397,13 +8397,13 @@ function openAlerts(){
   if(typeof populateAlertSelects==='function') populateAlertSelects();
   if(typeof updatePushUI==='function') updatePushUI();
 }
-// «Acceso administrador» no le sale a la gente. En un teléfono nuevo aparece tocando 5 veces seguidas
-// las tres rayitas ☰ o el título del menú, y ahí se queda. Solo la enseña: para entrar sigue haciendo falta la cuenta autorizada.
+// «Acceso administrador» no le sale a nadie. Aparece tocando 5 veces seguidas las tres rayitas ☰ o el
+// título del menú, y se esconde otra vez al cerrar el menú o la sesión: hay que activarlo cada vez.
+// Solo lo enseña: para entrar sigue haciendo falta la cuenta autorizada.
+try{ localStorage.removeItem('accesoAdmin'); }catch(e){} // antes se quedaba guardado en el teléfono
 function _accesoVisto(pon){
-  try{
-    if(pon){ if(localStorage.getItem('accesoAdmin')!=='1') localStorage.setItem('accesoAdmin','1'); window._accesoAqui=true; }
-    return !!window._accesoAqui||localStorage.getItem('accesoAdmin')==='1';
-  }catch(e){ if(pon) window._accesoAqui=true; return !!window._accesoAqui; }
+  if(pon!==undefined) window._accesoAqui=!!pon;
+  return !!window._accesoAqui;
 }
 var _menuToques=0, _menuToqueT=0, _menuQuieto=0;
 function _menuTitulo(){
@@ -8459,7 +8459,7 @@ function openMainMenu(){
     +'</div>';
   ov.style.display='flex';
 }
-function closeMainMenu(){ var ov=document.getElementById('mainMenuOverlay'); if(ov) ov.style.display='none'; }
+function closeMainMenu(){ _accesoVisto(false); var ov=document.getElementById('mainMenuOverlay'); if(ov) ov.style.display='none'; }
 
 // ===== Botón «Procesión» del mapa: centrar el mapa en el anda y seguirla =====
 // Un solo botón sobre el mapa, sin lista. Al tocarlo el mapa se va a donde va la procesión y

@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-30 — El acceso de administrador y «Avanzado» se esconden siempre
+
+**Pedido:** que desaparezcan y haya que volver a activarlos cada vez que se necesiten; por ejemplo, al cerrar sesión.
+
+**Qué cambié:** `app.js`: «Acceso administrador» ya no queda guardado en el teléfono (`_accesoVisto()`; se borra `accesoAdmin`): se esconde al cerrar el menú o la sesión. «Avanzado» se esconde al cerrar la pantalla «Administrador» (`closeAdmin()`). Los dos vuelven con 5 toques seguidos.
+
+**Pendientes / notas:** con la sesión abierta, «Administrador» sigue en el menú.
+
+
 ## 2026-12-30 — «Ver la calle» de la gente se abre en Google Maps
 
 **Pedido:** que la app no genere cobros de Google.
