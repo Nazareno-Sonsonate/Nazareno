@@ -5,6 +5,20 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-30 — Mapa gratis de respaldo (rama `claude/mapa-gratis`, sin publicar)
+
+**Pedido:** que un mapa gratis quede de emergencia por si se acaba la cuota de Google. «Dale».
+
+**Qué cambié:**
+- `mapa-gratis.js` (nuevo): un `google.maps` con las piezas que la app usa, hecho con MapLibre 4.7.1 sobre OpenFreeMap (OpenStreetMap; sin clave ni cobro, sin garantía de servicio). Si la app usa otra pieza de Google, hay que agregarla también ahí.
+- `app.js`: `_mapaGratis()` lo pone cuando Google no carga (falla o 15 s) o cuando avisa un error (`_mapaVigila()`: consola y `gm_authFailure`; `_mapaLetrero()`: letrero de error). Si fue error de Google, ese teléfono usa el gratis 3 horas (`localStorage.mapaGratisHasta`) y luego prueba otra vez. `?mapa=gratis` lo abre a propósito. MapLibre se baja de unpkg y, si no llega, de jsDelivr, con huella de seguridad.
+- «Ver la calle» en el gratis abre Google Maps (no se cobra). `app.css`: `.mg-punto`, `.mg-ventana`.
+
+**Verificación:** `guionMapaGratis` (falla, cuota, sabía) y `guionMapaGratisPeor` (sin ninguno, sin calles, arrastrar, procesador lento), más las de siempre con `GRATIS=1`. Con Google, igual que antes.
+
+**Pendientes / notas:** el aviso de cuota se simuló; no se ha visto uno real. Falta probarlo en un teléfono con datos.
+
+
 ## 2026-12-30 — Viernes: el letrero de cortesías dice a qué hora llegan
 
 **Lo que dijo Javier:** «Cortesías lo muy tarde es a las 12». El letrero decía 12:45.

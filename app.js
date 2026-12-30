@@ -2063,7 +2063,77 @@ function _needMap(){
   _mapStartLoad();
   return false;
 }
+// ---- Mapa de respaldo (gratis) ----
+// Entra solo cuando Google no carga o avisa que se acabó la cuota (o que hay problema con la cuenta).
+// Dibuja lo mismo sobre calles de OpenStreetMap (mapa-gratis.js). El teléfono que se topó con la
+// cuota usa el gratis por 3 horas y después vuelve a probar con Google. «?mapa=gratis» lo abre a propósito.
+var _MAPA_LIBRE=[
+  ['link','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css','sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V'],
+  ['script','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj'],
+  ['script','mapa-gratis.js','']];
+window._mapaLibre=null;      // null · 'cargando' · 'puesto'
+var _mapUltima=null;         // última acción hecha al llegar el mapa, por si hay que repetirla en el otro
+function _tocaGratis(){
+  try{
+    if(/[?&]mapa=gratis\b/.test(location.search)) return true;
+    var h=+localStorage.getItem('mapaGratisHasta')||0; return h>Date.now()&&h-Date.now()<=10800000;
+  }catch(e){ return false; }
+}
+function _mapaPieza(p){
+  return new Promise(function(si,no){
+    var e=document.createElement(p[0]), t=setTimeout(function(){ no(new Error('tardó: '+p[1])); },8000), u=p[2]?p[1]:_asset(p[1]);
+    if(p[0]==='link'){ e.rel='stylesheet'; e.href=u; } else { e.async=true; e.src=u; }
+    if(p[2]){ e.integrity=p[2]; e.crossOrigin='anonymous'; }
+    e.onload=function(){ clearTimeout(t); si(); };
+    e.onerror=function(){ clearTimeout(t); if(e.parentNode) e.parentNode.removeChild(e); no(new Error('no llegó: '+p[1])); };
+    document.head.appendChild(e);
+  });
+}
+// quitaGoogle: el de Google ya estaba puesto pero no sirve (cuota): se cambia por el gratis.
+function _mapaGratis(quitaGoogle){
+  if(window._mapaLibre) return;
+  window._mapaLibre='cargando';
+  clearTimeout(_mapLoadTimer);
+  if(!quitaGoogle) _mapLazy='loading';
+  _mapMsg('Cargando mapa…');
+  // Si una pieza no llega de un sitio, se pide la misma en el otro.
+  Promise.all(_MAPA_LIBRE.map(function(p){
+    return _mapaPieza(p).catch(function(e){ _logErr('pieza del mapa',e); return _mapaPieza([p[0],p[1].replace('https://unpkg.com/','https://cdn.jsdelivr.net/npm/'),p[2]]); });
+  })).then(function(){
+    if(!quitaGoogle&&_mapLazy==='ready'){ window._mapaLibre=null; return; } // Google llegó mientras tanto
+    var c=document.createElement('canvas'); if(!(c.getContext('webgl2')||c.getContext('webgl'))) throw new Error('sin WebGL');
+    var piezas=window._mapaGratisPiezas();
+    // Si el programa de Google llega tarde, no debe escribir encima de este.
+    Object.defineProperty(window.google,'maps',{get:function(){ return piezas; },set:function(){},configurable:true});
+    var m=document.getElementById('map'), n=m.cloneNode(false); n.removeAttribute('style'); n.className='';
+    if(m.style.display) n.style.display=m.style.display;
+    m.parentNode.replaceChild(n,m);
+    window._mapaLibre='puesto'; window._mapsGap=false; window._gmapsStubbed=true; _mapLazy='loading';
+    if(quitaGoogle&&_mapUltima&&Date.now()-_mapUltima.t<20000&&!_mapQueue) _mapQueue=_mapUltima.q;
+    _mapsArrived();
+  }).catch(function(e){
+    _logErr('mapa gratis',e); window._mapaLibre=null;
+    if(quitaGoogle){ _mapMsg('El mapa no está disponible ahora. La pestaña «En vivo» sigue funcionando.','Reintentar mapa'); window._mapsGap=true; _mapLazy='failed'; return; }
+    _mapLoadFailed(true);
+  });
+}
+// Google avisa sus fallas solo en la consola o tapando el mapa con un letrero.
+function _mapaFallo(cod){
+  if(window._mapaLibre) return;
+  _logErr('mapa de Google',new Error(cod));
+  try{ localStorage.setItem('mapaGratisHasta',String(Date.now()+10800000)); }catch(e){}
+  if(_mapLazy==='ready') _mapaGratis(true); else if(_mapLazy==='loading') _mapaGratis();
+}
+function _mapaVigila(){
+  if(window._mapaOjo) return; window._mapaOjo=true;
+  var ce=console.error;
+  console.error=function(){ try{ var m=/Google Maps JavaScript API error: (\w+)/.exec(String(arguments[0])); if(m){ var c=m[1]; setTimeout(function(){ _mapaFallo(c); },0); } }catch(e){} return ce.apply(console,arguments); };
+  window.gm_authFailure=function(){ _mapaFallo('cuenta'); };
+}
+function _mapaLetrero(){ [1500,4000,9000].forEach(function(t){ setTimeout(function(){ if(!window._mapaLibre&&document.querySelector('#map .gm-err-container')) _mapaFallo('letrero'); },t); }); }
 function _mapStartLoad(){
+  if(_tocaGratis()){ _mapaGratis(); return; }
+  _mapaVigila();
   _mapLazy='loading';
   _mapMsg('Cargando mapa…');
   clearTimeout(_mapLoadTimer);
@@ -2078,13 +2148,14 @@ function _mapStartLoad(){
   s.onerror=function(){ _mapTagFailed=true; _mapLoadFailed(); };
   document.head.appendChild(s);
 }
-function _mapLoadFailed(){
+function _mapLoadFailed(yaGratis){
   clearTimeout(_mapLoadTimer);
-  if(_mapLazy==='ready') return;
+  if(_mapLazy==='ready'||window._mapaLibre) return;
   // Si nadie está mirando el mapa (se estaba preparando solo), no se avisa:
   // se vuelve a intentar cuando lo abran.
   var v0=document.getElementById('v0');
   if(!(v0&&v0.classList.contains('a'))){ _mapLazy='idle'; _mapMsg(''); return; }
+  if(yaGratis!==true&&_mapLazy!=='failed'){ _mapaGratis(); return; } // primero se prueba con el de respaldo
   _mapLazy='failed';
   _mapMsg('El mapa no cargó por la señal. La pestaña «En vivo» sigue funcionando.','Reintentar mapa');
 }
@@ -2132,7 +2203,9 @@ function _mapsArrived(){
     gpsMarker=null; gpsCircle=null;
     urnaMarkers.jesus=null; urnaMarkers.virgen=null; rawGpsDots={};
     streetViewPano=null; _svService=null; _svMarca=null;
+    _edMarca=null; _vgM=[]; window._vgFirma=''; window._sigueDrag=false; window._marcRehacer=true;
     _createMap();
+    if(!window._mapaLibre) _mapaLetrero();
     if(positions&&positions.length>0){ drawRouteLine(); calc(); fitBounds(); }
     restoreMapView();
   }catch(e){_logErr('mapa al tocar',e);}
@@ -2144,6 +2217,7 @@ function _mapsArrived(){
   _mapMsg('');
   var q=_mapQueue; _mapQueue=null;
   if(q){
+    _mapUltima={q:q,t:Date.now()};
     // La acción pendiente («ver en el mapa») se corre cuando el mapa ya acomodó
     // su primera vista; si se corre antes, el encuadre general le gana y la
     // deshace. Si el mapa no avisa, se corre igual a los 4 segundos.
@@ -7239,6 +7313,8 @@ function openStreetView(lat,lng){
   var mapEl=document.getElementById('map');
   var btn=document.getElementById('bStreet');
   if(!sv||!mapEl) return;
+  // El mapa gratis no tiene fotos de la calle: se abren en Google Maps, que no se cobra.
+  if(window._mapaLibre==='puesto'){ try{ window.open('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lng,'_blank','noopener'); }catch(e){ _logErr('calle afuera',e); } return; }
   if(window._gmapsStubbed||!(window.google&&google.maps&&google.maps.StreetViewService)){
     alert('El mapa todavía se está cargando. Pruebe de nuevo en un momento.');
     return;

@@ -718,6 +718,11 @@ body.big-text .mini #verCorto{font-size:16px}
 body.big-text #verNom{font-size:23px}
 body.big-text #verCalleTx,body.big-text #verNum,body.big-text #verTag{font-size:17px}
 /* La ventanita siempre es blanca: en tema oscuro la ✕ de Google y la calle salían claras y no se veían. */
+/* Mapa de respaldo (mapa-gratis.js) */
+.mg-punto{cursor:pointer;line-height:1}
+.mg-ventana{z-index:20000}
+.mg-ventana .maplibregl-popup-content{padding:14px 14px 12px;border-radius:var(--r);color:#1d1522}
+.mg-ventana .maplibregl-popup-close-button{width:44px;height:44px;font-size:24px;color:#1d1522}
 .gm-style .gm-style-iw{color-scheme:light}
 .gm-style .gm-style-iw .gm-ui-hover-effect>span{background-color:#1d1522!important}
 .iw .ref-lm{color:#4f4558}
