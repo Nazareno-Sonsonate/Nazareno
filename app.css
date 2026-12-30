@@ -564,6 +564,13 @@ select.input option{background:#fff;color:#111}
 .sm-colors .c-az{border-color:#2563eb;background:rgba(59,130,246,.12);color:var(--text)}
 #groupGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .gg-btn{min-height:52px;padding:0;border:1px solid var(--accent-line);border-radius:var(--r-sm);background:var(--accent-soft);color:var(--accent);font-size:var(--fs-4);font-weight:800;cursor:pointer}
+/* «Ver un grupo» del espectador */
+.vg-sheet{padding-left:var(--pad);padding-right:var(--pad);max-height:88vh;overflow-y:auto}
+.vg-fila{order:6;display:flex;flex-wrap:wrap;gap:8px;padding:10px var(--pad)}
+.vg-btn{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;padding:0 14px;white-space:nowrap;min-height:var(--tap);border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font-size:var(--fs-3);font-weight:700;cursor:pointer}
+.vg-btn.on{border-color:transparent;background:#1a73e8;color:#fff}
+.vg-tit{margin:2px 0 12px;color:var(--text);font-size:var(--fs-4);font-weight:800;text-align:center}
+.vg-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0 4px}
 .gg-btn.last{border-color:transparent;background:var(--accent-strong);color:var(--on-accent)}
 @media(max-width:350px){.shared-type-card{height:215px}#groupGrid{grid-template-columns:repeat(5,1fr)}.day-control{min-width:92px}}
 

@@ -5,6 +5,24 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-30 — Se entra directo como espectador; «Soy cargador/a»
+
+**Pedido:** que la app abra en modo espectador, sin preguntar nada, y que el que carga entre a su vista con un botón, «como cuando te logueas». «Dale».
+
+**Qué cambié:** `app.js`: la persona nueva ya no ve «¿Qué carga?»; entra a «En vivo» como espectador (`_espAuto`, no se guarda para no cambiar el modo de la otra app). Junto a «Ver un grupo» está «Soy cargador/a», que abre la elección de siempre; el teléfono lo recuerda. Quien ya tenía su grupo entra igual que antes. Al espectador sin grupo no se le pide el permiso de avisos ni se le activan alertas: se pide al escoger su grupo. `app.css`: los dos botones.
+
+**Pendientes / notas:** el mapa sigue cargando solo al tocarlo (Google cobra desde 10,000 aperturas al mes). Falta poner tope diario en la consola de Google.
+
+
+## 2026-12-29 — El espectador puede ver un solo grupo
+
+**Pedido:** que el que solo mira («el modo espectador es la pantalla inicial») pueda elegir un grupo y ver solo sus puntos.
+
+**Qué cambié:** `app.js`: en modo espectador hay un botón «Ver un grupo» en la pantalla principal («En vivo») y en el mapa; se escoge hombres o mujeres y el número, y quedan solo los puntos de ese grupo con su hora y la próxima resaltada (`vgAbrir`, `vgElige`, `vgPon`, `_vgCalcula`, `_vgPinta`). Tocarlo otra vez vuelve a mostrar todo. En «En vivo» la lista deja solo las cargadas de ese grupo (`vgIr` abre el mapa en una). No toca las alertas ni el grupo guardado. De paso, el valor de fábrica de las mujeres del Santo Entierro pasa de 6 a 14, igual que en la base. Al cargador no le cambia nada. `app.css`: la ventana para escoger.
+
+**Pendientes / notas:** punto de regreso `4347b5e`.
+
+
 ## 2026-12-29 — Los 5 toques también valen en las tres rayitas ☰
 
 **Pedido:** «Aunque intente darle 5 toques seguidos no se puede porque sale el menú flotando y de ahí se da un toque en blanco».

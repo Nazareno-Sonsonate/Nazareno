@@ -424,8 +424,9 @@ function readParams(){
             +'<div class="sm-alt" id="btnSpectatorWrap"><button id="btnSpectator" class="btn-ghost" onclick="pickSpectator()"><svg class="ui-icon ui-icon-inline"><use href="#ui-watch"/></svg>Espectador</button><div class="hint">Modo espectador · sin grupo</div></div>';
         }
       }
-      $('sharedModal').style.display='flex';
-      $('sharedDayLabel').textContent=isSEMode?'Santo Entierro de Cristo':dayNames[currentDay];
+      // Persona nueva: no se le pregunta nada, entra viendo la procesión. El que carga toca
+      // «Soy cargador/a». No se guarda, para no cambiarle el modo que tenga en la otra app.
+      _spectatorMode=true; window._espAuto=true;
       ensureSpectatorButton();
     }
   }
@@ -448,10 +449,13 @@ let sharedPickedType=21;
 let sharedPickedColor=0;
 let sharedLastGroup=0;
 
+var _vg=null, _vgL=null, _vgM=[]; // «Ver un grupo» del espectador (ver _vgCalcula)
 // Spectator mode: a viewer who only follows the procession, no group/carries.
 var _spectatorMode = (function(){ try{ return localStorage.getItem('procMode')==='espectador'; }catch(e){ return false; } })();
 function setSpectatorMode(on){
+  window._espAuto=false;
   _spectatorMode = !!on;
+  _vg=null; _vgL=null;
   try{ localStorage.setItem('procMode', on?'espectador':'cargador'); }catch(e){}
 }
 function pickSpectator(){
@@ -522,6 +526,7 @@ function pickGroup(g){
   localStorage.setItem(isSEMode?'sharedUserSE':'sharedUser',JSON.stringify({t:sharedPickedType,g:g,color:sharedPickedColor}));
   $('sharedModal').style.display='none';
   calc();
+  _pushAuto('callado'); // si el teléfono ya tenía el permiso, las alertas quedan con este grupo
 }
 
 function reopenGroupSelector(){
@@ -1074,7 +1079,7 @@ function _ordenAviso(tx){
 }
 // Default sacas: [lun, mar, mie, vie] per type
 const defaultSacaH = [18, 16, 12, 15, 20]; // hombres 21 grupos
-const defaultSacaM = [19, 27, 13, 22, 6]; // mujeres 27 grupos
+const defaultSacaM = [19, 27, 13, 22, 14]; // mujeres 27 grupos
 function localDateStr(dt){var y=dt.getFullYear();var m=String(dt.getMonth()+1).padStart(2,'0');var d=String(dt.getDate()).padStart(2,'0');return y+'-'+m+'-'+d;}
 function getStartTime(){
   var h=+($('cHour')?$('cHour').value:15);
@@ -2534,6 +2539,11 @@ function fitBounds() {
   var mp=document.getElementById('map');
   if(mp&&!mp.offsetWidth){ _fitPend=true; return; }
   _fitPend=false;
+  if(_vgL){ // viendo un grupo: encuadra solo sus puntos
+    var bg=new google.maps.LatLngBounds(), hg=0;
+    _vgL.forEach(function(x){ if(x.mine){ bg.extend({lat:x.lat,lng:x.lng}); hg++; } });
+    if(hg){ gmap.fitBounds(bg,{top:190,bottom:40,left:50,right:50}); return; }
+  }
   const b = new google.maps.LatLngBounds();
   positions.forEach(p=>b.extend(p));
   gmap.fitBounds(b,{top:80,bottom:80,left:20,right:20});
@@ -2881,7 +2891,7 @@ function syncPositionsW(){
 
 // Snap a GPS point to the nearest position on the route
 // Get effective cambio for current user (Virgen is ~5 behind Jesus)
-function getEffCambio(){
+function getEffCambio(tipo){
   // Use liveGrupoData.cambio, fall back to currentGrupoActual
   var c=0;
   if(window.liveGrupoData&&window.liveGrupoData.cambio){
@@ -2891,7 +2901,7 @@ function getEffCambio(){
   }
   if(c===0) return 0;
   var cc=cfg();
-  if(cc.t===27){
+  if((tipo||cc.t)===27){
     var desf=(window.liveGrupoData&&window.liveGrupoData.desfase!==undefined)?window.liveGrupoData.desfase:virgenDesfase;
     c=_vDeJ(c,desf);
   }
@@ -2937,7 +2947,7 @@ var VIER_CORTESIAS_CHANGE_M = 40; // cortesías for mujeres (different route)
 var VIER_CORTESIAS_MIN = 45;    // 45 min pause (11:30-12:15)
 
 function getCortesiasChange(){
-  var isMuj=(+$('cType').value===27);
+  var isMuj=((window._vgTipo||+$('cType').value)===27);
   // El «Cambio (M)» puede ser de la ruta propia de la Virgen (más cambios que Jesús). Si esa ruta
   // no está en pantalla y ese cambio no existe en la lista, valen las cortesías del Nazareno.
   if(isMuj&&!_listaEsMuj&&positions.length>0&&VIER_CORTESIAS_CHANGE_M>positions.length) return VIER_CORTESIAS_CHANGE;
@@ -3016,7 +3026,7 @@ function calc() {
   // Al pasar de una lista a la otra, los puntos del mapa se vuelven a hacer.
   if((ruta!==positions)!==_listaEsMuj){ _listaEsMuj=(ruta!==positions); window._marcRehacer=true; }
   // Keep shared user prefs updated
-  if(isShared) localStorage.setItem(isSEMode?'sharedUserSE':'sharedUser',JSON.stringify({t:c.t,g:c.g,color:c.color}));
+  if(isShared&&!_spectatorMode) localStorage.setItem(isSEMode?'sharedUserSE':'sharedUser',JSON.stringify({t:c.t,g:c.g,color:c.color}));
   // Alertas activadas: si la persona cambió de grupo, que el aviso siga a su grupo nuevo.
   if(typeof _pushRegKey==='string'&&_pushRegKey) _pushResync();
 
@@ -3096,6 +3106,7 @@ function calc() {
 
   renderTable();
   renderLive();
+  _vgCalcula();
   renderMarkers();
   renderWPmarkers();
   saveAll();
@@ -3447,7 +3458,7 @@ async function editHora(ci){
 // Open a point's info window. Used by the marker click and by the ◀/▶ buttons,
 // so in edit mode you can step through points without closing/reopening each.
 function openPointInfo(ci){
-  var rutaPI=_rutaLista(cfg());
+  var rutaPI=_verRuta();
   if(ci<0||ci>=rutaPI.length) return;
   // Editor: todo va en la hoja de abajo, que no tapa el punto.
   if(editMode&&!editingWomen){
@@ -3468,8 +3479,8 @@ function openPointInfo(ci){
 // grupo; apagado, de cambio en cambio.
 window._verCi=null;
 function _verVecino(d){
-  var n=window._verCi+d, tot=_edTotal();
-  if(!showAll) while(n>=0&&n<tot&&!(changes[n]&&changes[n].mine)) n+=d;
+  var chs=_vgL||changes, n=window._verCi+d, tot=_vgL?chs.length:_edTotal();
+  if(!showAll||_vgL) while(n>=0&&n<tot&&!(chs[n]&&chs[n].mine)) n+=d;
   return (n>=0&&n<tot)?n:-1;
 }
 // Al elegir una cargada de la lista se enciende solo, y al cerrar la hoja vuelve a como estaba
@@ -3487,15 +3498,15 @@ function hojaMini(v){
   _hojaMini=(typeof v==='boolean')?v:!_hojaMini;
   try{ localStorage.setItem('hojaMini',_hojaMini?'1':'0'); }catch(e){}
   _edNavPon();
-  var p=_rutaLista(cfg())[window._verCi!==null?window._verCi:(+window._edCi||0)];
+  var p=_verRuta()[window._verCi!==null?window._verCi:(+window._edCi||0)];
   if(p&&gmap&&!window._gmapsStubbed) gmap.panTo(_edCentro(p));
 }
 function verIr(d){ var n=_verVecino(d); if(n>=0) openPointInfo(n); }
 function verCerrar(){ if(window._verCi===null) return; window._verCi=null; if(_svAbierta()) closeStreetView(); _edNavPon(); }
-function verCalle(){ var p=_rutaLista(cfg())[window._verCi]; if(_svAbierta()) closeStreetView(); else if(p) openStreetView(p.lat,p.lng); }
-function verLlegar(){ var p=_rutaLista(cfg())[window._verCi]; if(p) comoLlegar(p.lat,p.lng); }
+function verCalle(){ var p=_verRuta()[window._verCi]; if(_svAbierta()) closeStreetView(); else if(p) openStreetView(p.lat,p.lng); }
+function verLlegar(){ var p=_verRuta()[window._verCi]; if(p) comoLlegar(p.lat,p.lng); }
 function _verPon(){
-  var b=document.getElementById('verNav'), ci=window._verCi, R=_rutaLista(cfg());
+  var b=document.getElementById('verNav'), ci=window._verCi, R=_verRuta(), chs=_vgL||changes;
   if(ci!==null&&(window._verDia!==currentDay||!R[ci]||(editMode&&!editingWomen))) ci=window._verCi=null;
   if(ci===null){ if(b) b.style.display='none'; document.body.classList.remove('viendo-punto'); if(window._soloLista){ window._soloLista=false; _soloPon(false); } if(!editMode) _edMarcaPon(null); return; }
   if(!b){
@@ -3509,9 +3520,10 @@ function _verPon(){
       +'<button type="button" id="verEd" class="ver-ed" onclick="editarCambio(window._verCi)">Editar este cambio</button></div>';
     document.querySelector('.map-wrap').appendChild(b);
   }
-  var p=R[ci], ch=(changes&&changes[ci])||null, mia=!!(ch&&ch.mine)&&!(isShared&&_spectatorMode), $t=function(id,t){ document.getElementById(id).textContent=t; };
+  var p=R[ci], ch=(chs&&chs[ci])||null, mia=!!(ch&&ch.mine)&&!(isShared&&_spectatorMode), $t=function(id,t){ document.getElementById(id).textContent=t; };
   var ref=(ch?_displayRef(ch.n||'',ch):(p.n||'')).replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,'').trim(), m=ref.match(/^([^(]+?)\s*\((.*)\)$/);
   $t('verTag',mia?('Su cargada '+(myCarries.indexOf(ch)+1)+' de '+myCarries.length):(ch?'Grupo #'+ch.grp:''));
+  if(_vgL&&ch){ var gs=_vgL.filter(function(x){return x.mine;}); $t('verTag','Grupo '+_vg.g+' · cargada '+(gs.indexOf(ch)+1)+' de '+gs.length+(ch.ahora?' · va cargando':ch.prox?' · la próxima':'')); }
   $t('verNom',m?m[1]:(ref||'Cambio #'+(ci+1)));
   $t('verCalleTx',m?m[2].replace(/\)\s*\(/g,' · '):'');
   $t('verHora',ch?'~'+ch.time:'');
@@ -3519,7 +3531,7 @@ function _verPon(){
   $t('verNum','Cambio #'+(ch?ch.num:ci+1)+(mia&&ch.santoColorIcon?' · 👑'+ch.santoColorIcon:''));
   $t('verCalleB',_svAbierta()?'Ver el mapa':'Ver la calle');
   document.getElementById('verEd').style.display=(isAdmin&&!isShared&&R===positions)?'':'none';
-  [['verAnt',-1,'anterior'],['verSig',1,'siguiente']].forEach(function(x){ var e=document.getElementById(x[0]); e.disabled=_verVecino(x[1])<0; e.setAttribute('aria-label',(!showAll?'Cargada ':'Cambio ')+x[2]); });
+  [['verAnt',-1,'anterior'],['verSig',1,'siguiente']].forEach(function(x){ var e=document.getElementById(x[0]); e.disabled=_verVecino(x[1])<0; e.setAttribute('aria-label',((!showAll||_vgL)?'Cargada ':'Cambio ')+x[2]); });
   _hojaMiniPon(b,'verMini'); b.style.display=_hojaMini?'flex':'block';
   document.body.classList.add('viendo-punto'); document.body.classList.toggle('viendo-calle',_svAbierta());
   _edMarcaPon(p);
@@ -3730,16 +3742,110 @@ function _circImg(o){
   }
   return _circCache[k]={url:c.toDataURL('image/png'),scaledSize:new google.maps.Size(t,t),anchor:new google.maps.Point(t/2,t/2)};
 }
-// El espectador no tiene grupo: no ve el botón «Solo cargadas del grupo» y ve todos los grupos.
+// El espectador no tiene grupo: el mismo botón le dice «Ver un grupo» y él escoge cuál.
 function _botonDelGrupo(){
   var b=$('bAll'); if(!b) return;
   var esp=isShared&&_spectatorMode;
-  b.style.display=esp?'none':'';
-  if(esp&&!showAll){ showAll=true; window._soloLista=false; b.classList.remove('on'); b.setAttribute('aria-pressed','false'); }
+  if(esp&&!showAll){ showAll=true; window._soloLista=false; }
+  var on=esp?!!_vg:!showAll, sp=b.querySelector('span'), tx=!esp?'Solo cargadas del grupo':_vgTexto();
+  if(sp&&sp.textContent!==tx) sp.textContent=tx;
+  b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
+  if(esp&&_vg) b.setAttribute('aria-label','Viendo el grupo '+_vg.g+'. Tocar para ver todos'); else b.removeAttribute('aria-label');
+}
+
+// ---- «Ver un grupo» (espectador) ----
+// Escoge hombres o mujeres y un número: el mapa deja solo los puntos de ese grupo, con su hora,
+// y resalta el próximo. Va aparte de `changes`, `cType` y `cG`: no toca «En vivo», las alertas
+// ni el grupo guardado. Al cerrar la app se olvida: siempre se abre viendo todo.
+function _verRuta(){ return _vg?_rutaLista({t:_vg.t}):_rutaLista(cfg()); }
+function _vgCalcula(){
+  if(!_vg){ _vgL=null; return; }
+  var muj=_vg.t===27, R=_verRuta(), c=cfg(), tot=R.length, n=muj?getMujCount():getHomCount(), antes=_listaEsMuj, eff=0;
+  var saca=muj?(daySacaMuj[currentDay]||defaultSacaM[currentDay]):(daySaca[currentDay]||defaultSacaH[currentDay]);
+  if(_vg.g>n){ _vg=null; _vgL=null; return; }
+  try{
+    _listaEsMuj=(R!==positions); window._vgTipo=_vg.t; // las horas salen con la cuenta de ese tipo
+    _vgL=R.map(function(p,i){
+      var grp=muj?_grupoMujEn(i+1,saca):((saca-1+i)%n)+1;
+      return {num:i+1,grp:grp,time:fmt(calcTime(i+1,tot,c)),lat:p.lat,lng:p.lng,n:p.n||'',lk:!!p.lk,mine:grp===_vg.g,w:R!==positions};
+    });
+  }finally{ _listaEsMuj=antes; window._vgTipo=0; }
+  _vgMarca();
+}
+// Por dónde va: lo que ya cargó, lo que carga ahora y su próxima cargada.
+function _vgMarca(){
+  if(!_vgL) return '';
+  var eff=isDayPast(currentDay)?_vgL.length+1:getEffCambio(_vg.t), falta=true, k='';
+  if(eff>=_vgL.length) eff=_vgL.length+1; // ya asentó
+  _vgL.forEach(function(x){ if(!x.mine) return;
+    x.ya=x.num<eff; x.ahora=eff>0&&x.num===eff; x.prox=!x.ya&&!x.ahora&&falta; if(x.prox) falta=false; k+=x.num+(x.ya?'y':x.ahora?'a':x.prox?'p':'-')+x.time; });
+  return currentDay+'|'+_vg.t+'|'+_vg.g+'|'+k;
+}
+function _vgQuitaPuntos(){ _vgM.forEach(function(m){ m.setMap(null); }); _vgM=[]; window._vgFirma=''; }
+function _vgPinta(){
+  if(!_vgL){ if(_vgM.length) _vgQuitaPuntos(); return false; }
+  if(window._gmapsStubbed||!gmap) return true;
+  allMarkers.forEach(function(m){ if(m.getMap()) m.setMap(null); });
+  var k=_vgMarca(); if(k===window._vgFirma) return true;
+  _vgQuitaPuntos(); window._vgFirma=k;
+  _vgL.forEach(function(x,i){
+    if(!x.mine) return;
+    var fuerte=x.prox||x.ahora, mk=new google.maps.Marker({position:{lat:x.lat,lng:x.lng},map:gmap,icon:_vgImg(x.ahora?'Ahora':x.time,fuerte,x.ya),zIndex:(fuerte?6000:x.ya?4000:5000)+i,title:'Grupo '+_vg.g+' · '+x.time});
+    mk.addListener('click',function(){ if(!isZoom()) openPointInfo(i); });
+    _vgM.push(mk);
+  });
+  return true;
+}
+// La hora en una pastilla con su punta sobre el lugar. Dorada (o lila en Nazareno) = la próxima.
+function _vgImg(txt,fuerte,ya){
+  var k='vg|'+txt+'|'+fuerte+'|'+ya; if(_circCache[k]) return _circCache[k];
+  _letraLista();
+  var fs=fuerte?16:14, h=fuerte?32:28, c=document.createElement('canvas'), x=c.getContext('2d'), f='bold '+fs+'px Roboto, Arial, sans-serif';
+  x.font=f; var w=Math.ceil(x.measureText(txt).width)+20, H=h+8, esc=Math.min(3,Math.max(2,Math.ceil(window.devicePixelRatio||1)));
+  c.width=(w+4)*esc; c.height=(H+4)*esc; x.scale(esc,esc); x.translate(2,2);
+  var r=h/2, m=w/2; x.beginPath(); x.moveTo(r,0); x.arcTo(w,0,w,h,r); x.arcTo(w,h,0,h,r); x.lineTo(m+7,h); x.lineTo(m,H); x.lineTo(m-7,h); x.arcTo(0,h,0,0,r); x.arcTo(0,0,w,0,r); x.closePath();
+  x.fillStyle=fuerte?(isSEMode?'#e0c58a':'#c084fc'):ya?'#8a8a8a':'#1a1a1a'; x.fill(); x.lineWidth=2; x.strokeStyle='#fff'; x.stroke();
+  x.fillStyle=fuerte?'#111':'#fff'; x.font=f; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,m,h/2+0.5);
+  return _circCache[k]={url:c.toDataURL('image/png'),scaledSize:new google.maps.Size(w+4,H+4),anchor:new google.maps.Point((w+4)/2,H+2)};
+}
+function vgPon(v){
+  verCerrar(); if(typeof infoWin!=='undefined'&&infoWin&&infoWin.close) infoWin.close(); _sigueAndaPon(null);
+  _vg=v; _vgCalcula(); renderMarkers(); renderLive();
+  if(_vgL) try{ fitBounds(); }catch(e){ _logErr('vgPon',e); }
+}
+// Desde la lista: abre ese punto en el mapa sin quitar el grupo.
+function vgIr(i){
+  if(!_vgL||!_vgL[i]) return;
+  if(_mapPend(function(){ vgIr(i); })) return;
+  showView(0); _fitPend=false; setTimeout(function(){ if(_vgL) openPointInfo(i); },300);
+}
+function _vgTexto(){ return _vg?('Grupo '+_vg.g+' · '+(_vg.t===27?'Mujeres':'Hombres')+' ✕'):'Ver un grupo'; }
+var _vgTipoSel=21;
+function vgAbrir(tipo){
+  var ov=document.getElementById('vgOverlay'), ult={}; try{ ult=JSON.parse(localStorage.getItem('verGrupo')||'{}'); }catch(e){}
+  if(!ov){
+    ov=document.createElement('div'); ov.id='vgOverlay'; ov.className='mm-overlay';
+    ov.onclick=function(e){ if(e.target===ov) vgCerrar(); };
+    document.body.appendChild(ov);
+  }
+  _vgTipoSel=tipo||ult.t||21;
+  var n=_vgTipoSel===27?getMujCount():getHomCount(), h='';
+  for(var i=1;i<=n;i++) h+='<button type="button" class="gg-btn'+(ult.g===i&&ult.t===_vgTipoSel?' last':'')+'" onclick="vgElige('+i+')" aria-label="Grupo '+i+'">'+i+'</button>';
+  ov.innerHTML='<div class="mm-sheet vg-sheet" role="dialog" aria-label="Ver un grupo"><div class="mm-handle"></div>'
+    +'<div class="vg-tit">¿Qué grupo quiere ver?</div>'
+    +'<div class="seg"><button type="button" onclick="vgAbrir(21)"'+(_vgTipoSel===21?' class="on"':'')+'>Hombres</button><button type="button" onclick="vgAbrir(27)"'+(_vgTipoSel===27?' class="on"':'')+'>Mujeres</button></div>'
+    +'<div class="vg-grid">'+h+'</div></div>';
+  ov.style.display='flex';
+}
+function vgCerrar(){ var ov=document.getElementById('vgOverlay'); if(ov) ov.style.display='none'; }
+function vgElige(g){
+  try{ localStorage.setItem('verGrupo',JSON.stringify({t:_vgTipoSel,g:g})); }catch(e){}
+  vgCerrar(); vgPon({t:_vgTipoSel,g:g});
 }
 function renderMarkers() {
   _botonDelGrupo();
   if(window._mapsGap) return;
+  if(_vgPinta()) return;
   const zoom=gmap?gmap.getZoom():15;
   // Mobile gets tighter rules: hide other-group markers until zoom 16,
   // and labels appear at zoom 17 instead of 16. Desktop has plenty of
@@ -4278,6 +4384,7 @@ function renderLiveImmediate(){
 function zoomChange(i){
   if(!changes||!changes[i]) return;
   if(_mapPend(function(){ zoomChange(i); })) return;
+  if(_vg) vgPon(null); // desde la lista se va a cualquier cambio, no solo a los del grupo que miraba
   showView(0); _fitPend=false;
   var c=changes[i];
   if(typeof gmap!=='undefined'&&gmap){ gmap.setCenter({lat:c.lat,lng:c.lng}); gmap.setZoom(19); setTimeout(function(){ openPointInfo(i); },300); }
@@ -4306,11 +4413,20 @@ function renderSpectatorView(){
   // and state pill (EN VIVO / POR SALIR / ASENTÓ). Don't duplicate it here.
   var h='';
   h+='<div class="live-progress-wrap"><div class="live-progress-meta"><span>Avance de la procesión</span><strong>'+done+' de '+total+' · '+pct+'%</strong></div><div class="live-progress"><div class="live-progress-bar" style="width:'+pct+'%">'+done+'/'+total+'</div></div><div class="live-route-labels"><span>Salida</span><span>Llegada</span></div></div>';
+  // «Ver un grupo»: la lista deja solo las cargadas de ese grupo.
+  if(_vgL) _vgMarca();
+  var lista=_vgL||changes, vez=0;
+  if(isShared) h+='<div class="vg-fila"><button type="button" class="vg-btn'+(_vg?' on':'')+'" aria-pressed="'+!!_vg+'" onclick="toggleAll()"><span>'+_vgTexto()+'</span></button><button type="button" class="vg-btn" onclick="reopenGroupSelector()"><span>Soy cargador/a</span></button></div>';
   h+='<div class="live-list">';
-  for(var i=0;i<changes.length;i++){
-    var ch=changes[i];
-    var cls=ch.num<eff?'done':(ch.num===eff?'current':'pending');
+  for(var i=0;i<lista.length;i++){
+    var ch=lista[i];
+    if(_vgL&&!ch.mine) continue;
+    var cls=_vgL?(ch.ya?'done':(ch.ahora||ch.prox)?'current':'pending'):ch.num<eff?'done':(ch.num===eff?'current':'pending');
     var ref=_refHtml(getCarryRef(ch));
+    if(_vgL){ vez++;
+      h+='<div class="live-carry '+cls+'" onclick="vgIr('+i+')"><div class="lc-num">'+vez+'</div><div class="lc-info"><div class="lc-ref">'+(ref||('Cambio '+ch.num))+'</div><div class="lc-sub">'+(ch.ahora?'Va cargando ahora':ch.prox?'La próxima':ch.ya?'Ya cargó':'Cambio '+ch.num)+'</div></div><div class="lc-time">'+_escapeHtml(ch.time||'')+'</div></div>';
+      continue;
+    }
     h+='<div class="live-carry '+cls+'" onclick="zoomChange('+i+')">';
     // En el círculo el número del cambio; arriba el lugar (lo que la gente
     // busca en la calle) y abajo el grupo.
@@ -4677,7 +4793,7 @@ function toggleDrag(){
 }
 // El botón dice siempre lo mismo; azul = encendido (solo se ven las cargadas del grupo).
 function _soloPon(solo){showAll=!solo;$('bAll').classList.toggle('on',solo);$('bAll').setAttribute('aria-pressed',String(solo));renderMarkers();if(window._verCi!==null) _verPon();}
-function toggleAll(){window._soloLista=false;_soloPon(showAll);}
+function toggleAll(){if(isShared&&_spectatorMode){ if(_vg) vgPon(null); else vgAbrir(); return; } window._soloLista=false;_soloPon(showAll);}
 function showView(n){document.querySelectorAll('.vtab').forEach((t,i)=>t.classList.toggle('a',i===n));document.querySelectorAll('.pnl').forEach((p,i)=>p.classList.toggle('a',i===n));if(n===0){try{localStorage.setItem('mapUsed','1');}catch(e){}_needMap();_fitLater();}}
 
 // ========== GPS TRACKING ==========
@@ -5245,6 +5361,8 @@ function applyAuthMode(){
   var logoutBtn = document.getElementById('btnAdminLogout');
   isSuperAdmin = isAdmin && !!auth.currentUser && _isSuperAdmin(auth.currentUser.email);
   if(isAdmin){
+    // El administrador que entra en un teléfono nuevo no se queda de espectador.
+    if(window._espAuto){ window._espAuto=false; if(_spectatorMode){ _spectatorMode=false; _vg=null; _vgL=null; if(window._mapReady) try{ calc(); }catch(e){ _logErr('espAuto',e); } } }
     _accesoVisto(true); // este teléfono ya entró: le sigue saliendo aunque cierre sesión
     if(eb) eb.style.display='flex';
     document.querySelectorAll('.adminOnly').forEach(function(el){el.style.display='';});
@@ -5497,6 +5615,7 @@ function _pushAuto(modo,n){
   try{
     if(!('Notification' in window)||Notification.permission!=='granted') return;
     if(localStorage.getItem('pushToken')||localStorage.getItem('pushOff')==='1') return;
+    if(_spectatorMode&&!_alertaGrupo()) return; // sin grupo escogido no hay de qué avisar
     // Esperar el recorrido (de ahí salen las cargadas del grupo) y a que la
     // persona termine de elegir su grupo la primera vez.
     var sm=document.getElementById('sharedModal');
@@ -6393,6 +6512,7 @@ function checkVibrate(cambio){
 }
 // Request notification permission on first interaction
 document.addEventListener('click',function _reqNot(){
+  if(_spectatorMode&&!_alertaGrupo()) return; // el que solo mira no tiene grupo: se le pide cuando escoja uno
   if('Notification' in window&&Notification.permission==='default'){
     // Si la persona acepta, las alertas quedan activadas y el menú marcado.
     try{
@@ -6401,7 +6521,7 @@ document.addEventListener('click',function _reqNot(){
     }catch(e){_logErr('permiso de avisos',e);}
   }
   document.removeEventListener('click',_reqNot);
-},{once:true});
+});
 
 var _isSE=(typeof window!=='undefined'&&window._forceSE===true)||new URLSearchParams(window.location.search).has('se');
 if(_isSE){
@@ -6734,7 +6854,7 @@ function changeVirgenMn(delta){
   }
   if(typeof renderLive==='function') renderLive();
 }
-var daySacaMuj=[19,27,13,22,6]; // saca de mujeres por día
+var daySacaMuj=[19,27,13,22,14]; // saca de mujeres por día
 
 function loadGrupoFromStorage(){
   try{
@@ -6896,6 +7016,7 @@ function updateGrupoUI(){
   }
   updateCrono();
   updateBanners();
+  if(_vgL) renderMarkers(); // «Ver un grupo»: que la próxima se mueva con la procesión
 }
 // ========== SINGLE BANNER WRITER ==========
 function updateBanners(){
@@ -7099,7 +7220,7 @@ function _svRumbo(a,b){
 // Hacia dónde mira la cámara: al punto; si la foto se tomó casi encima, hacia donde sigue la ruta.
 function _svMira(foto,p){
   if(hd(foto,p)>=3) return _svRumbo(foto,p);
-  var l=_rutaLista(cfg()), i=l.findIndex(function(q){ return q.lat===p.lat&&q.lng===p.lng; });
+  var l=_verRuta(), i=l.findIndex(function(q){ return q.lat===p.lat&&q.lng===p.lng; });
   if(i<0) return hd(foto,p)>1?_svRumbo(foto,p):0;
   for(var j=i+1;j<l.length;j++) if(hd(l[j],p)>8) return _svRumbo(p,l[j]);
   for(j=i-1;j>=0;j--) if(hd(l[j],p)>8) return _svRumbo(l[j],p);
@@ -7160,7 +7281,7 @@ function closeStreetView(){
   if(mapEl) mapEl.style.display='block';
   if(btn) btn.style.display='none';
   // El mapa vuelve en el cambio que se estaba viendo.
-  if(window._verCi!==null&&gmap&&!window._gmapsStubbed){ _verPon(); var pv=_rutaLista(cfg())[window._verCi]; if(pv) gmap.panTo(_edCentro(pv)); return; }
+  if(window._verCi!==null&&gmap&&!window._gmapsStubbed){ _verPon(); var pv=_verRuta()[window._verCi]; if(pv) gmap.panTo(_edCentro(pv)); return; }
   if(editMode&&!editingWomen&&gmap&&!window._gmapsStubbed){ _edNavPon(); var p=positions[+window._edCi||0]; if(p) gmap.panTo(_edCentro(p)); }
 }
 
@@ -7412,7 +7533,7 @@ function startDayListeners(){
     if(!d||!d.length){
       positionsW=[];
       // Sin ruta propia, la lista de las cargadoras vuelve a ser la del Nazareno.
-      if(_listaEsMuj) calc();
+      if(_listaEsMuj||(_vg&&_vg.t===27)) calc();
       return;
     }
     var newPosW=d.filter(function(p){return p&&p.lat&&p.lng;}).map(function(p){return{lat:p.lat,lng:p.lng,n:p.n||''};});
@@ -7420,7 +7541,7 @@ function startDayListeners(){
       positionsW=newPosW;
       drawRouteLine();
       // La lista y los puntos del mapa de las cargadoras siguen la ruta de la Virgen.
-      if(cfg().t===27){ window._marcRehacer=true; calc(); }
+      if(cfg().t===27||(_vg&&_vg.t===27)){ window._marcRehacer=true; calc(); }
     }
   });
 }
