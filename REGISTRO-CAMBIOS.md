@@ -5,7 +5,7 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
-## 2026-12-30 — Mapa gratis de respaldo (rama `claude/mapa-gratis`, sin publicar)
+## 2026-12-30 — Mapa gratis de respaldo (publicado con el «Sí, está bien» de Javier)
 
 **Pedido:** que un mapa gratis quede de emergencia por si se acaba la cuota de Google. «Dale».
 
