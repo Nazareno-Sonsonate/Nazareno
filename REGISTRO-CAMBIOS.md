@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — Los 5 toques también valen en las tres rayitas ☰
+
+**Pedido:** «Aunque intente darle 5 toques seguidos no se puede porque sale el menú flotando y de ahí se da un toque en blanco».
+
+**Qué cambié:** `app.js`: los toques en ☰ se cuentan por el lugar, aunque el menú se abra y se cierre entre uno y otro. En el título «MENÚ» siguen valiendo.
+
+**Pendientes / notas:** punto de regreso `8a3556e`.
+
+
 ## 2026-12-29 — «Acceso administrador» ya no le sale a la gente
 
 **Pedido:** quitar la opción de administrador a las demás personas y que solo la tenga Javier y a quien él le dé acceso; «Dale dale».

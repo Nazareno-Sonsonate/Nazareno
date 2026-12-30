@@ -8143,7 +8143,7 @@ function openAlerts(){
   if(typeof updatePushUI==='function') updatePushUI();
 }
 // «Acceso administrador» no le sale a la gente. En un teléfono nuevo aparece tocando 5 veces seguidas
-// el título del menú, y ahí se queda. Solo la enseña: para entrar sigue haciendo falta la cuenta autorizada.
+// las tres rayitas ☰ o el título del menú, y ahí se queda. Solo la enseña: para entrar sigue haciendo falta la cuenta autorizada.
 function _accesoVisto(pon){
   try{
     if(pon){ if(localStorage.getItem('accesoAdmin')!=='1') localStorage.setItem('accesoAdmin','1'); window._accesoAqui=true; }
@@ -8159,6 +8159,18 @@ function _menuTitulo(){
   openMainMenu();
   _menuQuieto=Date.now()+700; // el menú creció: un toque de más no abre otra cosa
 }
+// Los toques en ☰ se cuentan por el lugar: el primero abre el menú, el segundo cae en lo blanco de
+// encima y lo cierra, y así. Todos valen, aunque el menú suba y baje.
+document.addEventListener('click',function(e){
+  try{
+    if(!e.isTrusted||Date.now()<_menuQuieto) return;
+    var b=document.querySelector('[onclick*="openMainMenu("]'); if(!b) return;
+    var z=b.getBoundingClientRect(), m=10;
+    if(!z.width||e.clientX<z.left-m||e.clientX>z.right+m||e.clientY<z.top-m||e.clientY>z.bottom+m) return;
+    if(!b.contains(e.target)&&e.target.id!=='mainMenuOverlay') return; // otra ventana encima: no cuenta
+    setTimeout(_menuTitulo,0); // después de que el menú abra o cierre con ese toque
+  }catch(err){ _logErr('menuToques',err); }
+},true);
 function openMainMenu(){
   var ov=document.getElementById('mainMenuOverlay');
   if(!ov){
