@@ -2988,6 +2988,14 @@ function _minDeV(v,mn,d){
   var v0=P.S-(+d||0), t0=(P.S-1)*mn; return t0+(v-v0)*((P.H-1)*mn-t0)/(P.M-v0);
 }
 
+// Las cortesías: la hora del cambio es cuando vuelven a caminar, después de la pausa. A quien no
+// carga ahí se le dice la hora a la que llegan al encuentro.
+function _horaVer(ch){
+  if(!ch||!ch.cortesia||(ch.mine&&!(_spectatorMode&&!_vgL))) return ch?(ch.time||''):'';
+  return _cortLlega(ch);
+}
+function _cortLlega(ch){ return fmt(calcTime(ch.num,changes.length,cfg())-VIER_CORTESIAS_MIN); }
+
 function calcTime(num, tot, c) {
   var departMin=c.h * 60 + (c.hm||0);
   if(_listaEsMuj&&_vProp()) return departMin+_minDeV(num,c.mn,0);
@@ -3526,8 +3534,8 @@ function _verPon(){
   if(_vgL&&ch){ var gs=_vgL.filter(function(x){return x.mine;}); $t('verTag','Grupo '+_vg.g+' · cargada '+(gs.indexOf(ch)+1)+' de '+gs.length+(ch.ahora?' · va cargando':ch.prox?' · la próxima':'')); }
   $t('verNom',m?m[1]:(ref||'Cambio #'+(ci+1)));
   $t('verCalleTx',m?m[2].replace(/\)\s*\(/g,' · '):'');
-  $t('verHora',ch?'~'+ch.time:'');
-  $t('verCorto',(ch?'~'+ch.time+' · ':'')+(mia?'Cargada '+(myCarries.indexOf(ch)+1)+'/'+myCarries.length:'Cambio #'+(ch?ch.num:ci+1)));
+  $t('verHora',ch?'~'+_horaVer(ch):'');
+  $t('verCorto',(ch?'~'+_horaVer(ch)+' · ':'')+(mia?'Cargada '+(myCarries.indexOf(ch)+1)+'/'+myCarries.length:'Cambio #'+(ch?ch.num:ci+1)));
   $t('verNum','Cambio #'+(ch?ch.num:ci+1)+(mia&&ch.santoColorIcon?' · 👑'+ch.santoColorIcon:''));
   $t('verCalleB',_svAbierta()?'Ver el mapa':'Ver la calle');
   document.getElementById('verEd').style.display=(isAdmin&&!isShared&&R===positions)?'':'none';
@@ -4431,8 +4439,8 @@ function renderSpectatorView(){
     // En el círculo el número del cambio; arriba el lugar (lo que la gente
     // busca en la calle) y abajo el grupo.
     h+='<div class="lc-num">'+ch.num+'</div>';
-    h+='<div class="lc-info"><div class="lc-ref">'+(ref||('Grupo '+ch.grp))+'</div><div class="lc-sub">Grupo '+ch.grp+'</div></div>';
-    h+='<div class="lc-time">'+_escapeHtml(ch.time||'')+'</div>';
+    h+='<div class="lc-info"><div class="lc-ref">'+(ref||('Grupo '+ch.grp))+'</div><div class="lc-sub">Grupo '+ch.grp+(ch.cortesia?' · sigue a las ~'+_escapeHtml(ch.time||''):'')+'</div></div>';
+    h+='<div class="lc-time">'+_escapeHtml(_horaVer(ch))+'</div>';
     h+='</div>';
   }
   h+='</div>';
@@ -4570,8 +4578,8 @@ function renderLiveImpl(){
       var cortGrp=((sacaCort-1+VIER_CORTESIAS_CHANGE-1)%getHomCount())+1;
       var cortDone=cortChangeNum<=Math.max.apply(null,myCarries.filter(function(mc2){return isDone(mc2.ci);}).map(function(mc2){return mc2.num;}).concat([0]));
       var cortTime=cortChangeObj.time;
-      var cortStatus=cortDone?(seCheck()+'Cortesías completadas'):'Cortesías · Grupo #'+cortGrp+' (~'+cortTime+')';
-      h+='<div class="live-note"><b>'+cortStatus+'</b>Encuentro de las imágenes · ~'+VIER_CORTESIAS_MIN+' min pausa';
+      var cortStatus=cortDone?(seCheck()+'Cortesías completadas'):'Cortesías · ~'+_cortLlega(cortChangeObj);
+      h+='<div class="live-note"><b>'+cortStatus+'</b>Encuentro de las imágenes · ~'+VIER_CORTESIAS_MIN+' min'+(cortDone?'':'<br>Sigue el grupo #'+cortGrp+' a las ~'+cortTime);
       if(isMuj) h+='<div class="hint">Cargadoras: las cortesías aplican al Nazareno</div>';
       h+='</div>';
     }

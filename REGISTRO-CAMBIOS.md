@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-30 — Viernes: el letrero de cortesías dice a qué hora llegan
+
+**Lo que dijo Javier:** «Cortesías lo muy tarde es a las 12». El letrero decía 12:45.
+
+**Qué estaba mal:** solo lo que se mostraba. La llegada ya estaba a las 12:00; el letrero, la lista del espectador y la hoja del punto ponían la hora en que vuelven a caminar, después de los 45 minutos.
+
+**Qué cambié:** `app.js`: `_cortLlega()` y `_horaVer()` (nuevas). Ahora dice «Cortesías · ~12:00 PM» y abajo «Sigue el grupo #12 a las ~12:45 PM». Quien carga en ese cambio sigue viendo su hora, 12:45. No cambia ninguna otra hora ni la base.
+
+
 ## 2026-12-30 — Se entra directo como espectador; «Soy cargador/a»
 
 **Pedido:** que la app abra en modo espectador, sin preguntar nada, y que el que carga entre a su vista con un botón, «como cuando te logueas». «Dale».
