@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-29 — «Acceso administrador» ya no le sale a la gente
+
+**Pedido:** quitar la opción de administrador a las demás personas y que solo la tenga Javier y a quien él le dé acceso; «Dale dale».
+
+**Qué cambié:** `app.js`: en el menú ☰ «Acceso administrador» solo sale en los teléfonos que ya entraron alguna vez o donde se tocó 5 veces seguidas el título «MENÚ» (`_menuTitulo`, `_accesoVisto`; se guarda en `accesoAdmin`, vale para las dos apps). `app.css`: zona de toque del título. Entrar sigue pidiendo la cuenta de Google autorizada; las reglas de la base no cambian.
+
+**Pendientes / notas:** punto de regreso `15cad51`. El enlace con `?edit=1` sigue abriendo la entrada.
+
+
 ## 2026-12-29 — «Levanta» en vez de «Saca»
 
 **Pedido:** «Levantar cuando inicia», «Asentar cuando termina la procesión»; «Dale» a cambiar la palabra.

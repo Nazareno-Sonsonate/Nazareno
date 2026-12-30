@@ -503,7 +503,8 @@ select.input option{background:#fff;color:#111}
 .mm-sheet{width:100%;padding:8px 0 calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--bg-2);box-shadow:0 -8px 30px rgba(0,0,0,.25);animation:mmUp .25s ease-out}
 @keyframes mmUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
 .mm-handle{width:44px;height:5px;margin:6px auto 10px;border-radius:3px;background:var(--line-strong)}
-.mm-title{padding:0 0 8px;color:var(--text-3);font-size:var(--fs-1);font-weight:800;letter-spacing:1.5px;text-align:center}
+.mm-title{padding:0 0 8px;color:var(--text-3);font-size:var(--fs-1);font-weight:800;letter-spacing:1.5px;text-align:center;position:relative;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.mm-title::after{content:"";position:absolute;inset:-21px 0 -3px}
 .mm-row{display:flex;align-items:center;gap:16px;width:100%;min-height:68px;padding:10px 20px;border:0;border-top:1px solid var(--line);background:none;color:var(--text);text-align:left;cursor:pointer}
 .mm-row:active{background:var(--accent-soft)}
 .mm-ic{flex:0 0 32px;font-size:26px;text-align:center}

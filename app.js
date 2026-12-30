@@ -5245,6 +5245,7 @@ function applyAuthMode(){
   var logoutBtn = document.getElementById('btnAdminLogout');
   isSuperAdmin = isAdmin && !!auth.currentUser && _isSuperAdmin(auth.currentUser.email);
   if(isAdmin){
+    _accesoVisto(true); // este teléfono ya entró: le sigue saliendo aunque cierre sesión
     if(eb) eb.style.display='flex';
     document.querySelectorAll('.adminOnly').forEach(function(el){el.style.display='';});
     document.querySelectorAll('.superAdminOnly').forEach(function(el){el.style.display=isSuperAdmin?'':'none';});
@@ -8141,6 +8142,23 @@ function openAlerts(){
   if(typeof populateAlertSelects==='function') populateAlertSelects();
   if(typeof updatePushUI==='function') updatePushUI();
 }
+// «Acceso administrador» no le sale a la gente. En un teléfono nuevo aparece tocando 5 veces seguidas
+// el título del menú, y ahí se queda. Solo la enseña: para entrar sigue haciendo falta la cuenta autorizada.
+function _accesoVisto(pon){
+  try{
+    if(pon){ if(localStorage.getItem('accesoAdmin')!=='1') localStorage.setItem('accesoAdmin','1'); window._accesoAqui=true; }
+    return !!window._accesoAqui||localStorage.getItem('accesoAdmin')==='1';
+  }catch(e){ if(pon) window._accesoAqui=true; return !!window._accesoAqui; }
+}
+var _menuToques=0, _menuToqueT=0, _menuQuieto=0;
+function _menuTitulo(){
+  var ya=Date.now();
+  _menuToques=(ya-_menuToqueT<1500)?_menuToques+1:1; _menuToqueT=ya;
+  if(_menuToques<5||isAdmin||_accesoVisto()) return;
+  _menuToques=0; _accesoVisto(true);
+  openMainMenu();
+  _menuQuieto=Date.now()+700; // el menú creció: un toque de más no abre otra cosa
+}
 function openMainMenu(){
   var ov=document.getElementById('mainMenuOverlay');
   if(!ov){
@@ -8148,6 +8166,7 @@ function openMainMenu(){
     ov.id='mainMenuOverlay';
     ov.className='mm-overlay';
     ov.onclick=function(e){ if(e.target===ov) closeMainMenu(); };
+    ov.addEventListener('click',function(e){ if(Date.now()<_menuQuieto){ e.stopPropagation(); e.preventDefault(); } },true);
     document.body.appendChild(ov);
   }
   // on = la fila queda marcada (algo está activado)
@@ -8160,10 +8179,10 @@ function openMainMenu(){
   var alOn=_alertsOn();
   var adminRow = isAdmin
     ? row('ui-logout','Cerrar sesión de editor','Salir del modo administrador','logoutAdmin()')
-    : row('ui-key','Acceso administrador','Solo para editores autorizados','loginAsAdmin()');
+    : (_accesoVisto()?row('ui-key','Acceso administrador','Solo para editores autorizados','loginAsAdmin()'):'');
   ov.innerHTML='<div class="mm-sheet">'
     +'<div class="mm-handle"></div>'
-    +'<div class="mm-title">MENÚ</div>'
+    +'<div class="mm-title" onclick="_menuTitulo()">MENÚ</div>'
     +((isAdmin&&!isShared)?row('ui-key','Administrador','Cambio en que van, pausa, ensayo','openAdmin()'):'')
     +row('ui-book','Vía Crucis y oraciones','Estaciones, significado del día, 7 Palabras','openSpiritual()')
     +row('ui-settings','Configuración','Grupo, apariencia, tamaño de letra','openCfg()')
