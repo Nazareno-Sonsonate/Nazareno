@@ -7356,13 +7356,15 @@ function _svMira(foto,p){
   for(j=i-1;j>=0;j--) if(hd(l[j],p)>8) return _svRumbo(l[j],p);
   return 0;
 }
+// Dentro de la app, cada foto de la calle cuenta en la cuenta de Google (5,000 al mes gratis): queda
+// solo para los editores. A la gente, y con el mapa gratis, se le abre en Google Maps, que no se cobra.
+function _calleAfuera(){ return window._mapaLibre==='puesto'||!isAdmin||isShared; }
 function openStreetView(lat,lng){
   var sv=document.getElementById('streetView');
   var mapEl=document.getElementById('map');
   var btn=document.getElementById('bStreet');
   if(!sv||!mapEl) return;
-  // El mapa gratis no tiene fotos de la calle: se abren en Google Maps, que no se cobra.
-  if(window._mapaLibre==='puesto'){ try{ window.open('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lng,'_blank','noopener'); }catch(e){ _logErr('calle afuera',e); } return; }
+  if(_calleAfuera()){ try{ window.open('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+lat+'%2C'+lng,'_blank','noopener'); }catch(e){ _logErr('calle afuera',e); } return; }
   if(window._gmapsStubbed||!(window.google&&google.maps&&google.maps.StreetViewService)){
     alert('El mapa todavía se está cargando. Pruebe de nuevo en un momento.');
     return;

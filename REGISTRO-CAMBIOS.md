@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-30 — «Ver la calle» de la gente se abre en Google Maps
+
+**Pedido:** que la app no genere cobros de Google.
+
+**Qué cambié:** `app.js`: `_calleAfuera()`; `openStreetView()` abre Google Maps para la gente y deja la foto dentro de la app solo para los editores.
+
+**Pendientes / notas:** en la consola de Google quedó un tope de 300 aperturas del mapa por día; subirlo del 22 al 26 de marzo de 2027.
+
+
 ## 2026-12-30 — Administrador: lo complicado queda escondido en «Avanzado»
 
 **Pedido:** esconder lo avanzado igual que el modo administrador: los ajustes a mano, el ensayo y todo lo complicado.
