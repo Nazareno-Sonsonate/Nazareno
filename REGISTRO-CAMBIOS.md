@@ -5,6 +5,26 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-30 — El lugar va arriba y la calle debajo en todos los puntos
+
+**Pedido:** «Salen calles»: en muchos puntos salía arriba la calle y no un lugar. «Dale y si quitala» (la palabra «Última»).
+
+**Qué cambié:** `app.js`: donde el punto no tiene nombre propio, `_displayRef()` pone arriba «Entre A y B» o «Cerca de A» y la calle debajo (`_withStreet()`). `autoCarryName()` ya no usa referencias que solo describen una casa ni palabras sueltas, no repite el mismo lugar y dice «e Iglesia…». En el editor el punto sigue como «Poner nombre».
+
+**En la base:** se quitó «Última» del final de 11 referencias de `positions/refsGlobal` (copia: `respaldos/refsGlobal-antes-quitar-ultima-30dic.json` en `procesion-sonsonate-app`). En los nombres guardados del Miércoles sigue.
+
+
+## 2026-12-30 — Santo Entierro: la app sigue el horario de la hermandad
+
+**Pedido:** «Seguí con lo de Semana Santa». En el Santo Entierro cada punto mostraba dos horas distintas: la de la hermandad (en el nombre) y la calculada.
+
+**Qué estaba mal:** la app calculaba a 5.75 minutos parejos por cambio. El horario de la hermandad no es parejo y la diferencia llegaba a 42 minutos, también en «En vivo» y en las alertas.
+
+**Qué cambié:** `app.js`: `_horario()` y `_horarioDe()` leen la hora de cada punto; con ella trabajan `_minDeCambio()`, `_cambioEnMin()`, `_durCambio()` (nueva) y todo lo que depende de ellas. Si cambia la hora de salida, se corre todo el horario. Un punto sin hora toma la que le toca entre sus vecinos; si falta más del 40 % de las horas, vuelve a los minutos parejos. La hora ya no se repite junto al nombre y «Minutos por cambio» se esconde en el Santo Entierro. Jesús Nazareno sigue igual.
+
+**Pendientes / notas:** el servidor de alertas lleva la misma cuenta (`functions/avisos.js`, `horarioDe()`) y se despliega aparte. Las horas son las de 2026: si la hermandad las cambia para 2027, hay que ponerlas en los puntos.
+
+
 ## 2026-12-30 — El acceso de administrador y «Avanzado» se esconden siempre
 
 **Pedido:** que desaparezcan y haya que volver a activarlos cada vez que se necesiten; por ejemplo, al cerrar sesión.

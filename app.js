@@ -1179,7 +1179,7 @@ function forceAndaPosition(){
   // Mismo horario que la lista: en la pausa de cortesías el anda se queda en su punto.
   var _eMinF=elapsed/60000;
   var _camF=_cambioEnMin(_eMinF,mn);
-  var exactPos=(_camF-1)+Math.max(0,Math.min(0.999,(_eMinF-_minDeCambio(_camF,mn))/mn));
+  var exactPos=(_camF-1)+Math.max(0,Math.min(0.999,(_eMinF-_minDeCambio(_camF,mn))/_durCambio(_camF,mn)));
   var camb=Math.floor(exactPos)+1;
   var frac=exactPos-Math.floor(exactPos);
   camb=Math.min(camb,positions.length);
@@ -1770,8 +1770,10 @@ function updateAdminLiveControls(){
     var cerrado=_procesionEnCurso()&&!window._antesAbierto;
     res.style.display=cerrado?'':'none';
     cuerpo.style.display=cerrado?'none':'';
-    if(cerrado&&$('cfgAntesTxt')) $('cfgAntesTxt').textContent='Salida '+t0+' · levanta el grupo '+sacaDef+' · '+mnTxt+' min por cambio';
+    if(cerrado&&$('cfgAntesTxt')) $('cfgAntesTxt').textContent='Salida '+t0+' · levanta el grupo '+sacaDef+' · '+(_horario()?'horario de la hermandad':mnTxt+' min por cambio');
   }
+  // Con el horario de la hermandad los minutos por cambio no se usan.
+  var cMnF=$('cMn')&&$('cMn').parentNode; if(cMnF) cMnF.style.display=_horario()?'none':'';
   _gpsSenalVista=_gpsFirma();
   // Últimos cambios: la lista se pide una vez al abrirla; un dato nuevo no la borra.
   if(v==='registro'){ if(!$('admRegistro')) el.innerHTML='<div id="admRegistro"></div>'; return; }
@@ -3123,7 +3125,7 @@ function calcTime(num, tot, c) {
   var departMin=c.h * 60 + (c.hm||0);
   if(_listaEsMuj&&_vProp()) return departMin+_minDeV(num,c.mn,0);
   if(currentDay !== 3) {
-    return departMin + (num-1) * c.mn;
+    return departMin + _minDeCambio(num,c.mn);
   }
   // VIERNES: uses c.mn rhythm but adds cortesías pause
   var cortChange=getCortesiasChange();
@@ -3209,7 +3211,7 @@ function calc() {
     if(recorded.length>0){
       const last=recorded[0];
       const changesLeft=tot-last.num;
-      const estMs=last.t+changesLeft*realAvg*60000;
+      const estMs=last.t+(_horario()?_minDeCambio(tot,realAvg)-_minDeCambio(last.num,realAvg):changesLeft*realAvg)*60000;
       const estDate=new Date(estMs);
       const h=estDate.getHours(),m=estDate.getMinutes();
       endTime=h*60+m;
@@ -3710,7 +3712,7 @@ function _edNavPon(){
     nt.textContent=nom||'Poner nombre'; bn.classList.toggle('vacio',!nom);
     bn.setAttribute('aria-label',(nom?'Cambiar nombre: '+nom:'Poner nombre'));
     document.getElementById('edCalle').textContent=calle||'';
-    document.getElementById('edNavNum').textContent='Cambio '+(ci+1)+' de '+tot+(ch?' · Grupo '+ch.grp+' · ~'+ch.time:'')+(of?' · Oficial '+of:'');
+    document.getElementById('edNavNum').textContent='Cambio '+(ci+1)+' de '+tot+(ch?' · Grupo '+ch.grp+(of&&_horario()?'':' · ~'+ch.time):'')+(of?' · Oficial '+of:'');
     document.getElementById('edAgr').style.display=(ci<tot-1)?'':'none';
     _edMarcaPon(p);
   }catch(e){ _logErr('edNav',e); }
@@ -4134,10 +4136,16 @@ function autoCarryName(mc){
   // Look at the two nearest waypoints
   var wps=getActiveRefs();
   if(!wps.length) return '';
-  var ranked=wps.map(function(w){return {n:w.n,d:hd(mc,w)};}).sort(function(a,b){return a.d-b.d;});
+  // Las que solo describen una casa (REF_DESCRIPTIVAS) no orientan de lejos; y el mismo lugar no va dos veces.
+  var vistos={}, ranked=wps.map(function(w){return {n:w.n,d:hd(mc,w)};}).sort(function(a,b){return a.d-b.d;}).filter(function(w){
+    var k=String(w.n||'').toLowerCase().replace(/ (de|del|la|el) /g,' ');
+    if(!k||vistos[k]||_nombreSuelto(w.n)||(typeof REF_DESCRIPTIVAS!=='undefined'&&REF_DESCRIPTIVAS.indexOf(w.n)>=0)) return false;
+    return (vistos[k]=true);
+  });
   var a=ranked[0], b=ranked[1];
+  if(!a) return '';
   if(a.d<25) return a.n;                                 // basically on top of it
-  if(b && b.d<100 && b.d < a.d*2.5) return 'Entre '+a.n+' y '+b.n;  // sandwich
+  if(b && b.d<100 && b.d < a.d*2.5) return 'Entre '+a.n+(/^h?[ií](?![aeou])/i.test(b.n)?' e ':' y ')+b.n;  // sandwich
   if(a.d<80) return a.n;                                  // close enough to assume
   if(a.d<200) return 'Cerca de '+a.n;                     // far but identifiable
   return '';                                              // nothing useful nearby
@@ -4171,15 +4179,15 @@ function _streetRef(mc){
   }catch(e){ return ''; }
 }
 
-// Junta la calle con la referencia de siempre: «calle (referencia)». «Entre A y B»
-// y «Cerca de A» se cambian por la calle sola; Salida, Regreso y Cortesías no cambian.
+// Junta la calle con la referencia: el lugar va arriba y la calle entre paréntesis, también en
+// «Entre A y B» y «Cerca de A». Sin principal: «calle (referencia)». Salida, Regreso y Cortesías no cambian.
 // principal: el nombre va arriba y la calle entre paréntesis («Banco Agrícola (Av. Morazán…)»).
 function _withStreet(name, mc, principal){
   name = name ? String(name).trim() : '';
   if(/^(Salida|Regreso|Cortesías)$/.test(name)) return name;
   var st=_streetRef(mc);
   if(!st) return name;
-  if(!name || /^(Entre |Cerca de )/.test(name)) return st;
+  if(!name) return st;
   if(principal){
     if(st.toLowerCase().indexOf(name.toLowerCase())===0) return st; // el nombre ya es la calle
     return name.replace(/\s*\(([^)]*)\)/g, ', $1')+' ('+st+')';
@@ -4229,7 +4237,8 @@ function _displayRef(raw, mc){
   // not just the first, so "Catedral (norte) (5:00 p.m.)" still keeps the time.
   var timePart='';
   var timeMatch = raw.match(/\(\s*\d{1,2}:\d{2}[^)]*\)/);
-  if(timeMatch) timePart = '('+timeMatch[0].slice(1,-1).trim().replace(/\s+/g,' ')+')';
+  // Con el horario de la hermandad la hora ya sale aparte: aquí se repetiría.
+  if(timeMatch&&!_horario()) timePart = '('+timeMatch[0].slice(1,-1).trim().replace(/\s+/g,' ')+')';
   // Drop the time paren first, then any remaining parens for the base lookup,
   // then strip the "Grupo N - " placeholder prefix.
   var withoutTime = timeMatch ? raw.replace(timeMatch[0],'').trim() : raw;
@@ -4249,7 +4258,7 @@ function _displayRef(raw, mc){
   if(!isPlaceholder && !_nombreSuelto(base)) return withTime(base,true);
   var ahi=_refEnElPunto(mc);
   if(ahi) return withTime(ahi,true);
-  if(auto) return withTime(auto);
+  if(auto) return withTime(auto,true);
   // No confident automatic name: placeholders fall back to nearest ref, real
   // (unlocked) embedded names are kept.
   if(isPlaceholder) return withTime(_streetRef(mc) ? '' : (nearWP(mc) || ''));
@@ -4462,7 +4471,7 @@ function getEstimate(mc){
   if(recorded.length>0&&avg){
     var last=recorded[0];
     if(mc.num<=last.num) return fmtClock(last.t);
-    return fmtClock(last.t+(mc.num-last.num)*avg*60000);
+    return fmtClock(last.t+(_horario()?_minDeCambio(mc.num,avg)-_minDeCambio(last.num,avg):(mc.num-last.num)*avg)*60000);
   }
   // GPS rhythm derived from departure
   if(window._lastRealGPS&&(Date.now()-window._lastRealGPS<GPS_TIMEOUT)&&window._realRhythm>0){
@@ -4470,7 +4479,7 @@ function getEstimate(mc){
     var dateStr=dayDates[currentDay]||localDateStr(new Date());
     var departMs=new Date(dateStr+'T'+String(cc.h).padStart(2,'0')+':'+String(cc.hm||0).padStart(2,'0')+':00').getTime();
     if(Date.now()>departMs){
-      return fmtClock(departMs+(mc.num-1)*window._realRhythm*60000);
+      return fmtClock(departMs+(_horario()?_minDeCambio(mc.num,6):(mc.num-1)*window._realRhythm)*60000);
     }
   }
   // Default: scheduled time (departure + num × mn)
@@ -6538,7 +6547,7 @@ function listenAnda(tipo,imgUrl,color,zIdx){
           var mnG=+$('cMn').value||6;
           var dateStrG=dayDates[currentDay]||localDateStr(new Date());
           var startTimeG=new Date(dateStrG+'T'+String(_stG.h).padStart(2,'0')+':'+String(_stG.m).padStart(2,'0')+':00').getTime();
-          var shouldBeG=startTimeG+(nearCambio-1)*mnG*60000;
+          var shouldBeG=startTimeG+_minDeCambio(nearCambio,mnG)*60000;
           window._autoTimeOffset=Math.round((shouldBeG-Date.now())/60000);
           if(typeof syncAutoState==='function') syncAutoState();
         }
@@ -7703,8 +7712,38 @@ var GPS_TIMEOUT=120000; // 2 min — GPS can drop briefly between buildings
 var _ANCHOR_STALE_MS=18*3600000;
 // Minuto, contado desde la salida, en que empieza el cambio C según el horario de la lista
 // (el cambio 1 empieza al salir; el Viernes cuenta la pausa de cortesías de los hombres).
+// Santo Entierro: la hermandad da la hora de cada cambio (va en el nombre del punto) y no es pareja.
+// Devuelve los minutos desde la salida en que empieza cada cambio, o null si no hay horario.
+// El punto sin hora, o con una que no cuadra, toma la que le toca entre sus vecinos.
+// (Lo mismo hace el servidor de alertas: horarioDe() en functions/avisos.js.)
+var _horarioK=null,_horarioV=null;
+function _horario(){
+  if(currentDay!==4||!positions||positions.length<3) return null;
+  var k=''; for(var j=0;j<positions.length;j++) k+=(positions[j].n||'')+'|';
+  if(k!==_horarioK){ _horarioK=k; _horarioV=_horarioDe(positions.map(function(p){return p.n;})); }
+  return _horarioV;
+}
+function _horarioDe(nombres){
+  var n=nombres.length, T=new Array(n), base=null, ult=-1, con=0, i, j;
+  for(i=0;i<n;i++){
+    var m=String(nombres[i]||'').match(/\(\s*(\d{1,2}):(\d{2})\s*([ap])[^)]*\)/i); if(!m) continue;
+    var t=(+m[1]%12+(m[3].toLowerCase()==='p'?12:0))*60+(+m[2]);
+    if(base===null){ if(i) return null; base=t; T[0]=0; ult=0; con=1; continue; }
+    t=(t-base+1440)%1440;
+    if(t<=T[ult]||t-T[ult]>60*(i-ult)) continue;
+    for(j=ult+1;j<i;j++) T[j]=T[ult]+(t-T[ult])*(j-ult)/(i-ult);
+    T[i]=t; ult=i; con++;
+  }
+  if(con<2||con<n*0.6) return null;
+  for(j=ult+1;j<n;j++) T[j]=T[j-1]+T[ult]/ult;
+  return T;
+}
+// Cuánto dura un cambio (sin la pausa de cortesías: en ella el anda no se mueve).
+function _durCambio(C,mn){ return _horario()?Math.max(0.1,_minDeCambio(C+1,mn)-_minDeCambio(C,mn)):mn; }
 function _minDeCambio(C,mn){
   if(C<1) return -mn;
+  var H=_horario();
+  if(H){ var u=H.length; return C>=u?H[u-1]+(C-u)*mn:H[Math.floor(C)-1]+(H[Math.floor(C)]-H[Math.floor(C)-1])*(C%1); }
   var m=(C-1)*mn;
   if(currentDay===3&&C>=VIER_CORTESIAS_CHANGE) m+=VIER_CORTESIAS_MIN;
   return m;
@@ -7712,6 +7751,12 @@ function _minDeCambio(C,mn){
 // Al revés: en qué cambio va la procesión a los «e» minutos de la salida.
 function _cambioEnMin(e,mn){
   if(!(e>=0)) return 0;
+  var H=_horario();
+  if(H){
+    var u=H.length; if(e>=H[u-1]) return u+Math.floor((e-H[u-1])/mn);
+    for(var i=1;i<u;i++) if(e<H[i]-1e-6) return i;
+    return u;
+  }
   if(currentDay===3){
     var iniC=(VIER_CORTESIAS_CHANGE-1)*mn;
     if(e>=iniC+VIER_CORTESIAS_MIN) e-=VIER_CORTESIAS_MIN;
@@ -8141,7 +8186,7 @@ function autoTimeStep(){
   // Mismo horario que la lista: en la pausa de cortesías del Viernes el cambio no avanza.
   var _eMinA=elapsed/60000;
   var _camA=_cambioEnMin(_eMinA,mn);
-  var exactPos=(_camA-1)+Math.max(0,Math.min(0.999,(_eMinA-_minDeCambio(_camA,mn))/mn));
+  var exactPos=(_camA-1)+Math.max(0,Math.min(0.999,(_eMinA-_minDeCambio(_camA,mn))/_durCambio(_camA,mn)));
   var currentCambio=Math.floor(exactPos)+1;
   var fraction=exactPos-Math.floor(exactPos);
   currentCambio=Math.min(currentCambio,tot);
