@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2026-12-31 — Nombres de lugares más cercanos y conocidos
+
+**Pedido:** «Habría que ver si no se nos salta algo más cercano», «y más conocido». «Dale así y para la semana».
+
+**Qué cambié:** `routes-data.js`: nombre de 5 puntos del Lunes (42, 50, 54, 55 y 98) y 2 del Martes (18 y 39). No se movió ningún punto.
+
+**En la base:** 33 nombres del Santo Entierro (`positions/day4`, conservan la hora), 5 del Miércoles (56, 58, 102, 103 y 104) y 1 del Viernes (21). Copias en `respaldos/` de `procesion-sonsonate-app`, con fecha 31dic.
+
+
 ## 2026-12-30 — El lugar va arriba y la calle debajo en todos los puntos
 
 **Pedido:** «Salen calles»: en muchos puntos salía arriba la calle y no un lugar. «Dale y si quitala» (la palabra «Última»).
