@@ -5,6 +5,15 @@ arriba.** El formato y las reglas están en [`AGENTS.md`](AGENTS.md), sección 7
 
 ---
 
+## 2027-01-02 — Menos texto para la gente
+
+**Pedido:** la app «lo más simple, nada complejo». «Dale» a quitar dos cosas.
+
+**Qué cambié:** `app.js`: el encabezado del espectador dice solo fecha y hora de salida (sin «21 grupos · Modo espectador»). «Cambio #N» ya no sale en la tarjeta «Próxima cargada» ni en la hoja al tocar un punto; en el editor sigue igual.
+
+`routes-data.js`: se quitó «Última» de los 21 nombres finales del Miércoles, igual que en la base el 31-dic (`positions/day2`). Es la lista que se usa sin internet.
+
+
 ## 2026-12-31 — Nombres de lugares más cercanos y conocidos
 
 **Pedido:** «Habría que ver si no se nos salta algo más cercano», «y más conocido». «Dale así y para la semana».

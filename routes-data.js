@@ -38,14 +38,14 @@ var MIER_PTS=[
 {n:'Grupo 7 (El Coctelón)',lat:13.727927,lng:-89.7214498},{n:'Grupo 8 (Esquina Paletas)',lat:13.7282553,lng:-89.7211923},{n:'Grupo 9 (Entrada al Redondel)',lat:13.7285753,lng:-89.7209379},
 {n:'Grupo 10 (Primera Salida de calle)',lat:13.7284242,lng:-89.7206214},{n:'Grupo11 (Segunda Salida)',lat:13.7285753,lng:-89.7202727},{n:'Grupo 12 (Poste entre 3 y 4 salida)',lat:13.7289505,lng:-89.7202244},
 {n:'Grupo 13 (Poste pasada la iglesia)',lat:13.7291486,lng:-89.7206643},{n:'Grupo 14 (Rutilio Durán)',lat:13.7289714,lng:-89.7209594},{n:'Grupo 15 (Diver)',lat:13.7291251,lng:-89.7212946},
-{n:'Grupo  16 (Casa Comunal)',lat:13.7288094,lng:-89.7214407},{n:'Grupo 17 (Bajada Última)',lat:13.728455,lng:-89.7216123},{n:'Grupo 18 (Iglesia Evangélica Última)',lat:13.7281237,lng:-89.7218016},
-{n:'Grupo 19 (Esquina última)',lat:13.727785,lng:-89.7220001},{n:'Grupo 20 (Portón Blanco Última)',lat:13.7274338,lng:-89.7223149},{n:'Grupo 21 (Intersección Última)',lat:13.7270957,lng:-89.722655},
-{n:'Grupo 1 (Gimnasio Última)',lat:13.7267674,lng:-89.7229662},{n:'Grupo 2 (Poste Última)',lat:13.7264722,lng:-89.7233149},{n:'Grupo 3 (Ex-Sede NI Última)',lat:13.7260831,lng:-89.7236116},
-{n:'Grupo 4 (Catracho Última)',lat:13.72572,lng:-89.7238697},{n:'Grupo 5 (Salarrué parvularia Última)',lat:13.7253162,lng:-89.7241462},{n:'Grupo 6 (Pizza Cristian Última)',lat:13.7248107,lng:-89.7245056},
-{n:'Grupo 7 (Ex-Salarrué Tercer Ciclo Última)',lat:13.724472,lng:-89.7247792},{n:'Grupo 8 (Cruz Calle Última)',lat:13.7240342,lng:-89.7251118},{n:'Grupo 9 (Ex-Dua Última)',lat:13.7237007,lng:-89.7253532},
-{n:'Grupo 10 (Esquina Antes del Puente Última)',lat:13.7233672,lng:-89.7255732},{n:'Grupo 11 (Giro Última)',lat:13.7230389,lng:-89.7258038},{n:'Grupo 12 (Canchita Última)',lat:13.7233359,lng:-89.7260923},
-{n:'Grupo 13 (Cruz Calle Última)',lat:13.7236225,lng:-89.726323},{n:'Grupo 14 (Sopa de Pata Última)',lat:13.7239326,lng:-89.7265791},{n:'Grupo 15 (Giro Última)',lat:13.7242348,lng:-89.7269224},
-{n:'Grupo 16 (Entrada Última)',lat:13.7239691,lng:-89.7271584}
+{n:'Grupo  16 (Casa Comunal)',lat:13.7288094,lng:-89.7214407},{n:'Grupo 17 (Bajada)',lat:13.728455,lng:-89.7216123},{n:'Grupo 18 (Iglesia Evangélica)',lat:13.7281237,lng:-89.7218016},
+{n:'Grupo 19 (Esquina)',lat:13.727785,lng:-89.7220001},{n:'Grupo 20 (Portón Blanco)',lat:13.7274338,lng:-89.7223149},{n:'Grupo 21 (Intersección)',lat:13.7270957,lng:-89.722655},
+{n:'Grupo 1 (Gimnasio)',lat:13.7267674,lng:-89.7229662},{n:'Grupo 2 (Poste)',lat:13.7264722,lng:-89.7233149},{n:'Grupo 3 (Ex-Sede NI)',lat:13.7260831,lng:-89.7236116},
+{n:'Grupo 4 (Catracho)',lat:13.72572,lng:-89.7238697},{n:'Grupo 5 (Salarrué parvularia)',lat:13.7253162,lng:-89.7241462},{n:'Grupo 6 (Pizza Cristian)',lat:13.7248107,lng:-89.7245056},
+{n:'Grupo 7 (Ex-Salarrué Tercer Ciclo)',lat:13.724472,lng:-89.7247792},{n:'Grupo 8 (Cruz Calle)',lat:13.7240342,lng:-89.7251118},{n:'Grupo 9 (Ex-Dua)',lat:13.7237007,lng:-89.7253532},
+{n:'Grupo 10 (Esquina Antes del Puente)',lat:13.7233672,lng:-89.7255732},{n:'Grupo 11 (Giro)',lat:13.7230389,lng:-89.7258038},{n:'Grupo 12 (Canchita)',lat:13.7233359,lng:-89.7260923},
+{n:'Grupo 13 (Cruz Calle)',lat:13.7236225,lng:-89.726323},{n:'Grupo 14 (Sopa de Pata)',lat:13.7239326,lng:-89.7265791},{n:'Grupo 15 (Giro)',lat:13.7242348,lng:-89.7269224},
+{n:'Grupo 16 (Entrada)',lat:13.7239691,lng:-89.7271584}
 ];
 
 // ========== MIÉRCOLES: Reference waypoints (key landmarks) ==========

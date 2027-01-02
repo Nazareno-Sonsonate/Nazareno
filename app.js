@@ -3218,19 +3218,16 @@ function calc() {
       endLabel='Asienta (real)';
     }
   }
-  // Fecha como se dice aquí («22 de marzo»). Las líneas largas (espectador y
-  // editor) llevan la corta («22 mar») para que quepan en 390 px.
+  // Fecha como se dice aquí («22 de marzo»).
   const _dp=dayDates[currentDay]?dayDates[currentDay].split('-'):[];
   const _mesN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][parseInt(_dp[1],10)-1]||'';
   const dateStr=_mesN?(parseInt(_dp[2],10)+' de '+_mesN):'';
-  const dateShort=_mesN?(parseInt(_dp[2],10)+' '+_mesN.slice(0,3)):'';
   var titleText=isSEMode?'Santo Entierro de Cristo':dayNames[currentDay];
   $('hTitle').textContent=titleText;
   $('hTitle').style.color=isSEMode?'#e8e8e8':'#c084fc';
   var depTimeStr=fmt(c.h*60+(c.hm||0));
   if(_spectatorMode){
-    var totGrp=(c.t===27)?getMujCount():getHomCount();
-    $('hSub').textContent=dateShort+' · Sale '+depTimeStr+' · '+totGrp+' grupos · Modo espectador';
+    $('hSub').textContent=dateStr+' · Sale '+depTimeStr;
   } else {
     // Igual para todos: los minutos y la saca del administrador están en «Configuración».
     $('hSub').textContent=dateStr+' · Sale '+depTimeStr+' · Grupo #'+c.g+(c.t===27?' '+(['🟡','🔴','🔵'][c.color]||''):'');
@@ -3657,11 +3654,12 @@ function _verPon(){
   var ref=(ch?_displayRef(ch.n||'',ch):(p.n||'')).replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,'').trim(), m=ref.match(/^([^(]+?)\s*\((.*)\)$/);
   $t('verTag',mia?('Su cargada '+(myCarries.indexOf(ch)+1)+' de '+myCarries.length):(ch?'Grupo #'+ch.grp:''));
   if(_vgL&&ch){ var gs=_vgL.filter(function(x){return x.mine;}); $t('verTag','Grupo '+_vg.g+' · cargada '+(gs.indexOf(ch)+1)+' de '+gs.length+(ch.ahora?' · va cargando':ch.prox?' · la próxima':'')); }
-  $t('verNom',m?m[1]:(ref||'Cambio #'+(ci+1)));
+  $t('verNom',m?m[1]:(ref||(ch?'Grupo #'+ch.grp:'Cambio #'+(ci+1))));
   $t('verCalleTx',m?m[2].replace(/\)\s*\(/g,' · '):'');
   $t('verHora',ch?'~'+_horaVer(ch):'');
-  $t('verCorto',(ch?'~'+_horaVer(ch)+' · ':'')+(mia?'Cargada '+(myCarries.indexOf(ch)+1)+'/'+myCarries.length:'Cambio #'+(ch?ch.num:ci+1)));
-  $t('verNum','Cambio #'+(ch?ch.num:ci+1)+(mia&&ch.santoColorIcon?' · 👑'+ch.santoColorIcon:''));
+  $t('verCorto',(ch?'~'+_horaVer(ch)+' · ':'')+(mia?'Cargada '+(myCarries.indexOf(ch)+1)+'/'+myCarries.length:(ch?'Grupo #'+ch.grp:'')));
+  // El número de cambio solo lo ve quien edita (edNav): junto al de grupo confundía a la gente.
+  $t('verNum',mia&&ch.santoColorIcon?'👑'+ch.santoColorIcon:'');
   $t('verCalleB',_svAbierta()?'Ver el mapa':'Ver la calle');
   document.getElementById('verEd').style.display=(isAdmin&&!isShared&&R===positions)?'':'none';
   [['verAnt',-1,'anterior'],['verSig',1,'siguiente']].forEach(function(x){ var e=document.getElementById(x[0]); e.disabled=_verVecino(x[1])<0; e.setAttribute('aria-label',((!showAll||_vgL)?'Cargada ':'Cambio ')+x[2]); });
@@ -4765,7 +4763,7 @@ function renderLiveImpl(){
     h+='<div class="ln-top"><div class="ln-label">'+(nextColor?'<i class="cdot" style="background:'+nextColor+'"></i>':'')+'Próxima cargada · '+nextCarry.ci+' de '+total+'</div>'+(turnStatus?'<div class="ln-status'+(daysLeft<=0&&changesAway<=3?' urgent':'')+'">'+turnStatus+'</div>':'')+'</div>';
     h+='<div class="ln-ref">'+_refHtml(ref.replace(/\s*\(\s*\d{1,2}:\d{2}[^)]*\)\s*$/,''))+'</div>';
     h+='<div class="ln-fila"><div class="ln-time">~'+estTime+'</div><div class="ln-map-hint"><svg class="ui-icon"><use href="#ui-location"/></svg>Mapa</div></div>';
-    h+='<div class="ln-turn-detail">Cambio #'+nextCarry.num+(nextCarry.carryLabel?' · <span class="ln-carga">'+nextCarry.carryLabel+'</span>':'')+'</div>';
+    if(nextCarry.carryLabel) h+='<div class="ln-turn-detail"><span class="ln-carga">'+nextCarry.carryLabel+'</span></div>';
     h+='<div id="countdownText" class="ln-countdown"></div>';
     if(realAvg) h+='<div class="ln-rhythm">Ritmo actual: '+realAvg.toFixed(1)+' min por cambio</div>';
     h+='</div>';
